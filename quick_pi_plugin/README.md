@@ -755,6 +755,11 @@ platforms retain native popup sizing and the same full-value tooltips.
 - Local current-density peaks depend on mesh/contact assumptions; stable total resistance alone does not certify hotspot convergence.
 - Pulse-risk estimates omit cooling, heat spreading and fuse-opening dynamics. They are not fusing-time predictions or manufacturing sign-off.
 
+## Measured local benchmark & workflow scope
+
+- **Local measurement** (Windows 11, KiCad 10.0.6 Python): `< 1 min` setup directly on a saved `.kicad_pcb`; **`~18 s`** for a 3-level board mesh convergence study (`56,238` tri) and **`37.6 s`** for the 8-case analytical verification suite (`--verify`, linear/via/beam error `< 4e-13`, finest annulus `R` error `0.1023%`).
+- **Scope vs. commercial tools**: Commercial suites (Ansys SIwave, Cadence Sigrity) provide full 3D/AC/PDN signoff with license and export overhead; Quick PI provides rapid, zero-export local 2.5D DC screening inside KiCad.
+
 ## Overview
 
 Quick PI estimates DC voltage drop and current flow through saved PCB copper. It uses the board's filled copper polygons, pads, holes, layer thicknesses and plated via barrels to build a layered finite-element conduction model. Analysis runs in a cancellable worker process and does not edit the board.

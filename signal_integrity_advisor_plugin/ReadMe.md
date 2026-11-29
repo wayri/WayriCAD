@@ -661,6 +661,11 @@ not qualify a full IBIS channel or a physical board.
 - Saved-board geometry and explicit source/load/stackup assumptions determine coverage. Unknown results are not passes; test-point edits require separate review.
 - Automatic line Z0 uses only single-ended microstrip or symmetric stripline screening formulas. Nearby same-layer copper leaves plain-microstrip Z0 unresolved; CPWG and coupled differential impedance need a validated field model.
 
+## Measured local benchmark & workflow scope
+
+- **Local measurement** (Windows 11, KiCad 10.0.6 Python): `< 30 s` setup on saved KiCad copper; **`2.16 s`** wall-clock CLI run (including startup) to screen a routed endpoint path with DC/AC resistance and return-path coverage audit.
+- **Scope vs. commercial tools**: Commercial SI suites (Siemens HyperLynx, Keysight ADS) run full IBIS/S-parameter/crosstalk signoff; Quick SI provides rapid local pre-signoff screening directly on saved routes.
+
 ## Overview
 
 Quick SI answers a focused question: **does this routed source-to-receiver path

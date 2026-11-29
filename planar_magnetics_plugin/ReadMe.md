@@ -43,6 +43,11 @@ material/boundary forms and guarded asynchronous review/export. See
 - The motor winding workbench’s ideal-current transient omits winding-voltage dynamics, current control, cogging, saliency, saturation and end effects.
 - Reduced force/motion models and MEMS/NEMS presets need material, boundary and prototype validation; native DRC is still required for generated copper.
 
+## Measured local benchmark & workflow scope
+
+- **Local measurement** (Windows 11, KiCad 10.0.6 Python): `< 2 min` parameter setup; **`0.004 s`** for 36-turn 2-layer planar spiral synthesis & analytics, **`3.77 s`** for 2D axisymmetric coupled magnetic FEM (`40×56`), and **`0.008 s`** for 2D electrostatic FEM (`36×48`) plus SPICE export.
+- **Scope vs. commercial tools**: Commercial 3D EM suites (Ansys Maxwell, COMSOL AC/DC) cover full 3D eddy/nonlinear core signoff; Planar Magnetics provides fast 2D axisymmetric FEM and KiCad copper synthesis inside the PCB workflow.
+
 ## Overview
 
 Generate rectangular or circular planar windings across as many as 16 copper

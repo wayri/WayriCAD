@@ -283,3 +283,9 @@ Browser QA selectors: `#inspect-kind` (`part`/`net`), `#inspect-query`,
 `body[data-viewer-ready="true"]`. The page-scoped `viewer` uses the pinned public
 Viewer instance; use `getParts()`, `getNets()`, `getSelection()`, `getLayerState()`
 and `getRenderStats()` as test diagnostics. Do not depend on renderer internals.
+
+## Measured local benchmark & workflow scope
+
+- **Local measurement** (Windows 11, KiCad 10.0.6 Python): `< 30 s` sheet/3D/BoM selection; **`2.70 s`** wall-clock CLI export to bundle Schematic, PCB, 18 VRML 3D models, BoM tracking, SHA-256 manifest, and KiCad WebView 1.2.2 into one offline HTML file.
+- **Scope vs. commercial tools**: Cloud review platforms (Altium 365, Cadence Pulse) provide hosted commenting requiring accounts/upload; Portable Web Export produces a zero-server, air-gapped single HTML file locally.
+

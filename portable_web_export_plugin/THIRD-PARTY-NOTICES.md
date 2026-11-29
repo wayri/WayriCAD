@@ -3,9 +3,9 @@
 Portable Web Export embeds an unmodified prebuilt distribution of **KiCad WebView**:
 
 - Source: <https://github.com/wayri/kicad-webview>
-- Pinned build: 0.8.0 source-preview at `470e9d1638b8f2af0af7e26928a04b1ad459b8eb`, not published npm/CDN 0.8.0
+- Pinned build: 1.2.2 source-preview at `v1.2.2`, not published npm/CDN 1.2.2
 - License: Mozilla Public License 2.0
-- Matching source: <https://github.com/wayri/kicad-webview/tree/470e9d1638b8f2af0af7e26928a04b1ad459b8eb>
+- Matching source: <https://github.com/wayri/kicad-webview/tree/v1.2.2>
 - Artifact: locally built and tested source-preview archive
 - Archive SHA-256: `9a811d850854a5db8bf834213bcd2394af0f6d3c6ab8481b44257bca5b106e45`
 - Local integration inventory: `vendor/kicad-webview/PINNED-DISTRIBUTION.json`

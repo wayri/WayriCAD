@@ -36,6 +36,11 @@ CLI scope: Saved-board 2D screening and optional exact-solid checks. The unified
 - Hardware and assembly-access checks use conservative envelopes; static fit does not validate manufacturing processes or electrical DRC.
 - Analysis uses the saved board, not unsaved edits. Native KiCad 11 extraction remains unverified.
 
+## Measured local benchmark & workflow scope
+
+- **Local measurement** (Windows 11, KiCad 10.0.6 Python): `< 30 s` setup; **`17.68 s`** wall-clock CLI run (including KiCad STEP export, solid/height/clearance audit, and HTML/JSON/CSV report generation) on an 18-part board.
+- **Scope vs. commercial tools**: Full MCAD tools (SolidWorks, NX, Altium MCAD) handle parametric assemblies; Mechanical Check runs local, license-free STEP and 2D envelope screening directly from KiCad.
+
 ## Overview
 
 Local, read-only board mechanical validation with actual STEP conflict surfaces and offline reports.

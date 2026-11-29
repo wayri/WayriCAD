@@ -56,6 +56,11 @@ unknown parasitics and the integration/validation boundary.
 - Analysis follows existing layer transitions and never reroutes copper. Saved stackup/reference data and native KiCad geometry support are required.
 - Automatic characteristic impedance covers verified **single-ended microstrip or symmetric stripline** sections. Differential-pair board mode measures the two paths and skew, not coupled odd-mode or differential impedance. A separate manual cross-section calculator supports zero-thickness CPW, grounded CPW and edge-coupled symmetric stripline; it requires measured gaps and assumes continuous grounds. Automatic CPWG/CPW gap extraction, asymmetric/embedded stripline, broadside coupling and differential CPW remain unresolved. Nearby same-layer copper blocks a plain-microstrip Z0 instead of reporting a misleading value.
 
+## Measured local benchmark & workflow scope
+
+- **Local measurement** (Windows 11, KiCad 10.0.6 Python): `< 15 s` setup; **`1.12 s`** wall-clock CLI run (including startup) for a closed-form microstrip cross-section estimate.
+- **Scope vs. commercial tools**: Commercial 2D field solvers (Polar Si9000, Ansys 2D Extractor) model trapezoid etch, mask, and roughness via BEM/FEM; Trace RLC gives zero-setup local quasi-static estimates inside KiCad.
+
 ## Overview
 
 Inspect an existing connected route or a filled zone between two terminals. The local preview shows actual pads, copper, vias and filled islands. The section table records each layer transition, reference layer/net and model.

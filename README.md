@@ -433,6 +433,21 @@ as whole-board predictions.
 <a id="all-24-plugins"></a>
 <a id="all-27-plugins"></a>
 
+
+## Measured local benchmarks & workflow scope
+
+Wall-clock timings below were measured locally on Windows 11 with KiCad 10.0.6 Python against a 78 × 44 mm 2-layer 18-part SMD board (including cold CLI startup) plus Quick PI's 8 analytical verification cases ([PI reference benchmarks](docs/PI_REFERENCE_BENCHMARKS.md)). Commercial tools are listed strictly for **workflow and modeling scope** — no unmeasured commercial runtimes are claimed.
+
+| Critical plugin | Measured local workload | Typical setup in KiCad | Measured wall-clock time | Accuracy / evidence | Scope vs. commercial signoff tools |
+|---|---|---|---:|---|---|
+| **[Quick PI](quick_pi_plugin/README.md)** | 3-level board mesh (`56,238` tri) · 8 analytical cases (`--verify`) | `< 1 min` (select net & pads) | **`~18 s`** (board) · **`37.6 s`** (8 refs) | Linear/via/beam `R` `< 4e-13`; annulus `R` `0.1023%` | **Ansys SIwave / Cadence Sigrity**: full 3D/AC/PDN signoff; Quick PI is local 2.5D DC screening directly on `.kicad_pcb`. |
+| **[Planar Magnetics](planar_magnetics_plugin/ReadMe.md)** | 36T 2L spiral + 2D coupled FEM (`40×56`) + 2D cap FEM (`36×48`) | `< 2 min` (coil params) | **`0.004 s`** (analytic) · **`3.77 s`** (2D FEM) · **`0.008 s`** (cap FEM) | 2D axisymmetric FEM + SPICE subcircuit | **Ansys Maxwell / COMSOL AC/DC**: full 3D eddy/nonlinear core signoff; Planar Magnetics gives fast 2D axisymmetric & planar synthesis in KiCad. |
+| **[Quick SI](signal_integrity_advisor_plugin/ReadMe.md)** | Endpoint path screen (`7.67 mm`, 6 segments) | `< 30 s` (select net & endpoints) | **`2.16 s`** | Per-section length, DC/AC `R`, return-path audit | **Siemens HyperLynx / Keysight ADS**: full IBIS/S-parameter/crosstalk signoff; Quick SI provides rapid pre-signoff screening on saved routes. |
+| **[Trace RLC](trace_impedance_plugin/ReadMe.md)** | Closed-form microstrip cross-section (`0.20 mm` / `1.51 mm` FR-4) | `< 15 s` (reads stackup) | **`1.12 s`** (incl. CLI startup) | Ported EMerge quasi-static cross-section | **Polar Si9000 / Ansys 2D Extractor**: 2D field solvers with mask/trapezoid/roughness; Trace RLC gives zero-setup local estimates in KiCad. |
+| **[Mechanical Check](mechanical_check_plugin/README.md)** | Saved-board footprint + height + KiCad STEP solid check | `< 30 s` (reads board & 3D models) | **`17.68 s`** (incl. STEP export) | Positioned STEP + height audit (HTML/JSON/CSV) | **SolidWorks / NX / Altium MCAD**: full parametric enclosure assembly; Mechanical Check runs local STEP/envelope checks without an MCAD license. |
+| **[Portable Web Export](portable_web_export_plugin/README.md)** | Offline HTML + KiCad WebView 1.2.2 + 18 VRML 3D models | `< 30 s` (select sheets/3D/BoM) | **`2.70 s`** | Offline CSP HTML + SHA-256 manifest + X-ray 3D | **Altium 365 / Cadence Pulse**: cloud-hosted review requiring accounts/upload; Portable Web Export outputs a single air-gapped local HTML file. |
+| **`wayricad_runtime verify`** | Native KiCad 10 DRC gate + SHA-256 provenance | `0 s` (single CLI command) | **`37.09 s`** (cold KiCad CLI) | Hash-bound native DRC JSON | **Valor NPI / commercial DFM**: fab-server DFM signoff; `wayricad_runtime` wraps native KiCad DRC with reproducible hash evidence. |
+
 ## All 27 plugins
 
 Release **4.8.7** contains 27 independently installable
@@ -1197,6 +1212,8 @@ Each plugin also has its own tests. Skipped checks do not establish native GUI
 compatibility. Validation records are in [the release audit](docs/audits/RELEASE_3.6.42.md).
 
 ## Release history
+
+- **[5.1.0](docs/RELEASE_NOTES_5.1.0.md)** — Upgrades Portable Web Export to KiCad WebView 1.2.2 (native X-ray 3D selection highlight, bundled VRML/GLB model loading, full-height viewport, direct top-bar Properties toggle), fixes `bom_studio_plugin.cli` root module invocation, and publishes measured local benchmarks across critical plugins.
 
 **Release 5.0.1:** Quick PI adds guided rail batches, grouped loads, pinned probes,
 and background analysis that yields to PCB Editor. The local WayriCAD Assistant
