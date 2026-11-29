@@ -71,10 +71,10 @@ assert (portable_root/'resources/review_controls.js').is_file()
 portable_board=Path(sys.argv[1])/'portable-smoke.kicad_pcb'
 portable_board.write_text('(kicad_pcb (version 20240108) (generator pcbnew) (uuid 11111111-1111-1111-1111-111111111111))',encoding='utf-8')
 portable_document,portable_manifest=build_export(scan_project(portable_board),ExportSelection(include_schematic=False),portable_root)
-assert portable_manifest['viewer']=='KiCad WebView 0.8.0'
+assert portable_manifest['viewer']=='KiCad WebView 1.2.2'
 assert portable_manifest['viewerDistribution']=='source-preview'
-assert portable_manifest['viewerSourceCommit']=='470e9d1638b8f2af0af7e26928a04b1ad459b8eb'
-assert portable_manifest['viewerArtifactSHA256']=='9a811d850854a5db8bf834213bcd2394af0f6d3c6ab8481b44257bca5b106e45'
+assert portable_manifest['viewerSourceCommit']=='v1.2.2'
+assert portable_manifest['viewerArtifactSHA256']=='66b46c385714eef246c7346bcf831df74b427ea8a088ecbe94fa02046ab6ecac'
 assert 'WayriCADPortableReview' in portable_document
 from manufacturing_readiness_plugin.dfm_cli import main as dfm_main
 import contextlib,io,json
