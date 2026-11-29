@@ -12,9 +12,9 @@ class WebViewDistributionTests(unittest.TestCase):
             ('review_comments_plugin', 'REVIEW-PIN.json', 'kivi-viewer.js', '1.1.1',
              '498790f9280d284ea44d6f3e75f87a696f20193f', 'release',
              'c8bd0355cb39a2b22adbe963ed1da2138916438c0993d7aaf4b605f562d23661'),
-            ('portable_web_export_plugin', 'PINNED-DISTRIBUTION.json', 'kicad-webview.min.js', '0.8.0',
-             '470e9d1638b8f2af0af7e26928a04b1ad459b8eb', 'source-preview',
-             '9a811d850854a5db8bf834213bcd2394af0f6d3c6ab8481b44257bca5b106e45'),
+            ('portable_web_export_plugin', 'PINNED-DISTRIBUTION.json', 'kicad-webview.min.js', '1.2.2',
+             'v1.2.2', 'source-preview',
+             '66b46c385714eef246c7346bcf831df74b427ea8a088ecbe94fa02046ab6ecac'),
         ):
             with self.subTest(package=package):
                 base = ROOT / package / 'vendor/kicad-webview'
