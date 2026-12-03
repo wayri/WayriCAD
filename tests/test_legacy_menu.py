@@ -44,6 +44,31 @@ def test_menu_registers_without_importing_tool_and_delegates_on_click(tmp_path):
     delegate.Run.assert_called_once()
 
 
+def test_quick_si_registers_dedicated_native_live_menu_action(tmp_path):
+    _manifest(tmp_path, "WayriCAD Quick SI", "signal-integrity-advisor")
+    registered = []
+
+    class FakeActionPlugin:
+        def register(self):
+            self.defaults()
+            registered.append(self)
+
+    wx = SimpleNamespace(GetApp=lambda: object(), MessageBox=Mock(), OK=1, ICON_ERROR=2)
+    pcbnew = SimpleNamespace(ActionPlugin=FakeActionPlugin)
+    delegate = Mock()
+    loader = SimpleNamespace(SignalIntegrityAdvisorPlugin=lambda: delegate)
+    with (patch.dict(sys.modules, {"pcbnew": pcbnew, "wx": wx}),
+          patch.object(legacy_menu.importlib, "import_module", return_value=loader) as importer):
+        legacy_menu.register("installed_quick_si", tmp_path)
+        importer.assert_not_called()
+        assert len(registered) == 1
+        assert registered[0].name == "WayriCAD Quick SI — Native Live"
+        assert not registered[0].show_toolbar_button
+        registered[0].Run()
+    importer.assert_called_once_with(".signal_integrity_advisor_plugin", "installed_quick_si")
+    delegate.Run.assert_called_once()
+
+
 def test_headless_worker_does_not_register_menu(tmp_path):
     wx = SimpleNamespace(GetApp=lambda: None)
     pcbnew = SimpleNamespace(ActionPlugin=object)

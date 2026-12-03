@@ -56,9 +56,45 @@ def _terminal_lists(rows, key):
     return {net: sorted(labels, key=key) for net, labels in pads.items()}
 
 
+def _route_endpoint_points(board, net, labels):
+    """Find the two preview pads without enumerating every pad on the PCB."""
+    points = {}
+    remaining = set(labels)
+
+    def inspect(footprint, names):
+        reference = footprint.GetReference()
+        for pad in footprint.Pads():
+            name = reference + '.' + pad.GetNumber()
+            if name in names and pad.GetNetname() == net:
+                position = pad.GetPosition()
+                points[name] = position.x / 1e6, position.y / 1e6
+                remaining.discard(name)
+
+    lookup = getattr(board, 'FindFootprintByReference', None)
+    if callable(lookup):
+        for label in dict.fromkeys(labels):
+            reference, separator, _number = label.rpartition('.')
+            if not separator:
+                continue
+            footprint = lookup(reference)
+            if footprint is not None:
+                inspect(footprint, {label})
+    if remaining:
+        for footprint in board.GetFootprints():
+            prefix = footprint.GetReference() + '.'
+            names = {label for label in remaining if label.startswith(prefix)}
+            if names:
+                inspect(footprint, names)
+            if not remaining:
+                break
+    return [points[label] for label in labels if label in points]
+
+
 class QuickSIPanel(wx.Panel):
-    def __init__(self,parent,board,preview_class,saved_board=False):
+    def __init__(self,parent,board,preview_class,saved_board=False,*,native_editor=False):
         super().__init__(parent);self.board=board;self.saved_board=saved_board;self.report=None;self.path=None
+        self.native_editor = native_editor
+        self._native_reviewed = None
         self._closed=False;self._busy=False;self._generation=0;self._job_serial=0;self._cancel=threading.Event();self._result_fingerprints=None
         self._navigation_busy=False;self._navigation_serial=0
         self._source_dirty=False;self._reloading=False;self._selection_index=None
@@ -66,7 +102,10 @@ class QuickSIPanel(wx.Panel):
         self._circuit_generation=0;self._circuit_busy=False
         self._analysis_board=None
         self._live_watch=None
+        self._live_electrical=None
         self._live_scope=None
+        self._live_result_stamp=None
+        self._channel=None
         if saved_board:
             from .service import source_fingerprints
             self._source_fingerprints=source_fingerprints(board.GetFileName())
@@ -134,6 +173,7 @@ class QuickSIPanel(wx.Panel):
         for control,handler in [(self.study_add,self._add_study_cases),(self.study_returns,self._apply_study_returns),(self.study_edit,self._edit_study_cases),(self.crosstalk_edit,self._edit_crosstalk),(self.study_run,self.run_study),(self.crosstalk_results,self._show_crosstalk)]:
             control.Bind(wx.EVT_BUTTON,handler);study_form.Add(control,0,wx.EXPAND|wx.TOP,5)
         study_host.SetSizer(study_form);form.Add(study_pane,0,wx.EXPAND|wx.TOP,10)
+        study_pane.Show(not self.native_editor)
         study_pane.Bind(wx.EVT_COLLAPSIBLEPANE_CHANGED,lambda e:(left.Layout(),left.FitInside(),self.Layout()))
 
         eye_pane=wx.CollapsiblePane(left,style=wx.CP_DEFAULT_STYLE|wx.CP_NO_TLW_RESIZE,label='Board RLC eye (optional)');eye_form=wx.BoxSizer(wx.VERTICAL);eye_host=eye_pane.GetPane()
@@ -186,6 +226,7 @@ class QuickSIPanel(wx.Panel):
             from wayricad_runtime.thermoelectric_ui import open_study
             open_study(self)
         thermal_study.Bind(wx.EVT_BUTTON,open_thermal_study);form.Add(thermal_study,0,wx.EXPAND|wx.TOP,5)
+        thermal_study.Show(not self.native_editor)
         left.SetSizer(form)
         self.results_splitter=wx.SplitterWindow(self.workspace_splitter,style=wx.SP_LIVE_UPDATE|wx.SP_3D)
         self.results_splitter.SetMinimumPaneSize(self.FromDIP(120));self.results_splitter.SetSashGravity(.7)
@@ -221,24 +262,43 @@ class QuickSIPanel(wx.Panel):
         self.fields['net'].SetValue(selected[0][0] if selected else selected_tracks[0] if selected_tracks else candidate);self.net_changed(None)
         if selected:self.set_launch_selection({'net':selected[0][0],'pads':[label for net,label in selected if net==selected[0][0]]})
         left.FitInside()
+        if self.native_editor:
+            from .native_live_ui import NativeLiveWatch
+            self._live_watch = NativeLiveWatch(self, self._native_revision, self._live_ready,
+                                               self._live_net_changed, self._live_watch_failed,
+                                               self._live_net_observed)
         if saved_board:
             if self.workspace.can_navigate:
                 from wayricad_runtime.net_watch import NetWatch
                 self._live_watch=NetWatch(self,self._read_live_stamp,self._live_ready,
-                                          self._live_net_changed,self._live_watch_failed)
+                                          self._live_net_changed,self._live_watch_failed,
+                                          interval_ms=450,observed=self._live_net_observed,
+                                          sampled=self.workspace.live_feedback.observe_copper,max_poll_duty=.25)
             from wayricad_runtime.editor_refresh import SavedBoardRefresh
             self._source_refresh=SavedBoardRefresh(self,lambda:self.board.GetFileName(),
                 self._saved_source_changed,self.reload_saved_pcb,
                 lambda:not (self._closed or self._busy or self._circuit_busy or self._navigation_busy or self._reloading))
 
+    def open_channel(self,event=None):
+        if not self.saved_board or self._closed:
+            return
+        if not self._channel:
+            from .channel_ui import ChannelFrame
+            self._channel=ChannelFrame(self)
+        self._channel.Show()
+        self._channel.Raise()
+
     def _saved_source_changed(self):
         self._source_dirty=True
+        if self._channel:
+            self._channel.invalidate_source()
         self._selection_index=None
         self.workspace.selection_follower.state.reset()
         self.workspace.highlight_pcb_selection(())
         self.changed(None,preserve_watch=True)
         if self._live_watch is not None:self._live_watch.disarm()
         self.run_button.Disable()
+        self.workspace.live_state('paused','Refreshing the saved PCB and rules.')
         self.status.SetLabel('Saved PCB or rules changed. Refreshing the board context…')
 
     def reload_saved_pcb(self,event=None):
@@ -323,8 +383,11 @@ class QuickSIPanel(wx.Panel):
             self.return_setup.set_inventory(self._net_names,rows,layers,
                 self.fields['net'].GetValue(),self.fields['start'].GetValue(),self.fields['end'].GetValue())
             self._source_dirty=False
+            if self._channel:
+                self._channel.refresh_source()
             self.workspace.reset_selection_source()
-            resume_live=self._live_scope is not None and all(self.fields[role].GetValue() for role in old_values)
+            requirements = ('net',) if self.workspace.live_geometry.GetValue() else ('net', *old_values)
+            resume_live = self._live_scope is not None and all(self.fields[role].GetValue() for role in requirements)
             self.changed(None,preserve_watch=resume_live)
             self.run_button.Enable()
             if resume_live:wx.CallAfter(self.run)
@@ -430,6 +493,8 @@ class QuickSIPanel(wx.Panel):
         finally:dialog.Destroy()
 
     def _edit_crosstalk(self,event=None):
+        if self.native_editor:
+            return
         import copy
         import wx.grid as gridlib
         from .crosstalk import checked_pairs
@@ -494,6 +559,9 @@ class QuickSIPanel(wx.Panel):
         dialog.ShowModal();dialog.Destroy()
 
     def run_study(self,event=None):
+        if self.native_editor:
+            self.status.SetLabel('Open standard Quick SI for multi-net studies.')
+            return
         if self._busy or self._closed or self._circuit_busy or self._source_dirty:return
         self.changed(None)
         try:
@@ -568,11 +636,19 @@ class QuickSIPanel(wx.Panel):
     def select_board_net(self,event=None):
         import pcbnew
         from wayricad_runtime.preview import GeometryPreview
-        dialog=wx.Dialog(self,title='Select a net on the saved board',size=(850,620),style=wx.DEFAULT_DIALOG_STYLE|wx.RESIZE_BORDER)
+        board = self.board
+        if self.native_editor:
+            from .native_live_ui import current_board
+            try:
+                board = current_board(board)
+            except ValueError as error:
+                self.status.SetLabel(str(error))
+                return
+        dialog=wx.Dialog(self,title='Select a net on the PCB',size=(850,620),style=wx.DEFAULT_DIALOG_STYLE|wx.RESIZE_BORDER)
         layout=wx.BoxSizer(wx.VERTICAL);view=GeometryPreview(dialog);layout.Add(view,1,wx.EXPAND|wx.ALL,8)
         layout.Add(wx.StaticText(dialog,label='Click a pad, via or track to choose its net. Drag to pan; wheel to zoom.'),0,wx.ALL,8)
         layout.Add(dialog.CreateButtonSizer(wx.CANCEL),0,wx.ALIGN_RIGHT|wx.ALL,8);dialog.SetSizer(layout)
-        view.set_board(self.board,pcbnew)
+        view.set_board(board,pcbnew)
         def selected(net,xy):
             self.net_search.ChangeValue('');self.fields['net'].Set(self._net_names)
             self.fields['net'].SetValue(net);self.net_changed(None)
@@ -586,17 +662,21 @@ class QuickSIPanel(wx.Panel):
         filter_combo(self.fields['net'],self._net_names,self.net_search.GetValue())
         if self.fields['net'].GetValue()!=current:self.net_changed(None)
 
-    def changed(self,event,*,preserve_watch=False):
+    def changed(self,event,*,preserve_watch=False,retain_route=False):
         if not preserve_watch:
             self._live_scope=None
+            self._live_electrical=None
+            self._native_reviewed=None
             if self._live_watch is not None:self._live_watch.disarm()
         self._generation+=1;self._cancel.set();self._result_fingerprints=None
         self._circuit_generation+=1
         self.study_report=None
         if hasattr(self,'crosstalk_results'):self.crosstalk_results.Disable()
         if hasattr(self,'study_choice'):self.study_choice.Clear();self.study_choice.Hide()
-        self.report=None;self.path=None;self.export.Disable();self.results.DeleteAllItems();self.preview.show_result(SimpleNamespace(primary=None,mate=None))
-        self._analysis_board=None
+        self.report=None;self.path=None;self._live_result_stamp=None;self.export.Disable();self.results.DeleteAllItems()
+        if not retain_route:
+            self.preview.show_result(SimpleNamespace(primary=None,mate=None))
+            self._analysis_board=None
         self.eye_preview.show_result(None)
         self.views.SetPageText(1,'Eye / step');self.views.SetSelection(0)
         self._update_circuit_buttons()
@@ -606,11 +686,21 @@ class QuickSIPanel(wx.Panel):
             self.return_setup.set_context(self.fields['net'].GetValue(),self.fields['start'].GetValue(),self.fields['end'].GetValue())
         self.status.SetLabel('Inputs changed; run a fresh screen before exporting.')
         self.status.SetToolTip(self.status.GetLabel())
-        if hasattr(self,'workspace'):self.workspace.refresh_summary()
+        if hasattr(self,'workspace'):
+            if not retain_route:
+                self.workspace.live_state('idle',clear=True)
+            self.workspace.refresh_summary()
         self._navigation_buttons()
         if event:event.Skip()
 
     def net_changed(self,event):
+        if self.native_editor:
+            from .native_live_ui import current_board
+            try:
+                current_board(self.board)
+            except ValueError as error:
+                self.status.SetLabel(str(error))
+                return
         if self.saved_board:pads=self._setup_pads.get(self.fields['net'].GetValue(),[])
         else:
             with read_snapshot(self.board):pads=self.engine.pads_for_net(self.fields['net'].GetValue())
@@ -632,7 +722,8 @@ class QuickSIPanel(wx.Panel):
     def _navigation_buttons(self):
         ready=not self._closed and not self._navigation_busy and not self._source_dirty
         ready=ready and (not hasattr(self,'workspace') or self.workspace.can_navigate)
-        self.select_route_button.Enable(ready and self.path is not None and self.report is not None)
+        live_current=self._analysis_board is None or self.workspace.live_feedback.is_current
+        self.select_route_button.Enable(ready and live_current and self.path is not None and self.report is not None)
         self.select_returns_button.Enable(ready and bool(self._review_return_nets()))
         self.read_selection_button.Enable(ready)
         if hasattr(self,'workspace'):
@@ -651,49 +742,101 @@ class QuickSIPanel(wx.Panel):
             expected=current[str(Path(path).resolve())]
         return path,expected
 
-    def _navigate(self,action,identifiers=(),nets=()):
+    def _navigate(self,action,identifiers=(),nets=(),*,feedback=None,on_read=None,live_expected=None):
         if self._closed or self._navigation_busy:return
+        feedback=feedback or self.status.SetLabel
+        if getattr(self, 'native_editor', False):
+            self._native_navigate(action, identifiers, nets, feedback, on_read, live_expected)
+            return
         try:path,expected=self._navigation_context()
-        except Exception as error:self.status.SetLabel(str(error));return
+        except Exception as error:feedback(str(error));return
         # Everything captured here is plain data; only IPC runs in this thread.
         identifiers=tuple(str(value) for value in identifiers);nets=tuple(str(value) for value in nets)
         origin=self.workspace.origin if hasattr(self,'workspace') else None
         self._navigation_busy=True;self._navigation_serial+=1;serial=self._navigation_serial;generation=self._generation
-        self._navigation_buttons();self.status.SetLabel('Reading PCB selection…' if action.startswith('read') else 'Selecting reviewed items in the originating PCB Editor…')
+        self._navigation_buttons();feedback('Reading PCB selection…' if action.startswith('read') else 'Selecting reviewed items in the originating PCB Editor…')
         def work():
             payload=error=None
             try:
                 from wayricad_runtime.analysis_selection import select_origin,selected_origin_ids
+                if live_expected is not None:
+                    from wayricad_runtime.live_pcb import route_stamp
+                    watched, reviewed_stamp=live_expected
+                    if not reviewed_stamp or route_stamp(path,origin,watched)!=reviewed_stamp:
+                        raise ValueError('The editor route changed. Wait for the next live result before selecting this finding.')
                 if action.startswith('read'):payload=selected_origin_ids(path,expected_sha256=expected,launch_context=origin)
                 else:payload=select_origin(path,identifiers,nets=nets,expected_sha256=expected,focus=True,return_details=True,launch_context=origin)
             except Exception as caught:error=caught
             if not self._closed:
-                try:wx.CallAfter(self._navigation_finished,serial,generation,action,payload,error)
+                try:wx.CallAfter(self._navigation_finished,serial,generation,action,payload,error,feedback,on_read)
                 except RuntimeError:pass
         self._navigation_thread=threading.Thread(target=work,daemon=True,name='Quick SI PCB navigation')
         try:self._navigation_thread.start()
         except RuntimeError as error:
-            self._navigation_busy=False;self._navigation_buttons();self.status.SetLabel(str(error))
+            self._navigation_busy=False;self._navigation_buttons();feedback(str(error))
 
-    def _navigation_finished(self,serial,generation,action,payload,error):
+    def _navigation_finished(self,serial,generation,action,payload,error,feedback=None,on_read=None):
         if self._closed or serial!=self._navigation_serial:return
         self._navigation_busy=False;self._navigation_buttons()
         if generation!=self._generation:return
+        feedback=feedback or self.status.SetLabel
         if error is not None:
             from wayricad_runtime.context import redact_error
-            self.status.SetLabel(redact_error(error));return
+            feedback(redact_error(error));return
         try:
             self._navigation_context()
-            if action=='read':self._apply_pcb_selection(payload)
+            if action=='read':(on_read or self._apply_pcb_selection)(payload)
             elif action.startswith('read:'):self._apply_pcb_selection(payload,role=action.split(':',1)[1])
-            else:self.status.SetLabel(f"Selected {payload['count']} reviewed PCB items; focus {payload['focus']}.")
-        except Exception as caught:self.status.SetLabel(str(caught))
+            else:feedback(f"Selected {payload['count']} reviewed PCB items; focus {payload['focus']}.")
+        except Exception as caught:feedback(str(caught))
+
+    def _native_navigate(self, action, identifiers, nets, feedback, on_read, live_expected):
+        from .native_live_ui import current_board
+        from .preview_kit import pcb_select_items
+
+        try:
+            board = current_board(self.board)
+            if live_expected is not None and self._native_revision() != live_expected[1]:
+                raise ValueError('The originating PCB changed. Wait for the next live result.')
+            footprints = list(board.GetFootprints())
+            items = [*footprints, *(pad for fp in footprints for pad in fp.Pads()),
+                     *board.GetTracks(), *board.Zones()]
+            if action.startswith('read'):
+                selected = [str(item.m_Uuid.AsString()) for item in items if item.IsSelected()]
+                if action.startswith('read:'):
+                    self._apply_pcb_selection(selected, role=action.split(':', 1)[1])
+                else:
+                    (on_read or self._apply_pcb_selection)(selected)
+                return
+            requested = {str(value).casefold() for value in identifiers}
+            selected_nets = set(nets)
+            exact = [item for item in items if str(item.m_Uuid.AsString()).casefold() in requested]
+            if len(exact) != len(requested) or len({str(item.m_Uuid.AsString()).casefold() for item in exact}) != len(requested):
+                raise ValueError('The reviewed PCB items no longer resolve uniquely.')
+            if selected_nets:
+                exact = [item for item in items if str(item.m_Uuid.AsString()).casefold() in requested
+                         or getattr(item, 'GetNetname', lambda: None)() in selected_nets]
+            count = pcb_select_items(exact)
+            feedback(f'Selected {count} reviewed PCB items.')
+        except (ValueError, RuntimeError, OSError) as error:
+            feedback(str(error))
+
+    def _navigate_route_items(self,identifiers):
+        if getattr(self, 'native_editor', False) and self._analysis_board is not None:
+            if self._live_result_stamp and self.workspace.live_feedback.is_current:
+                self._navigate('select', identifiers=identifiers, live_expected=((), self._live_result_stamp))
+            return
+        if self._analysis_board is None:
+            self._navigate('select',identifiers=identifiers)
+        elif self.workspace.live_feedback.is_current and self._live_scope and self._live_result_stamp:
+            live_expected=(self._live_scope[1],self._live_result_stamp)
+            self._navigate('select',identifiers=identifiers,live_expected=live_expected)
 
     def select_route_in_pcb(self,event=None):
         if self.path is None or self.report is None:return
         ids=[str(item.m_Uuid.AsString()) for item in self.path.board_items]
         if not ids:self.status.SetLabel('No saved item UUIDs are available for this route.');return
-        self._navigate('select',identifiers=ids)
+        self._navigate_route_items(ids)
 
     def select_returns_in_pcb(self,event=None):
         nets=self._review_return_nets()
@@ -704,7 +847,7 @@ class QuickSIPanel(wx.Panel):
 
     def _pick_route_item(self,data):
         if not isinstance(data,tuple) or len(data)!=2 or data[1] is None:return
-        self._navigate('select',identifiers=[str(data[1].m_Uuid.AsString())])
+        self._navigate_route_items([str(data[1].m_Uuid.AsString())])
 
     def _apply_pcb_selection(self,identifiers,*,role=None):
         wanted={str(value).casefold() for value in identifiers}
@@ -799,34 +942,161 @@ class QuickSIPanel(wx.Panel):
 
     def toggle_live_analysis(self,event=None):
         self.changed(None)
-        self.status.SetLabel('Review the signal endpoints and run SI to begin live analysis.'
-                             if self.workspace.live_analysis.GetValue() else 'Live analysis off. Run SI for a saved result.')
+        enabled = self.workspace.live_analysis.GetValue()
+        self.workspace.live_geometry.Show(enabled and not self.native_editor)
+        self.Layout()
+        self.status.SetLabel('Choose a signal and run SI to begin live geometry.'
+                             if enabled and self.workspace.live_geometry.GetValue() else
+                             'Review the signal endpoints and run SI to begin live analysis.'
+                             if enabled else 'Live analysis off. Run SI to screen the current editor.'
+                             if self.native_editor else 'Live analysis off. Run SI for a saved result.')
+
+    def _native_revision(self):
+        from .native_live import board_revision
+        from .native_live_ui import current_board
+
+        return board_revision(current_board(self.board))
+
+    def _run_native(self, values, live):
+        from .live_screen import endpoint_ids, watched_nets
+        from .native_live import board_revision, capture, screen
+        from .native_live_ui import current_board
+
+        board = current_board(self.board)
+        request = {key: self.fields[key].GetValue() for key in ('net', 'start', 'end', 'reference')}
+        request['board_path'] = board.GetFileName()
+        request['inputs'] = values
+        labels = (request['start'], request['end'])
+        if not request['net'] or not all(labels) or labels[0] == labels[1]:
+            raise ValueError('Choose distinct source and receiver pads on one signal net.')
+        if self._native_reviewed is None:
+            self._native_reviewed = endpoint_ids(board, request['net'], labels)
+        reviewed = self._native_reviewed
+        if len(reviewed) != len(labels):
+            raise ValueError('Choose unambiguous source and receiver pads.')
+        nets = watched_nets(request)
+        self._live_scope = (request['board_path'], nets, request['net'])
+        revision = board_revision(board)
+        snapshot = capture(board, nets)
+        if self._native_revision() != revision:
+            raise ValueError('The editor changed during capture. Run again after the edit settles.')
+        self._cancel = threading.Event()
+        cancel = self._cancel
+        self._job_serial += 1
+        serial, generation = self._job_serial, self._generation
+        self._busy=True;self.run_button.Disable();self.cancel_button.Enable();self._update_circuit_buttons()
+        self.workspace.live_state('running')
+        self.status.SetLabel('Screening captured editor copper in the background…')
+
+        def work():
+            answer = error = None
+            try:
+                if not cancel.is_set():
+                    answer = screen(snapshot, request, reviewed)
+            except Exception as caught:
+                error = caught
+            if not self._closed:
+                try:
+                    wx.CallAfter(self._native_finished, serial, generation, revision, values,
+                                 answer, error, live)
+                except RuntimeError:
+                    pass
+
+        self._worker_thread = threading.Thread(target=work, daemon=True, name='Quick SI native worker')
+        self._worker_thread.start()
+
+    def _native_finished(self, serial, generation, revision, values, answer, error, live):
+        if self._closed or serial != self._job_serial:
+            return
+        self._busy=False;self.run_button.Enable();self.cancel_button.Disable()
+        if generation != self._generation:
+            self.status.SetLabel('Analysis cancelled or inputs changed; run a fresh screen.')
+            return
+        try:
+            if self._native_revision() != revision:
+                if live:
+                    self._finish_live(values, None, None, revision)
+                else:
+                    self.workspace.live_state('paused')
+                    self.status.SetLabel('The editor changed during analysis. Run SI to refresh.')
+                return
+        except (ValueError, RuntimeError, OSError) as caught:
+            error = caught
+        if live:
+            self._finish_live(values, answer, error, revision)
+        elif error is not None:
+            self.status.SetLabel(str(error))
+        elif answer is not None:
+            self._finish_live(values, answer, None, revision)
 
     def _read_live_stamp(self):
-        from wayricad_runtime.live_pcb import route_stamp
+        from wayricad_runtime.live_pcb import route_observation
         scope=self._live_scope
         if scope is None:return None
-        path,nets=scope
-        return route_stamp(path,self.workspace.origin,nets)
+        path,nets,signal=scope
+        return route_observation(path,self.workspace.origin,nets,signal)
 
     def _live_ready(self):
         return self._live_scope is not None and not (
             self._closed or self._busy or self._circuit_busy or self._navigation_busy or self._source_dirty)
 
+    def _live_net_observed(self,pending):
+        feedback=self.workspace.live_feedback
+        if self.workspace.live_geometry.GetValue():
+            if feedback.state == 'paused' and feedback.has_copper:
+                self.workspace.live_state('geometry')
+            return
+        if pending and feedback.state in ('current','pending'):
+            self.workspace.live_state('pending')
+            self._navigation_buttons()
+        elif not pending and self.report is not None and feedback.state in ('pending','paused'):
+            self.workspace.live_state('current')
+            self._navigation_buttons()
+
     def _live_net_changed(self,stamp):
         if self._live_ready():
-            self.run(live_update=True)
+            if self.native_editor and not self.workspace.live_analysis.GetValue():
+                self.changed(None)
+                self.workspace.live_state('paused', 'Board edited since the last screen.')
+                self.status.SetLabel('The PCB changed. Run SI to screen the current copper.')
+            elif self.workspace.live_geometry.GetValue():
+                self.workspace.live_state('geometry')
+            else:
+                self.run(live_update=True)
 
     def _live_watch_failed(self,error):
         from wayricad_runtime.context import redact_error
+        if self.native_editor:
+            self.changed(None)
+        self.workspace.live_state('paused',redact_error(error))
+        self._navigation_buttons()
         self.status.SetLabel('Live route refresh paused: '+redact_error(error))
 
     def run(self,event=None,*,live_update=False):
         if self._busy or self._closed or self._circuit_busy or self._source_dirty:return
         live=self._live_watch is not None and self.workspace.live_analysis.GetValue()
-        self.changed(None,preserve_watch=live and live_update)
+        if live and getattr(self._channel,'live_monitoring',False):
+            self.status.SetLabel('Stop the Lossy Channel monitor before starting live route screening.')
+            return
+        if live and not self.native_editor and self.workspace.live_geometry.GetValue():
+            signal = self.fields['net'].GetValue()
+            if not signal:
+                self.status.SetLabel('Choose the signal net before starting live geometry.')
+                return
+            self.changed(None)
+            self._live_scope = (self.board.GetFileName(), (signal,), signal)
+            self.workspace.live_state('geometry')
+            self.status.SetLabel('Watching current signal copper. Electrical screening is idle.')
+            self._live_watch.arm()
+            self._live_watch.poll()
+            return
+        self.changed(None,preserve_watch=live and live_update,
+                     retain_route=live and live_update and self._analysis_board is not None)
         try:
             values=self._inputs()
+            if self.native_editor:
+                self._run_native(values, live)
+                return
             if not self.saved_board:
                 # Live SWIG/IPC board state is deliberately read only here on the
                 # UI thread. Never substitute its saved file for unsaved edits.
@@ -856,9 +1126,15 @@ class QuickSIPanel(wx.Panel):
                     ids=[row['id'] for row in self._setup_terminals if row['net']==request['net'] and row['label']==label]
                     if len(ids)!=1:raise ValueError('Choose unambiguous source and receiver pads for live analysis.')
                     reviewed[label]=ids[0]
-                self._live_scope=(request['board_path'],nets)
+                self._live_scope=(request['board_path'],nets,request['net'])
                 origin=self.workspace.origin
+                if self._live_electrical is None:
+                    from .live_screen import LiveElectricalSession
+                    self._live_electrical=LiveElectricalSession()
+            session=self._live_electrical if live else None
             self._busy=True;self.run_button.Disable();self.cancel_button.Enable();self._update_circuit_buttons()
+            if live:
+                self.workspace.live_state('running')
             self.status.SetLabel('Screening live PCB in the background…' if live else
                                  'Screening saved PCB in a cancellable worker… You can change inputs or cancel.')
             def work():
@@ -867,7 +1143,7 @@ class QuickSIPanel(wx.Panel):
                 try:
                     if live:
                         from .live_screen import run_live_screen
-                        payload=run_live_screen(request,origin,nets,reviewed,cancel.is_set,stamps.append)
+                        payload=run_live_screen(request,origin,nets,reviewed,cancel.is_set,stamps.append,session=session)
                     else:
                         payload=run_job(request,cancelled=cancel.is_set)
                 except Exception as caught:error=caught
@@ -877,6 +1153,8 @@ class QuickSIPanel(wx.Panel):
             self._worker_thread=threading.Thread(target=work,daemon=True,name='Quick SI saved worker');self._worker_thread.start()
         except Exception as error:
             self._busy=False;self.run_button.Enable();self.cancel_button.Disable();self.status.SetLabel(str(error))
+            if live:
+                self.workspace.live_state('paused',str(error))
 
     def _finished(self,serial,generation,request,values,payload,error,live=False,stamp=None):
         if self._closed or serial!=self._job_serial:return
@@ -897,35 +1175,44 @@ class QuickSIPanel(wx.Panel):
         except Exception as caught:
             self.changed(None);self.status.SetLabel(str(caught))
 
-    def _finish_live(self,values,payload,error,stamp):
-        if stamp is not None:
+    def _finish_live(self,values,payload,error,stamp,*,monitor=True):
+        if monitor and stamp is not None:
             self._live_watch.arm(stamp)
         if error is not None:
             from wayricad_runtime.context import redact_error
+            self.workspace.live_state('paused',redact_error(error))
             self.status.SetLabel('Live SI: '+redact_error(error))
             return
         if payload is None:
+            self.workspace.live_state('pending')
             self.status.SetLabel('The watched copper changed during analysis. Waiting for the current route to settle…')
             self._live_watch.poll()
             return
         report,path,board=payload
+        retain_camera=self._analysis_board is not None and bool(self.preview.tracks)
         self._analysis_board=board
+        self._live_result_stamp=stamp
         try:
-            self._show_report(report,path,values)
+            self._show_report(report,path,values,preserve_camera=retain_camera)
         except Exception as caught:
             from wayricad_runtime.context import redact_error
             self.changed(None,preserve_watch=True)
+            self.workspace.live_state('paused',redact_error(caught))
             self.status.SetLabel('Live SI preview failed: '+redact_error(caught))
 
-    def _show_report(self,report,path,values):
+    def _show_report(self,report,path,values,*,preserve_camera=False):
+        camera=(self.preview.center_x,self.preview.center_y,self.preview.scale) if preserve_camera else None
         self.report=report;self.path=path;self.preview.show_result(SimpleNamespace(primary=path,mate=None))
         board=self._analysis_board if self._analysis_board is not None else self.board
-        pads={fp.GetReference()+'.'+pad.GetNumber():pad for fp in board.GetFootprints() for pad in fp.Pads() if pad.GetNetname()==path.net_name}
-        self.preview.route_endpoints=[(pads[label].GetPosition().x/1e6,pads[label].GetPosition().y/1e6) for label in (path.start_pad,path.end_pad) if label in pads]
+        self.preview.route_endpoints=_route_endpoint_points(board,path.net_name,(path.start_pad,path.end_pad))
         for section in path.segments:
             if section.get('kind')=='zone' and 'start_mm' in section and 'end_mm' in section:
                 self.preview.tracks.append((*section['start_mm'],*section['end_mm'],section['layer'],0,None))
-        self.preview.fit();self.preview.Refresh()
+        if camera is None:
+            self.preview.fit()
+        else:
+            self.preview.center_x,self.preview.center_y,self.preview.scale=camera
+        self.preview.Refresh()
         self.workspace.highlight_pcb_selection(self.workspace._follow_ids)
         rows=[('Line model','User assumptions' if values.get('z0_ohm') is not None or values.get('epsilon_eff') is not None else 'Board geometry / unresolved terms retained'),('Route',f'{path.net_name}: {path.start_pad} → {path.end_pad}'),('Length / geometry',f'{path.length_mm:.3f} mm; {path.track_count} tracks, {path.via_count} vias, {path.zone_count} zones')]
         from .setup_guide import readiness_rows
@@ -956,6 +1243,10 @@ class QuickSIPanel(wx.Panel):
                     if key in checks:rows.append((label,f"{checks[key]:.5g}"+unit))
                 rows += [('Eye model',note) for note in eye['limitations']]
         for label,value in rows:index=self.results.InsertItem(self.results.GetItemCount(),label);self.results.SetItem(index,1,value)
+        if self._analysis_board is not None:
+            self.workspace.live_feedback.set_report(report)
+            self.workspace.live_feedback.add_rows(self.results)
+            self.Layout()
         status=report['status']+' — '+report['edge_screen']
         if 'eye' in report:
             status+=' · '+caption

@@ -823,6 +823,16 @@ Quick SI contains no capacitor-placement optimizer or PDN impedance solver. Its 
 7. Retain explicit inputs, full reports and source hashes. Recreate exports after any change. A favorable number alone is not acceptance evidence.
 
 
+## Native Live electrical refresh
+
+In KiCad 10 PCB Editor, choose **Tools → External Plugins → WayriCAD Quick SI —
+Native Live**. Select a signal and two reviewed endpoints, enable **Live net
+analysis**, then click **Run SI**. The editor captures the current electrical
+objects and a worker recomputes the complete route screen. The editor checks
+its revision again before showing the result. This includes unsaved routing
+geometry and the reference copper present at that revision. Use the standard
+Quick SI action for saved-board exports and the IPC workflow.
+
 ## Complete CLI parameter reference
 
 The tables below are generated from the current source parser. Units and output custody are explained in the workflows above. Optional values marked “not supplied” are not automatically measured. A parser accepting a command does not establish that a requested physical model is supported.
@@ -948,6 +958,45 @@ The tables below are generated from the current source parser. Units and output 
 | `board` | required | Saved KiCad PCB; never modified. |
 | `--net` | not supplied | See workflow model contract. |
 | `--output` | not supplied | Separate JSON report; replaces an existing report atomically. |
+
+### Command `route-feedback`
+
+| Argument or option | Purpose |
+|---|---|
+| `board`, `--net`, `--start`, `--end` | Saved PCB, exact net and ordered pad labels. Required. |
+| `--reference`, `--return-net` | Reference layer or Auto, plus repeatable exact return nets. |
+| `--rise-ns`, `--frequency-mhz` | Edge and review frequency. Defaults are 1 ns and 100 MHz. |
+| `--target-ohm`, `--tolerance-percent` | Explicit impedance budget. Tolerance defaults to 10%. |
+| `--max-delay-ns` | Explicit limit applied only to fully modeled route delay. |
+| `--live`, `--source-uuid`, `--receiver-uuid` | Capture unsaved copper in the originating editor with reviewed endpoint UUIDs. |
+| `--expect-stamp` | Require an exact previously observed live scope digest. |
+| `--geometry-only` | With `--live`, measure selected net copper without a whole-board snapshot. Electrical budgets remain unevaluated. |
+| `--session` | Keep one electrical `--live` process open. Send JSON lines with optional `id` and `expect_stamp`. Each reply contains `id` and either `result` or `error`. Close stdin to stop. |
+| `--output` | Separate JSON file. Standard output also carries the record. |
+
+Exit codes are 0 for a completed screen or geometry query, 1 for input or runtime errors,
+2 for an unresolved route, 3 for incomplete coverage, approximate analysis
+or budget review, and 4 for a superseded live capture. Read
+`engineering_verdict` and `budgets.status` separately from the exit code.
+
+### Command `channel`
+
+| Argument or option | Default | Accepted values and purpose |
+|---|---|---|
+| `-h, --help` | available | Show this help message and exit. |
+| `board` | required | Saved KiCad PCB opened read-only. |
+| `--config` | required | Input JSON with explicit endpoint pads, frequency grid and model settings. |
+| `--output` | not supplied | Separate structured channel JSON, reopenable in Quick SI. |
+
+Use `source` and `receiver` with exact `REF.PAD` identities and list increasing
+`frequencies_hz`. Provide a reviewed `loss_tangent` (0–1). Optional ordered
+`components` rows map `input_pad` to `output_pad` on a physical footprint.
+Enter `kind` (`R`, `C` or `L`), `value_si` (Ω, F or H), optional `esr_ohm`
+and optional `enabled`. `reference` defaults to Auto for saved geometry.
+`reference_ohm` defaults to 50 Ω at both ports. Set both `source_ohm` and
+`load_ohm` to calculate loaded transfer. Review coverage and engineering
+status separately from numerical success. A blocked channel returns exit
+status 2 and may still write its available evidence.
 
 ### Command `screen`
 

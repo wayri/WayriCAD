@@ -97,6 +97,8 @@ def shortest_path(graph, start, end):
                 previous, edge = parents[node]
                 if edge.get('kind') == 'via' and edge.get('_node_a') != previous:
                     edge = dict(edge, layer=edge['end_layer'], end_layer=edge['layer'])
+                if edge.get('kind') == 'track' and edge.get('_node_a') != previous:
+                    edge = dict(edge, a=edge['b'], b=edge['a'])
                 edges.append(edge)
                 node = previous
             return list(reversed(edges))

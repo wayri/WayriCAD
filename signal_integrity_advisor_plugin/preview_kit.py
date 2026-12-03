@@ -134,6 +134,7 @@ class PanZoomCanvas(wx.Panel):
         self.scale = 1.0
         self.center_x = 0.0
         self.center_y = 0.0
+        self.y_direction = -1
         self._pan_start: Optional[Tuple[int, int]] = None
         self._pan_center: Optional[Tuple[float, float]] = None
         self.picks: List[dict] = []
@@ -214,14 +215,14 @@ class PanZoomCanvas(wx.Panel):
         size = self.GetClientSize()
         return (
             size.width / 2.0 + (point[0] - self.center_x) * self.scale,
-            size.height / 2.0 - (point[1] - self.center_y) * self.scale,
+            size.height / 2.0 + self.y_direction * (point[1] - self.center_y) * self.scale,
         )
 
     def unproject(self, sx: float, sy: float) -> WorldPoint:
         size = self.GetClientSize()
         return (
             self.center_x + (sx - size.width / 2.0) / self.scale,
-            self.center_y - (sy - size.height / 2.0) / self.scale,
+            self.center_y + self.y_direction * (sy - size.height / 2.0) / self.scale,
         )
 
     # -------------------------------------------------------------- events
@@ -239,7 +240,7 @@ class PanZoomCanvas(wx.Panel):
         size = self.GetClientSize()
         # Keep the world point under the cursor stationary while zooming.
         self.center_x = anchor[0] - (event.GetPosition()[0] - size.width / 2.0) / new_scale
-        self.center_y = anchor[1] + (event.GetPosition()[1] - size.height / 2.0) / new_scale
+        self.center_y = anchor[1] - self.y_direction * (event.GetPosition()[1] - size.height / 2.0) / new_scale
         self.scale = new_scale
         self.Refresh()
 
@@ -280,7 +281,7 @@ class PanZoomCanvas(wx.Panel):
             dx = position[0] - self._pan_start[0]
             dy = position[1] - self._pan_start[1]
             self.center_x = self._pan_center[0] - dx / self.scale
-            self.center_y = self._pan_center[1] + dy / self.scale
+            self.center_y = self._pan_center[1] - self.y_direction * dy / self.scale
         self.Refresh()
         event.Skip()
 
@@ -386,7 +387,7 @@ class PanZoomCanvas(wx.Panel):
             gc.DrawText(label, pen_x + 19.0, top + 3.0)
 
         for index,point in enumerate(self.probes):
-            x,y=self.project(*point);gc.SetPen(wx.Pen(wx.Colour('#1b3645'),1));gc.DrawEllipse(x-4,y-4,8,8);gc.DrawText(f'P{index+1}: {point[0]:.4g}, {point[1]:.4g} mm',x+7,y-16)
+            x,y=self.project(point);gc.SetPen(wx.Pen(wx.Colour('#1b3645'),1));gc.DrawEllipse(x-4,y-4,8,8);gc.DrawText(f'P{index+1}: {point[0]:.4g}, {point[1]:.4g} mm',x+7,y-16)
 
         # Coordinate cursor and pinned geometry probes.
         if self.hover_screen is not None:

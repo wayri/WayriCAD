@@ -17,6 +17,7 @@ import types
 _NATIVE_ACTIONS = {
     "copper-balancer": ("copper_balancer.plugin", "CopperBalancerPlugin"),
     "mechanical-check": ("plugin", "MechanicalCheckPlugin"),
+    "signal-integrity-advisor": ("signal_integrity_advisor_plugin", "SignalIntegrityAdvisorPlugin"),
 }
 MENU_ACTIONS = {}
 
@@ -158,10 +159,11 @@ def register(package_name, root):
 
     class MenuAction(pcbnew.ActionPlugin):
         def defaults(self):
-            self.name = action["name"]
+            native_si = identifier == "signal-integrity-advisor"
+            self.name = action["name"] + " — Native Live" if native_si else action["name"]
             self.category = "WayriCAD"
             self.description = action.get("description", manifest.get("description", ""))
-            self.show_toolbar_button = True
+            self.show_toolbar_button = not native_si
             self.icon_file_name = str(root / action["icons-light"][0])
             self.dark_icon_file_name = str(root / action["icons-dark"][0])
 
@@ -171,8 +173,9 @@ def register(package_name, root):
                 if identifier in {"bom-studio", "quick-pi", "quick-therm", "quick-emerge", "assistant", "review-comments"}:
                     _launch_desktop(root, identifier, pcbnew, self.name)
                     return
-                from .loading import LoadingWindow
-                loading = LoadingWindow(self.name)
+                if identifier != "signal-integrity-advisor":
+                    from .loading import LoadingWindow
+                    loading = LoadingWindow(self.name)
                 module_name, class_name = (
                     (config["module"], config["class"]) if config is not None
                     else _NATIVE_ACTIONS[identifier]

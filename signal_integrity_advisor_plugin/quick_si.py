@@ -122,11 +122,11 @@ def analyze(board,net,start,end,reference='Auto',**inputs):
     with read_snapshot(board):return _analyze(board,net,start,end,reference,**inputs)
 
 
-def _analyze(board,net,start,end,reference='Auto',**inputs):
+def _analyze(board,net,start,end,reference='Auto',*, _engine=None, **inputs):
     return_nets=inputs.pop('return_nets',None);return_terminals=inputs.pop('return_terminal_ids',None);return_roles=inputs.pop('return_terminal_roles',None)
     for key,label,strict in [('rise_ns','Rise time',True),('frequency_mhz','Frequency',False),('source_ohm','Source resistance',False)]:
         if key in inputs:inputs[key]=finite(inputs[key],label,strict=strict)
-    engine=TraceMeasurementEngine(board)
+    engine=_engine if _engine is not None else TraceMeasurementEngine(board)
     pads=engine.pads_for_net(net)
     if start==end or start not in pads or end not in pads:
         raise ValueError('Choose two distinct pads belonging to the selected net.')
@@ -136,9 +136,15 @@ def _analyze(board,net,start,end,reference='Auto',**inputs):
         if not isinstance(return_nets,(list,tuple)) or len(set(return_nets))!=len(return_nets) or any(not isinstance(value,str) or not value for value in return_nets):
             raise ValueError('Return nets must be distinct net names.')
         if net in return_nets:raise ValueError('The signal net cannot also be its return net.')
-        missing=set(return_nets)-set(engine.net_names())
+        missing = set(return_nets) - set(engine.net_names())
+        # A plane-only or trace-only return can have no footprint pads on it.
+        if missing:
+            for method in ('GetTracks', 'Zones'):
+                missing.difference_update(str(item.GetNetname())
+                                          for item in getattr(board, method, lambda: ())())
         if missing:raise ValueError('Return nets are absent from this saved board: '+', '.join(sorted(missing)))
-    path=engine.measure(net,start,end,float(inputs.get('frequency_mhz',100.)),reference)
+    args = (net, start, end, float(inputs.get('frequency_mhz', 100.)), reference)
+    path = engine.measure(*args, saved_snapshot=True) if _engine is not None else engine.measure(*args)
     from .circuit_scope import circuit_topology
     topology=circuit_topology(board,path,len(pads))
     report=screen(path,terminal_count=len(pads),eye_topology=topology,**inputs)

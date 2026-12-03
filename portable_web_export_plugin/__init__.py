@@ -1,6 +1,6 @@
 """WayriCAD Portable Web Export package."""
 
-__version__ = "5.1.0"
+__version__ = "5.1.1"
 
 PortableWebExportPlugin = None
 try:
