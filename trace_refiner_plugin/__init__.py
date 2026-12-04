@@ -1,5 +1,5 @@
 """Independent native KiCad Trace Refiner plugin."""
-__version__='5.1.1'
+__version__='5.1.2'
 try:
     import pcbnew
     import wx
