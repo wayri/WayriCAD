@@ -3,14 +3,15 @@
 Portable Web Export embeds an unmodified prebuilt distribution of **KiCad WebView**:
 
 - Source: <https://github.com/wayri/kicad-webview>
-- Pinned build: 1.2.2 source-preview at `v1.2.2`, not published npm/CDN 1.2.2
+- Pinned build: official 1.2.6 GitHub release
 - License: Mozilla Public License 2.0
-- Matching source: <https://github.com/wayri/kicad-webview/tree/v1.2.2>
-- Artifact: locally built and tested source-preview archive
-- Archive SHA-256: `9a811d850854a5db8bf834213bcd2394af0f6d3c6ab8481b44257bca5b106e45`
+- Matching source: <https://github.com/wayri/kicad-webview/tree/48a5ee0da7216f09cd6e38de4129bd8c22554877>
+- Artifact: <https://github.com/wayri/kicad-webview/releases/download/v1.2.6/kicad-webview-1.2.6.zip>
+- Archive SHA-256: `bba4e433e37218ee6a43fd7ce5c465b7e5e1e97a7e05723c06b565e086fe5780`
 - Local integration inventory: `vendor/kicad-webview/PINNED-DISTRIBUTION.json`
 
-That inventory is integration-authored; upstream supplies no `RELEASE.json`.
+The integration inventory records the verified ZIP and retained files. The upstream
+`RELEASE.json` is bundled unchanged.
 Retained upstream notices are unmodified and include historical source links;
 the exact matching source for this build is the immutable commit above. The archived Pocket
 source-available license is historical provenance, not an additional restriction
