@@ -85,7 +85,7 @@ class LiveScreenTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             pcb = Path(directory) / 'fixture.kicad_pcb'
             pcb.write_text(data, encoding='utf-8')
-            hashes = saved_board._inputs(pcb)
+            hashes = service.source_fingerprints(pcb)
             board = SimpleNamespace(get_as_string=lambda: data)
             with (patch.object(context, 'connect', return_value=object()) as connect,
                   patch.object(analysis_selection, '_board_for_origin', return_value=board),
