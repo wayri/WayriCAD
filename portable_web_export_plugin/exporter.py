@@ -17,9 +17,9 @@ from typing import Iterable
 MAX_INPUT_BYTES = 64 * 1024 * 1024
 SUPPORTED_MODEL_SUFFIXES = {".wrl", ".glb", ".gltf"}
 UNSUPPORTED_MODEL_SUFFIXES = {".step", ".stp", ".iges", ".igs"}
-VIEWER_VERSION = "1.2.2"
-VIEWER_SOURCE_COMMIT = "v1.2.2"
-VIEWER_ARCHIVE_SHA256 = "66b46c385714eef246c7346bcf831df74b427ea8a088ecbe94fa02046ab6ecac"
+VIEWER_VERSION = "1.2.6"
+VIEWER_SOURCE_COMMIT = "48a5ee0da7216f09cd6e38de4129bd8c22554877"
+VIEWER_ARCHIVE_SHA256 = "bba4e433e37218ee6a43fd7ce5c465b7e5e1e97a7e05723c06b565e086fe5780"
 EXPORTER_VERSION = "5.1.1"
 
 
@@ -305,8 +305,8 @@ def load_viewer_assets(package_root: Path) -> tuple[str, str]:
     if (release.get("kind") != "wayricad-integration-pin" or
             release.get("upstreamArchiveSHA256") != VIEWER_ARCHIVE_SHA256 or
             release.get('sourceCommit') != VIEWER_SOURCE_COMMIT or
-            release.get('distributionKind') != 'source-preview'):
-        raise ValueError("Viewer pin does not identify the tested source-preview artifact.")
+            release.get('distributionKind') != 'release'):
+        raise ValueError("Viewer pin does not identify the reviewed release artifact.")
     expected = {item["path"]: item for item in release.get("files", []) if isinstance(item, dict)}
     if len(expected) != len(release.get("files", [])):
         raise ValueError("Viewer pin contains duplicate or invalid file records.")
@@ -423,7 +423,7 @@ def build_export(scan: ProjectScan, selection: ExportSelection, package_root: Pa
         "schema": 1,
         "exporter": f"WayriCAD Portable Web Export {EXPORTER_VERSION}",
         "viewer": f"KiCad WebView {VIEWER_VERSION}",
-        "viewerDistribution": "source-preview",
+        "viewerDistribution": "release",
         "viewerSourceCommit": VIEWER_SOURCE_COMMIT,
         "viewerArtifactSHA256": VIEWER_ARCHIVE_SHA256,
         "title": scan.board.stem,

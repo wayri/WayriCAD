@@ -1,22 +1,13 @@
-# Tested source-preview pin
+# KiCad WebView 1.2.6
 
-Built from public commit `470e9d1638b8f2af0af7e26928a04b1ad459b8eb`.
-Package version 0.8.0 does not imply the published npm/CDN 0.8.0 contains this
-newer source. No upstream release bytes were replaced.
+The retained runtime, documentation and notices come from the official
+[release ZIP](https://github.com/wayri/kicad-webview/releases/download/v1.2.6/kicad-webview-1.2.6.zip).
+The [matching MPL-2.0 source](https://github.com/wayri/kicad-webview/tree/48a5ee0da7216f09cd6e38de4129bd8c22554877)
+is pinned by commit. The integration receipt lists retained file hashes.
+The upstream release manifest and legal notices are included verbatim.
 
-`PINNED-DISTRIBUTION.json` is an integration-authored receipt with the source
-commit, archive hash and retained file hashes. Matching MPL-2.0 covered source:
-<https://github.com/wayri/kicad-webview/tree/470e9d1638b8f2af0af7e26928a04b1ad459b8eb>.
-All upstream and dependency notices are retained verbatim. Historical notice
-links do not identify this source build. No demos or unrelated SPIKE code are bundled.
-
-Rebuild using upstream pinned dependencies: `npm run build:3d`, `npm run build`,
-`npm test`, `npm pack --ignore-scripts`. Review any hash difference before pinning.
-Refresh both independent plugin copies with:
+Refresh the exporter pin from the reviewed ZIP:
 
 ```text
-python portable_web_export_plugin/tools/pin_webview.py source-build.tgz --review-destination review_comments_plugin/vendor/kicad-webview
+python portable_web_export_plugin/tools/pin_webview.py kicad-webview-1.2.6.zip
 ```
-
-The tool accepts only the reviewed archive hash. Installed plugins never import
-the other plugin's runtime. Keep the complete legal/provenance subset in exports.
