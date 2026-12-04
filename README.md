@@ -1,116 +1,203 @@
-# WayriCAD — KiCad Plugins for PCB Design and Analysis
+# WayriCAD
 
-**WayriCAD** is an open-source suite of **16 KiCad plugins** for printed circuit board (PCB) design and analysis. It includes fanout routing, via stitching, trace impedance and RLC analysis, power integrity and signal integrity checks, bill of materials (BOM) editing, and portable project libraries. Each tool installs independently through KiCad's Plugin and Content Manager (PCM) and runs locally after setup.
+[![Release](https://img.shields.io/github/v/release/wayri/WayriCAD?color=168b78)](https://github.com/wayri/WayriCAD/releases/latest)
+[![Release downloads — GitHub and PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/total?label=downloads%20%28GitHub%20%2B%20PCM%29&color=168b78)](https://github.com/wayri/WayriCAD/releases)
+[![CI](https://github.com/wayri/WayriCAD/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/wayri/WayriCAD/actions/workflows/ci.yml)
+[![KiCad target](https://img.shields.io/badge/KiCad-10-315b7d)](docs/COMPATIBILITY.md)
+[![Tools](https://img.shields.io/badge/Tools-27-168b78)](#all-27-plugins)
+[![Licenses](https://img.shields.io/badge/License-GPL--3.0%20%2F%20MIT-64748b)](#acknowledgements-and-ai-disclosure)
 
-**WayriCAD** is maintained by [Wayri](https://github.com/wayri). The official source repository is [wayri/WayriCAD](https://github.com/wayri/WayriCAD). Start with the tool that solves your immediate task.
+**Open-source KiCad plugins for PCB design and simulation.** Find voltage drop and copper loss, screen signal integrity and return paths, and inspect steady-state or transient board temperatures. WayriCAD also covers trace impedance, BGA fanout, via stitching, BOMs and manufacturing review. Each plugin installs independently. KiCad 10 is the native validation target.
 
-**Development suite: 3.4.0 release candidate · current published release: 3.3.0 · [GPL-3.0 license](LICENSE).**
+[Install in KiCad](#install-and-open) · [Try the interactive PCB results demo](https://wayri.github.io/assets/demos/wayricad-results.html) · [Find a plugin](#all-27-plugins) · [Download the latest release](https://github.com/wayri/WayriCAD/releases/latest)
 
-**Use Releases for published packages. KiCad 10 is the validated target.** KiCad 11-only installations are not supported yet: several engines still need KiCad 10 native Python. See [compatibility and known limits](docs/COMPATIBILITY.md).
+| Start with | Use |
+| --- | --- |
+| Check voltage drop on a power rail | [Quick PI getting started](quick_pi_plugin/README.md) |
+| Review a signal while routing in KiCad 10 | [Quick SI Native Live](signal_integrity_advisor_plugin/USER_GUIDE.md) |
+| Inspect PCB hotspots or thermal transients | [QuickTherm getting started](quick_therm_plugin/QUICK_THERM_USER_GUIDE.md) |
+| Generate a BGA or connector escape | [Fanout styles and examples](fanout_generator_plugin/ReadMe.md) |
 
-[Installation guide](docs/INSTALLATION.md) · [Illustrated user guide](docs/USER_GUIDE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [CLI guide](docs/CLI_USER_GUIDE.md) · [Jobsets and automatic reports](wayricad_runtime/JOBSETS.md) · [Releases](https://github.com/wayri/WayriCAD/releases)
+[![WayriCAD in action: board-level power integrity, 3D thermal analysis, AESA beam steering, antenna fields, magnetic modelling and signal eye diagrams](docs/images/wayricad-showcase.png)](docs/images/wayricad-showcase.png)
 
-[3.4 release candidate notes](docs/RELEASE_NOTES_3.4.0.md) · [3.3 jobset automation](docs/RELEASE_NOTES_3.3.0.md) · [3.2.1 privacy update](docs/RELEASE_NOTES_3.2.1.md) · [Validation and limitations](docs/audits/2026-09-24-kicad10-local-validation.md)
+<sub>Actual plugin captures and computed examples, not measured hardware. [Showcase](#showcase) · [Image sources and model limits](docs/images/SHOWCASE_SOURCES.md)</sub>
 
-## Install and open
+[Guides](#documentation-and-guides) · [Benchmarks](#measured-local-benchmarks) · [CLI and development](#automation-and-development) · [Release history](#release-history) · [Project website](https://wayri.github.io/wayricad/)
 
-![Illustrated KiCad 10 installation workflow](docs/images/install-workflow.svg)
+---
 
-**New to KiCad plugins?** Follow the [step-by-step GUI guide](docs/INSTALLATION.md), including ZIP installation, first launch and troubleshooting.
+<a id="install-and-open"></a>
 
-1. In KiCad Manager, open **Plugin and Content Manager**. Add the repository URL below, select **WayriCAD Plugin Repository**, and install the tools you need.
-2. Alternatively, download an individual `WayriCAD-<tool>-<version>-PCM.zip` from Releases and use **Install from File**. Do not unpack the ZIP yourself.
-3. In **Preferences → Plugins**, enable the API and configure Python. Let KiCad finish preparing each plugin environment, then restart the PCB Editor.
-4. Open and save your board/project, then launch a WayriCAD action from **Tools → External Plugins** or the **PCB Editor's top toolbar**. The KiCad 10 packages include lightweight menu launchers alongside their IPC toolbar actions. Maximize the editor if the toolbar is crowded; use **Preferences → PCB Editor → Plugins** to show or hide individual buttons. Toolbar launches use the originating project; standalone launches may need a file selection.
+## Install in KiCad (PCM)
 
-```text
-https://raw.githubusercontent.com/wayri/WayriCAD/develop/pcm/repo.json
-```
+1. Open **KiCad Manager → Plugin and Content Manager → Repository → Manage…** and add:
 
-Initial dependency setup needs internet access or a prepared wheel cache. Once prepared, application pages, previews and project processing run locally. Some tools use a separate native KiCad runtime; [runtime setup](wayricad_runtime/RUNTIME_SETUP.md) explains overrides and offline installation.
+   ```text
+   https://raw.githubusercontent.com/wayri/WayriCAD/develop/pcm/repo.json
+   ```
 
-## Plugin previews
+2. Select **WayriCAD Plugin Repository**, install the plugins you want, open **Pending**, and click **Apply Pending Changes**.
+3. For IPC plugins, enable **Enable KiCad API** and configure Python under **Preferences → Plugins**; allow first-time dependency setup to finish.
+4. Restart **PCB Editor**, open and save your project, and launch from **Tools → External Plugins** or the toolbar.
 
-Application captures and rendered interface previews; select a picture or tool title for its guide. Example values are not predictions for your board.
+**Updating?** Refresh the repository in PCM, apply pending updates, and restart PCB Editor.
+**Offline / manual install:** Download individual ZIPs from [Release 5.1.1](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) and use **Install from File** without unpacking.
+**Native-loader plugins** (no IPC API required): Project Fusion, Variant Manager, Silkscreen Label Placer, Trace Refiner, Component Arranger, and Layer Counter.
 
-Machine-specific paths in screenshots are replaced with generic project locations; surrounding UI and numerical results are preserved.
+[Installation & offline guide](docs/INSTALLATION.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Release 5.1.1 notes](docs/RELEASE_NOTES_5.1.1.md)
 
-<table>
-<tr>
-<td width="50%"><h3><a href="fanout_generator_plugin/ReadMe.md">Adaptive fanout</a></h3><a href="fanout_generator_plugin/ReadMe.md"><img src="fanout_generator_plugin/help-adaptive.png" width="480" alt="Adaptive fanout native window preview"></a><p>Review pads, existing copper and proposed tracks/vias before applying.</p></td>
-<td width="50%"><h3><a href="quick_pi_plugin/README.md">Quick PI</a></h3><a href="quick_pi_plugin/README.md"><img src="quick_pi_plugin/help-power-rail.png" width="480" alt="Quick PI native window preview"></a><p>Marble MGTAVCC at a hypothetical 1 A; a selected rail path, not a whole-board load.</p></td>
-</tr>
-<tr>
-<td width="50%"><h3><a href="signal_integrity_advisor_plugin/ReadMe.md">Quick SI</a></h3><a href="signal_integrity_advisor_plugin/ReadMe.md"><img src="signal_integrity_advisor_plugin/help-protocols.png" width="480" alt="Quick SI native window preview"></a><p>Protocol screening keeps missing models and reference coverage visible.</p></td>
-<td width="50%"><h3><a href="trace_impedance_plugin/ReadMe.md">Trace RLC</a></h3><a href="trace_impedance_plugin/ReadMe.md"><img src="trace_impedance_plugin/help-ac-geometry.png" width="480" alt="Trace RLC native window preview"></a><p>Inspect the connected copper path and per-section electrical coverage.</p></td>
-</tr>
-<tr>
-<td width="50%"><h3><a href="bom_studio_plugin/README.md">BOM Studio</a></h3><a href="bom_studio_plugin/README.md"><img src="bom_studio_plugin/help-cost-mass.png" width="480" alt="BOM Studio native window preview"></a><p>Templates, bulk editing, conditional exports and explicit cost/mass coverage.</p></td>
-<td width="50%"><h3><a href="planar_magnetics_plugin/ReadMe.md">Magnetics</a></h3><a href="planar_magnetics_plugin/ReadMe.md"><img src="planar_magnetics_plugin/help-motor-emf.png" width="480" alt="Magnetics native window preview"></a><p>Motor EMF/force, winding layouts, coupled fields and KiCad SPICE; see model limits.</p></td>
-</tr>
-<tr>
-<td colspan="2"><h3><a href="protocol_constraint_composer_plugin/ReadMe.md">Constraint Studio — visual constraint manager</a></h3><a href="protocol_constraint_composer_plugin/ReadMe.md"><img src="protocol_constraint_composer_plugin/help-workflow.png" width="960" alt="Constraint Studio visual worksheet with rule priorities, layout scope and context inspector"></a><p>Edit custom DRC rules visually, manage clearance matrices and reusable constraint sets, and stage per-layer routing profiles for reviewed export. Shipped interface rendered with a demonstration snapshot; scope colours are condition matches, not native DRC results.</p></td>
-</tr>
-</table>
+---
 
-## All 16 plugins
+<a id="all-27-plugins"></a>
 
-Every name below opens that plugin’s README. The [full tool directory](docs/USER_GUIDE.md#tool-directory) explains inputs, outputs and write boundaries.
+## All 27 plugins
 
-| Icon | Plugin and guide | Start here |
-|---|---|---|
-| <img src="bom_studio_plugin/icon.png" width="64" height="64" alt="BOM Studio icon"> | [BOM Studio](bom_studio_plugin/README.md) | Saved schematic/project and desired fields |
-| <img src="embed_3d_plugin/icon.png" width="64" height="64" alt="Embed3D icon"> | [Embed3D](embed_3d_plugin/README.md) | Project plus library/model search paths |
-| <img src="quick_pi_plugin/icon.png" width="64" height="64" alt="Quick PI icon"> | [Quick PI](quick_pi_plugin/README.md) | Net, source/sink pads, voltage/current |
-| <img src="trace_impedance_plugin/icon.png" width="64" height="64" alt="Trace RLC / Impedance icon"> | [Trace RLC / Impedance](trace_impedance_plugin/ReadMe.md) | Connected path or zone terminals and stackup |
-| <img src="signal_integrity_advisor_plugin/icon.png" width="64" height="64" alt="Quick SI icon"> | [Quick SI](signal_integrity_advisor_plugin/ReadMe.md) | Signal path, stackup and driver/load assumptions |
-| <img src="fanout_generator_plugin/icon.png" width="64" height="64" alt="Fanout Generator icon"> | [Fanout Generator](fanout_generator_plugin/ReadMe.md) | Footprints/pads, netclass, pattern and layer |
-| <img src="via_stitching_plugin/icon.png" width="64" height="64" alt="Via Stitching icon"> | [Via Stitching](via_stitching_plugin/ReadMe.md) | Net, layer span, region and spacing |
-| <img src="bulk_label_editor_plugin/icon.png" width="64" height="64" alt="Bulk Label Editor icon"> | [Bulk Label Editor](bulk_label_editor_plugin/ReadMe.md) | Selected references, values or PCB text |
-| <img src="extract_pins_plugin/icon.png" width="64" height="64" alt="Pin Extractor icon"> | [Pin Extractor](extract_pins_plugin/ReadMe.md) | Board/connector scope and fields |
-| <img src="harness_workbench_plugin/icon.png" width="64" height="64" alt="Harness Workbench icon"> | [Harness Workbench](harness_workbench_plugin/ReadMe.md) | Connector maps and explicit external wire links |
-| <img src="copper_balancer_plugin/icon.png" width="64" height="64" alt="Copper Balancer icon"> | [Copper Balancer](copper_balancer_plugin/README.md) | Saved board, region and density settings |
-| <img src="mechanical_check_plugin/icon.png" width="64" height="64" alt="Mechanical Check icon"> | [Mechanical Check](mechanical_check_plugin/README.md) | Saved board, component models and enclosure |
-| <img src="heater_designer_plugin/icon.png" width="64" height="64" alt="Heater Designer icon"> | [Heater Designer](heater_designer_plugin/ReadMe.md) | Region, geometry, material and thermal assumptions |
-| <img src="planar_magnetics_plugin/icon.png" width="64" height="64" alt="Planar Magnetics icon"> | [Planar Magnetics](planar_magnetics_plugin/ReadMe.md) | Coils, magnetic equivalents, motor windings and declared material/drive inputs |
-| <img src="manufacturing_readiness_plugin/icon.png" width="64" height="64" alt="Manufacturing Readiness icon"> | [Manufacturing Readiness](manufacturing_readiness_plugin/ReadMe.md) | Board, fabricator profile and release inputs |
-| <img src="protocol_constraint_composer_plugin/icon.png" width="64" height="64" alt="Constraint Studio icon"> | [Constraint Studio](protocol_constraint_composer_plugin/ReadMe.md) | Saved board, protocol assignments, net scope and desired rules |
+Click any plugin for its user guide, setup steps, CLI usage, and model limits. **Quick EMerge** (beta), **WayriCAD Review**, and **WayriCAD Assistant** are marked testing packages in PCM.
 
-## Focused workflows, shared tools
+| Plugin | Category | What it does | 5.1.1 PCM |
+|---|---|---|---|
+| <img src="quick_pi_plugin/icon.png" width="24" height="24" alt="Quick PI icon"> [Quick PI](quick_pi_plugin/README.md) | Analysis | DC voltage drop, current density, Joule heating, shared returns, power trees, and AC/SMPS copper losses. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-quick-pi-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="quick_therm_plugin/icon.png" width="24" height="24" alt="QuickTherm icon"> [QuickTherm](quick_therm_plugin/README.md) | Analysis | Steady-state and transient board/component temperatures, 3D views, and thermal playback reports. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-quick-therm-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="signal_integrity_advisor_plugin/icon.png" width="24" height="24" alt="Quick SI icon"> [Quick SI](signal_integrity_advisor_plugin/ReadMe.md) | Analysis | Signal delay, reflections, return-path screening, local crosstalk, pair timing, and IBIS export. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-signal-integrity-advisor-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="trace_impedance_plugin/icon.png" width="24" height="24" alt="Trace RLC icon"> [Trace RLC / Impedance](trace_impedance_plugin/ReadMe.md) | Analysis | Route, all-net, and bundle R/L/C/Z0 extraction with reference-plane evidence and cross-section calculators. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-trace-impedance-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="quick_emerge_plugin/icon.png" width="24" height="24" alt="Quick EMerge beta icon"> [Quick EMerge (beta)](quick_emerge_plugin/README.md) | Analysis | Exploratory antenna templates, phased arrays, and bounded saved-PCB electromagnetic studies (testing). | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-quick-emerge-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="planar_magnetics_plugin/icon.png" width="24" height="24" alt="Planar Magnetics icon"> [Planar Magnetics](planar_magnetics_plugin/ReadMe.md) | Analysis | PCB spiral/planar coil synthesis, 2D axisymmetric coupled FEM, SPICE subcircuits, and actuator screening. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-planar-magnetics-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="heater_designer_plugin/icon.png" width="24" height="24" alt="Heater Designer icon"> [Heater Designer](heater_designer_plugin/ReadMe.md) | Analysis | Design and preview PCB or flex/foil resistive heating patterns with resistance and power estimates. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-heater-designer-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="fanout_generator_plugin/icon.png" width="24" height="24" alt="Fanout Generator icon"> [Fanout Generator](fanout_generator_plugin/ReadMe.md) | Layout | Preview and place BGA, perimeter, and connector escape tracks and vias with live style thumbnails. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-fanout-generator-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="via_stitching_plugin/icon.png" width="24" height="24" alt="Via Stitching icon"> [Via Stitching](via_stitching_plugin/ReadMe.md) | Layout | Add reviewed net-connected stitching and guard-via fences with clearance and rejection previews. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-via-stitching-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="trace_refiner_plugin/icon.png" width="24" height="24" alt="Trace Refiner icon"> [Trace Refiner](trace_refiner_plugin/README.md) | Layout | Clean routing jogs and center pad/via track endpoints with before/after DRC-gated Apply. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-trace-refiner-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="component_arranger_plugin/icon.png" width="24" height="24" alt="Component Arranger icon"> [Component Arranger](component_arranger_plugin/README.md) | Layout | Courtyard-aware anchored group placement and capacitor ordering gated by native validation. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-component-arranger-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="copper_balancer_plugin/icon.png" width="24" height="24" alt="Copper Balancer icon"> [Copper Balancer](copper_balancer_plugin/README.md) | Layout | Add isolated copper thieving patterns for more uniform copper density across layers. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-copper-balancer-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="silkscreen_label_plugin/icon.png" width="24" height="24" alt="Silkscreen Label Placer icon"> [Silkscreen Label Placer](silkscreen_label_plugin/README.md) | Layout | Arrange readable reference designators with bounded sizing, footprint-axis alignment, and formatting rules. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-silkscreen-label-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="layer_counter_plugin/icon.png" width="24" height="24" alt="Layer Counter icon"> [Layer Counter](layer_counter_plugin/README.md) | Layout | Place movable copper L1/L2… layer markers with zone keepouts and 24 core/mirrored styles. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-layer-counter-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="manufacturing_readiness_plugin/icon.png" width="24" height="24" alt="Manufacturing Readiness icon"> [Manufacturing Readiness / DFM](manufacturing_readiness_plugin/ReadMe.md) | Verification | Vendor process checklists (24 processes / 28 suppliers), visual DFM/DFA findings, and release gates. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-manufacturing-readiness-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="mechanical_check_plugin/icon.png" width="24" height="24" alt="Mechanical Check icon"> [Mechanical Check](mechanical_check_plugin/README.md) | Verification | Inspect 3D STEP collisions, height envelopes, clearances, and board assemblies. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-mechanical-check-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="protocol_constraint_composer_plugin/icon.png" width="24" height="24" alt="Constraint Studio icon"> [Constraint Studio](protocol_constraint_composer_plugin/ReadMe.md) | Verification | Protocol rule presets, clearance matrices, scoped layer profiles, and reviewed rule export. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-protocol-constraint-composer-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="bom_studio_plugin/icon.png" width="24" height="24" alt="Analytics Studio icon"> [Analytics Studio](bom_studio_plugin/README.md) | BOM & Export | BOM editing, purchasing exports, and board/copper/component cost, mass, and power analytics. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-bom-studio-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="portable_web_export_plugin/icon.png" width="24" height="24" alt="Portable Web Export icon"> [Portable Web Export](portable_web_export_plugin/README.md) | BOM & Export | Export schematic, PCB, BoM, and 3D views into a single self-contained offline HTML review (KiCad WebView 1.2.2). | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-portable-web-export-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="embed_3d_plugin/icon.png" width="24" height="24" alt="Embed3D icon"> [Embed3D](embed_3d_plugin/README.md) | BOM & Export | Collect and localize project symbol/footprint libraries and 3D models for portable archives. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-embed-3d-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="extract_pins_plugin/icon.png" width="24" height="24" alt="Pin Extractor icon"> [Pin Extractor](extract_pins_plugin/ReadMe.md) | BOM & Export | Export pin tables, mating connector diagrams, physical pin grids, and CSV-to-schematic labels. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-extract-pins-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="harness_workbench_plugin/icon.png" width="24" height="24" alt="Harness Workbench icon"> [Harness Workbench](harness_workbench_plugin/ReadMe.md) | BOM & Export | Map connectors, cables, bundles, and wire/harness documentation from KiCad projects. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-harness-workbench-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="review_comments_plugin/icon.png" width="24" height="24" alt="WayriCAD Review icon"> [WayriCAD Review](review_comments_plugin/README.md) | Workflow | Revision-bound comments on PCB, schematic, and 3D views synced with GitHub/GitLab (testing). | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-review-comments-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="suite_assistant_plugin/icon.png" width="24" height="24" alt="WayriCAD Assistant icon"> [WayriCAD Assistant](suite_assistant_plugin/README.md) | Workflow | Local circuit-aware assistant for reviewed tool runs, checks, and result explanations (testing). | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-suite-assistant-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="project_fusion_plugin/icon.png" width="24" height="24" alt="Project Fusion icon"> [Project Fusion](project_fusion_plugin/README.md) | Workflow | Combine KiCad projects or reusable circuit blocks and review linked updates. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-project-fusion-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="variant_manager_plugin/icon.png" width="24" height="24" alt="Variant Manager icon"> [Variant Manager](variant_manager_plugin/README.md) | Workflow | Compare, edit, merge, and recover assembly variants across schematics and BOMs. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-variant-manager-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
+| <img src="bulk_label_editor_plugin/icon.png" width="24" height="24" alt="Bulk Label Editor icon"> [Bulk Label Editor](bulk_label_editor_plugin/ReadMe.md) | Workflow | Browse/search PCB nets and review bulk reference, field, and PCB-text edits. | [![5.1.1 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.1/WayriCAD-bulk-label-editor-5.1.1-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.1) |
 
-BOM Studio keeps templates, cell and bulk editing, grouping, and conditional exports in three primary views. Mechanical Check retains exact solids and adds a quick 2D envelope screen without FreeCAD. Copper Balancer reports rejected sites and per-tile density deficits. Quick PI includes decoupling placement, and Quick SI includes return-path and test-point workflows. These are distinct checks inside shared tools, not claims of full electrical or mechanical certification.
+---
 
-[Constraint Studio](protocol_constraint_composer_plugin/ReadMe.md) is the suite's visual constraint manager: custom DRC rule forms, clearance matrices, netclasses, reusable sets and per-layer routing profiles share a staged workspace. Review generated rules and file diffs before offline apply, then validate with KiCad's native DRC.
+## Measured local benchmarks
 
-## Upgrade safely
+Measured locally on Windows 11 with KiCad 10.0.6 Python against a 78 × 44 mm 2-layer 18-part SMD board (including cold CLI startup) plus Quick PI's 8 analytical verification cases ([PI reference benchmarks](docs/PI_REFERENCE_BENCHMARKS.md)). Commercial tools are listed strictly for **workflow and modeling scope** — no unmeasured commercial runtimes are claimed.
 
-Remove obsolete suite package entries to avoid duplicate actions. Embed3D combines the former Localizer and Portable Assets workflows and keeps the `embed-3d` package ID. Visual Diff and Design Variant Workbench are retired; their standalone source directories and those of consolidated tools are removed from repository history. PDN Decoupling is now a tab in Quick PI. Return-Path Auditor and Test Point Descriptor are tabs in Quick SI; their separate packages are retired. Native KiCad variants replace the standalone variant tool. The source installer backs up retired installations; it does not delete project data. Keep existing BOM workspaces and project backups.
+| Plugin / command | Measured local workload | Typical KiCad setup | Measured wall-clock | Accuracy / evidence | Scope vs. commercial signoff tools |
+|---|---|---|---:|---|---|
+| **[Quick PI](quick_pi_plugin/README.md)** | 3-level board mesh (`56,238` tri) · 8 analytical refs (`--verify`) | `< 1 min` | **`~18 s`** (board) · **`37.6 s`** (8 refs) | Linear/via/beam `R` `< 4e-13`; annulus `R` `0.1023%` | **Ansys SIwave / Cadence Sigrity**: full 3D/AC/PDN signoff; Quick PI runs local 2.5D DC screening on `.kicad_pcb`. |
+| **[Planar Magnetics](planar_magnetics_plugin/ReadMe.md)** | 36T 2L spiral + 2D coupled FEM (`40×56`) + 2D cap FEM (`36×48`) | `< 2 min` | **`0.004 s`** (analytic) · **`3.77 s`** (FEM) · **`0.008 s`** (cap) | 2D axisymmetric FEM + SPICE subcircuit | **Ansys Maxwell / COMSOL AC/DC**: full 3D eddy/nonlinear core signoff; Planar Magnetics gives fast 2D axisymmetric synthesis in KiCad. |
+| **[Quick SI](signal_integrity_advisor_plugin/ReadMe.md)** | Endpoint path screen (`7.67 mm`, 6 segments) | `< 30 s` | **`2.16 s`** | Per-section length, DC/AC `R`, return-path audit | **Siemens HyperLynx / Keysight ADS**: full IBIS/S-parameter/crosstalk signoff; Quick SI provides rapid pre-signoff screening. |
+| **[Trace RLC](trace_impedance_plugin/ReadMe.md)** | Closed-form microstrip cross-section (`0.20 mm` / `1.51 mm` FR-4) | `< 15 s` | **`1.12 s`** | Ported EMerge quasi-static cross-section | **Polar Si9000 / Ansys 2D Extractor**: 2D field solvers with mask/trapezoid/roughness; Trace RLC gives zero-setup local estimates. |
+| **[Mechanical Check](mechanical_check_plugin/README.md)** | Saved-board footprint + height + KiCad STEP solid check | `< 30 s` | **`17.68 s`** (incl. STEP) | Positioned STEP + height audit (HTML/JSON/CSV) | **SolidWorks / NX / Altium MCAD**: full parametric enclosure assembly; Mechanical Check runs local STEP/envelope checks. |
+| **[Portable Web Export](portable_web_export_plugin/README.md)** | Offline HTML + KiCad WebView 1.2.2 + 18 VRML 3D models | `< 30 s` | **`2.70 s`** | Offline CSP HTML + SHA-256 manifest + X-ray 3D | **Altium 365 / Cadence Pulse**: cloud-hosted review requiring upload; Portable Web Export outputs one air-gapped HTML file. |
+| **`wayricad_runtime verify`** | Native KiCad 10 DRC gate + SHA-256 provenance | `0 s` | **`37.09 s`** (cold CLI) | Hash-bound native DRC JSON | **Valor NPI / commercial DFM**: fab-server DFM signoff; `wayricad_runtime` wraps native KiCad DRC with reproducible hashes. |
 
-For a source installation, build packages and run `python tools/install_suite.py` to preview the destination, then repeat with `--apply`. Use `--destination` for an explicit location. [Installation details](docs/TROUBLESHOOTING.md#installation-paths).
+---
 
-On Windows, the source installer automatically repairs KiCad's known malformed `pythonw/.exe` interpreter setting before copying packages, after checking the matching `bin/python.exe` and backing up the KiCad settings file. Close KiCad before running `--apply`. For plugins already installed through PCM, close KiCad and run `python tools/check_kicad_python.py --repair` once, then restart KiCad. A PCM ZIP cannot repair this setting before KiCad creates its Python environment. The repair leaves valid and unrelated interpreter settings unchanged; see [interpreter troubleshooting](docs/TROUBLESHOOTING.md#all-ipc-plugins-fail-while-creating-python-environments-on-windows).
+<a id="showcase"></a>
+
+## Showcase
+
+Click any preview for full resolution. See each plugin's README or the [searchable website](https://wayri.github.io/wayricad/) for full galleries and capture assumptions.
+
+| [Quick PI](quick_pi_plugin/README.md) — copper drop & loss | [QuickTherm](quick_therm_plugin/README.md) — 3D temperature view |
+|---|---|
+| <a href="quick_pi_plugin/help-workspace-polish-4.0.1.png"><img src="quick_pi_plugin/help-workspace-polish-4.0.1.png" width="460" alt="Quick PI setup guidance, copper viewport and loss table"></a> | <a href="quick_therm_plugin/examples/quicktherm-3d-3.6.38.png"><img src="quick_therm_plugin/examples/quicktherm-3d-3.6.38.png" width="460" alt="QuickTherm native 3D temperature surface on the thermal demonstration board"></a> |
+| **[Quick SI](signal_integrity_advisor_plugin/ReadMe.md) — board-derived RLC eye** | **[Portable Web Export](portable_web_export_plugin/README.md) — offline review HTML** |
+| <a href="signal_integrity_advisor_plugin/help-result-feedback.png"><img src="signal_integrity_advisor_plugin/help-result-feedback.png" width="460" alt="Quick SI header and eye tab identifying a board-derived RLC channel"></a> | <a href="portable_web_export_plugin/help-page-preview.png"><img src="portable_web_export_plugin/help-page-preview.png" width="460" alt="Portable Web Export offline review page with linked views and traceability"></a> |
+
+---
+
+## Documentation and guides
+
+Save your PCB, refill zones, and save Board Setup before running analysis. Unknown results mean an input or model is missing — never a silent pass.
+
+| Topic | Guide |
+|---|---|
+| Complete walkthrough & setup | [Full User Guide](docs/USER_GUIDE.md) · [Offline Help Index](docs/HELP_INDEX.md) |
+| Step-by-step solver guides | [Quick PI](quick_pi_plugin/USER_GUIDE.md) · [Quick SI](signal_integrity_advisor_plugin/USER_GUIDE.md) · [QuickTherm](quick_therm_plugin/QUICK_THERM_USER_GUIDE.md) · [Quick EMerge](quick_emerge_plugin/README.md) · [DFM/DFA Studio](manufacturing_readiness_plugin/DFM_DFA.md) |
+| Real-board worked examples | [Olimex / Marble public board gallery](docs/examples/public-boards/README.md) · [Marble & White Rabbit prep](docs/QUICK_TOOL_EXAMPLE_BOARDS.md) |
+| Methods, validation & limits | [Methods & Research](docs/METHODS_AND_RESEARCH.md) · [PI Benchmarks](docs/PI_REFERENCE_BENCHMARKS.md) · [Saved-Board Analysis](docs/SAVED_BOARD_ANALYSIS.md) |
+| Project results & 3D export | [Project Results & JSON Formats](docs/PROJECT_RESULTS.md) · [Blender Scene Export](wayricad_runtime/BLENDER.md) |
+| Compatibility & troubleshooting | [Compatibility Matrix](docs/COMPATIBILITY.md) · [System Requirements](docs/SYSTEM_REQUIREMENTS.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [UI Accessibility](docs/UI_ACCESSIBILITY.md) |
+
+<a id="upgrade-safely"></a>
+
+**Upgrading from earlier suites:** Remove retired standalone packages to avoid duplicate actions — PDN Decoupling is in Quick PI, Return-Path Auditor and Test Point Descriptor are in Quick SI, BOM Studio is now Analytics Studio, and Embed3D combines Localizer and Portable Assets.
+
+---
+
+<a id="automation-and-development"></a>
 
 ## Automation and development
 
-Use `wayricad jobs` to create repeatable analysis/report sequences and insert them into KiCad jobsets. Native DRC/ERC, BOM, PI, SI and RLC presets collect a local HTML index, logs and JSON/hash evidence. [Setup and examples](wayricad_runtime/JOBSETS.md).
+All 27 tools expose headless CLI workflows via `wayricad`:
 
-Install the source interfaces with `python -m pip install -e .`. Use the [CLI guide](docs/CLI_USER_GUIDE.md) · [Jobsets and automatic reports](wayricad_runtime/JOBSETS.md) for reviewed plan/apply routing, native DRC verification, PI, RLC and library commands. Apply writes a new board copy; verification reports native DRC findings and preserves source hashes.
-
-For repository work, start with [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md): architecture, validation, runtime checks and release safeguards.
-
-```text
-python -m pip install -e ".[test]"
-python tools/prepare_suite.py
-python tools/generate_suite_icons.py
-python -m unittest discover -s tests
-python build_pcm.py --output-dir .validation/candidate-pcm-3.4.0
-python tools/validate_packages.py --archive-dir .validation/candidate-pcm-3.4.0
+```bash
+wayricad tools list
+wayricad tools doctor
+wayricad tools run TOOL -- --help
+wayricad jobs presets
 ```
 
-Imported applications have separate test suites. Native tests require the relevant installed engines; skipped checks are not compatibility evidence. Read [compatibility](docs/COMPATIBILITY.md) and the [Marble smoke-test record](docs/audits/MARBLE_SUITE_SMOKE.md) for the distinction between checks, demonstrations and unverified operations. Historical release notes describe their original versions.
+[CLI User Guide](docs/CLI_USER_GUIDE.md) · [All-Tools CLI Catalogue](docs/TOOL_CLI_CATALOGUE.md) · [KiCad Jobsets](wayricad_runtime/JOBSETS.md) · [Runtime Setup](wayricad_runtime/RUNTIME_SETUP.md)
+
+**Local development & validation** ([CONTRIBUTING.md](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md)):
+
+```bash
+python -m pip install -e ".[test]"
+python -m pytest tests -q
+python build_pcm.py --output-dir .validation/candidate-pcm
+python tools/validate_packages.py --archive-dir .validation/candidate-pcm
+python tools/validate_docs.py --source-only
+```
+
+---
+
+## Release history
+
+- **[5.1.1](docs/RELEASE_NOTES_5.1.1.md)** — Upgrades Portable Web Export to KiCad WebView 1.2.2 (native X-ray 3D selection highlight, bundled VRML/GLB model loading, full-height viewport, direct top-bar Properties toggle), fixes `bom_studio_plugin.cli` root invocation, and adds measured local benchmarks across critical plugins.
+- **[5.0.1](docs/RELEASE_NOTES_5.0.1.md)** — Guided Quick PI rail batches, grouped loads, pinned probes, background analysis yielding to PCB Editor, and local Assistant multi-net/transient setup.
+- **[4.9.0](docs/RELEASE_NOTES_4.9.0.md)** — Quick PI scoped board viewport, independent front/back silkscreen and field controls, fixed comparison scales, and pinned probes.
+- **[4.8.8](docs/RELEASE_NOTES_4.8.8.md)** — QuickTherm automatic board model and mesh selection while preserving user edits.
+
+<details>
+<summary>Earlier releases (4.8.7 – 4.6.0 & full GitHub archive)</summary>
+
+- **[4.8.7](docs/RELEASE_NOTES_4.8.7.md)** — Shared audited WebView pin across Review and Portable Web Export, occurrence-aware hierarchy, and improved 3D inspection.
+- **[4.8.6](docs/RELEASE_NOTES_4.8.6.md)** — One-click QuickTherm source discovery, sparse thermal solves, and verified Windows CalculiX provisioning.
+- **[4.8.5](docs/RELEASE_NOTES_4.8.5.md)** — PCB-driven PI/SI selection, sequential power-path diagram, explicit MQS two-port impedance, and quasi-TEM planar PDN cavity.
+- **[4.8.4](docs/RELEASE_NOTES_4.8.4.md)** — Staged-export source-hash revalidation in Portable Web Export.
+- **[4.8.3](docs/RELEASE_NOTES_4.8.3.md)** — Shared steady 3D Joule/Seebeck/Peltier studies, heater flex materials, magnetics thermal feedback, and CAM short/open comparison.
+- **[4.8.2](docs/RELEASE_NOTES_4.8.2.md)** — DFM/DFA 24-process / 28-supplier library, custom profiles, and headless vendor audits.
+- **[4.8.1](docs/RELEASE_NOTES_4.8.1.md)** — Coupled FEM phased arrays (up to 16 ports) and simultaneous 2D/3D radiation views in Quick EMerge.
+- **[4.8.0](docs/RELEASE_NOTES_4.8.0.md)** — RLC protocol discovery, simpler QuickTherm setup, EMerge 3.0.4 adapter, and searchable website.
+- **[4.7.0](docs/RELEASE_NOTES_4.7.0.md)** — Quick EMerge research antenna benchmarks and reproduction walkthroughs.
+- **[4.6.0](docs/RELEASE_NOTES_4.6.0.md)** — Portable Web Export joins the suite as the 27th independently installable package.
+
+See all older releases on [GitHub Releases](https://github.com/wayri/WayriCAD/releases).
+
+</details>
+
+---
+
+<a id="acknowledgements-and-ai-disclosure"></a>
 
 ## Acknowledgements and AI disclosure
 
-WayriCAD development has made substantial use of AI coding assistants and large language models (LLMs) for implementation, debugging, tests, documentation and research assistance. Project maintainers remain responsible for the code and release decisions. AI-generated code and explanations can contain errors; validation evidence and model limitations are documented separately.
+WayriCAD uses AI assistance for development, research, and documentation; maintainers remain responsible for validation and releases.
 
-We thank the KiCad community, upstream open-source projects, researchers and contributors whose work supports this suite. See [acknowledgements and the full AI-development disclosure](ACKNOWLEDGEMENTS.md).
+| Project information | Reference |
+|---|---|
+| Maintainer | [Wayri (Yawar)](https://github.com/wayri) |
+| WayriCAD license | [GPL-3.0](LICENSE) |
+| Project Fusion & Variant Manager | MIT licensed (see each package's license) |
+| Credits & AI assistance | [Acknowledgements](ACKNOWLEDGEMENTS.md) |

@@ -1,0 +1,178 @@
+include README.md
+include AGENTS.md
+recursive-include component_arranger_plugin/tests *.py
+recursive-include review_comments_plugin/tests *.py
+recursive-include review_comments_plugin/web *.html *.css *.mjs
+recursive-include review_comments_plugin/screenshots *.png *.jpg
+recursive-include tests *.mjs
+include docs/METHODS_AND_RESEARCH.md
+include docs/RELEASE_NOTES_3.6.25.md
+include docs/audits/RELEASE_3.6.25.md
+include docs/audits/SILKSCREEN_DENSE_BOARD_0.3.3.md
+include docs/audits/SILKSCREEN_REFERENCE_BOARD_STUDY.md
+include docs/RELEASE_NOTES_3.6.26.md
+include docs/audits/RELEASE_3.6.26.md
+include docs/audits/QUICK_TOOLS_PERFORMANCE.md
+include docs/audits/QUICK_PI_BACKEND_PERFORMANCE_2026-10-22.md
+include docs/audits/QUICK_PI_COLD_PERFORMANCE_2026-10-22.md
+include docs/audits/QUICK_PI_COLD_PERFORMANCE_2026-10-22.json
+include docs/audits/NET_SELECTION_PERFORMANCE.md
+include tools/benchmark_quick_pi_cold.py
+include docs/audits/QUICK_PI_VIEWPORT_PERFORMANCE_2026-10-23.md
+include docs/audits/QUICK_PI_VIEWPORT_PERFORMANCE_2026-10-23.json
+include docs/audits/FANOUT_LIVE_PERFORMANCE_2026-10-23.md
+include docs/audits/FANOUT_LIVE_PERFORMANCE_2026-10-23.json
+include tools/benchmark_fanout_planning.py
+include docs/RELEASE_NOTES_3.6.27.md
+include docs/audits/RELEASE_3.6.27.md
+include docs/RELEASE_NOTES_3.6.28.md
+include docs/audits/RELEASE_3.6.28.md
+include docs/audits/SUITE_RESPONSIVENESS_2026-10-23.md
+include docs/audits/assistant-local-orchestration.md
+include tools/benchmark_preview.py
+include docs/RELEASE_NOTES_3.6.29.md
+include docs/audits/RELEASE_3.6.29.md
+include docs/audits/CONSTRAINT_NATIVE_OVERLAP_2026-10-23.md
+include docs/audits/FANOUT_REAL_BOARD_TRIALS_2026-10-23.md
+include docs/audits/README_GALLERY.md
+include docs/audits/ROUTING_README_SCREENSHOTS_2026-10-23.md
+include docs/RELEASE_NOTES_3.6.30.md
+include docs/audits/RELEASE_3.6.30.md
+include docs/audits/FANOUT_DENSE_BOARD_FIXES_2026-10-23.md
+include docs/RELEASE_NOTES_3.6.31.md
+include docs/audits/RELEASE_3.6.31.md
+include docs/audits/QUICK_PI_LIVE_CURRENT_2026-10-24.md
+include quick_pi_plugin/tests/test_live_current.py
+include quick_pi_plugin/tests/test_live_ui.py
+include quick_pi_plugin/tests/test_live_view.py
+include quick_pi_plugin/tests/test_report.py
+include quick_pi_plugin/tests/test_solver.py
+include docs/RELEASE_NOTES_3.6.32.md
+include docs/audits/RELEASE_3.6.32.md
+include docs/audits/IBIS_CIRCUIT_EXPORT_2026-10-26.md
+include signal_integrity_advisor_plugin/ibis-assignments.example.json
+recursive-include signal_integrity_advisor_plugin/tests *.py
+include quick_therm_plugin/tests/test_thermal_playback.py
+include docs/audits/QUICK_PI_COPPER_AUTOLOAD_2026-10-26.md
+include quick_pi_plugin/tests/test_ui_startup.py
+include docs/audits/MECHANICAL_OPENGL_STARTUP_2026-10-26.md
+include mechanical_check_plugin/tests/test_integration.py
+
+include docs/audits/SUITE_WORKFLOW_RELIABILITY_2026-10-26.md
+include docs/audits/ANALYTICS_COPPER_WORKFLOW_2026-10-26.md
+include bom_studio_plugin/tests/test_copper_workflow.py
+include bom_studio_plugin/tests/browser_copper.cjs
+
+include docs/RELEASE_NOTES_3.6.33.md
+include docs/audits/RELEASE_3.6.33.md
+include quick_pi_plugin/tests/test_fusing.py
+include quick_pi_plugin/tests/test_sink_current.py
+include quick_pi_plugin/tests/test_sink_wheel.py
+include quick_pi_plugin/tests/test_current_preview.py
+include quick_pi_plugin/tests/test_inspector_tables.py
+include quick_pi_plugin/tests/test_ac_analysis.py
+include quick_pi_plugin/tests/test_ac_workflow.py
+include docs/audits/QUICK_PI_AC_2026-10-27.md
+include docs/RELEASE_NOTES_3.6.34.md
+include docs/audits/RELEASE_3.6.34.md
+include quick_pi_plugin/tests/test_return_review_ui.py
+include quick_pi_plugin/tests/test_return_setup_ui.py
+include quick_pi_plugin/tests/test_batch_units_ui.py
+include tests/test_return_setup.py
+include docs/RELEASE_NOTES_3.6.35.md
+include docs/audits/RELEASE_3.6.35.md
+recursive-include layer_counter_plugin/tests *.py
+include docs/RELEASE_NOTES_3.6.36.md
+include docs/audits/RELEASE_3.6.36.md
+
+recursive-include bulk_label_editor_plugin/tests *.py
+include docs/RELEASE_NOTES_3.6.37.md
+include docs/audits/RELEASE_3.6.37.md
+
+recursive-include quick_pi_plugin/tests *.py
+include quick_pi_plugin/STUDY_SETUP_FILES.md
+include docs/RELEASE_NOTES_3.6.38.md
+include docs/audits/RELEASE_3.6.38.md
+include docs/audits/QUICK_TOOL_VISUALS_3.6.38.md
+
+recursive-include quick_therm_plugin/tests *.py
+include tests/test_transient_review.py
+include docs/RELEASE_NOTES_3.6.39.md
+include docs/audits/SI_THERM_WORKFLOWS_2026-10-27.md
+
+include docs/RELEASE_NOTES_3.6.40.md
+include docs/audits/SHUNT_CAPACITORS_2026-10-27.md
+
+include docs/audits/REPORTS_AND_DIFFERENTIAL_PROBES_2026-10-27.md
+include docs/audits/QUICK_PI_COPPER_LABELS_2026-10-27.md
+include docs/audits/QUICK_PI_AC_READABILITY_2026-10-28.md
+include tests/test_pdf_report.py
+include tests/test_report_export.py
+include tests/test_blender_adapters.py
+include tests/test_blender_export.py
+include tests/test_blender_importer.py
+include tests/test_blender_ui.py
+include docs/audits/BLENDER_VISUALIZATION_2026-10-28.md
+include docs/images/blender-marble-thermal.png
+include docs/RELEASE_NOTES_3.6.41.md
+include docs/QUICK_TOOL_EXAMPLE_BOARDS.md
+include docs/images/quick-study-map.svg
+include docs/audits/QUICK_PI_3D_SPEED_2026-10-28.md
+include docs/audits/QUICK_SI_SPEED_GUIDE_2026-10-28.md
+include docs/audits/QUICKTHERM_SPEED_GUIDE_2026-10-28.md
+include tests/test_return_path_speed.py
+recursive-include extract_pins_plugin/tests *.py
+include docs/audits/CONNECTOR_TOOLS_2026-10-28.md
+include docs/RELEASE_NOTES_3.6.42.md
+
+recursive-include quick_emerge_plugin/tests *.py *.kicad_pcb *.kicad_pro *.md
+recursive-include examples/quick_emerge/yeo_lee_2019 *.md *.json *.kicad_pcb *.kicad_pro
+include docs/PROJECT_RESULTS.md
+include docs/POCKET_KIVI_EXPORT.md
+recursive-include docs/examples/pocket-kivi *
+include docs/RELEASE_NOTES_3.6.45.md
+include tests/test_project_results*.py
+include tests/test_tool_picker*.py
+include tests/test_pocket*.py
+include tools/generate_pocket_kivi_examples.py
+include docs/audits/RELEASE_3.6.45.md
+
+include docs/RELEASE_NOTES_4.0.0.md
+include docs/audits/RELEASE_4.0.0.md
+include docs/THERMAL_MATERIALS.md
+include docs/RELEASE_NOTES_4.0.1.md
+include docs/audits/QUICK_TOOLS_POLISH_4.0.1.md
+include docs/RELEASE_NOTES_4.0.2.md
+include docs/RELEASE_NOTES_4.1.0.md
+include docs/audits/RELEASE_4.1.0.md
+include docs/audits/SAVED_FIELD_GRADIENTS_2026-11-02.md
+include docs/audits/REPORT_FORMATS_AND_PATH_SCOPE_2026-11-02.md
+include tests/test_saved_field_render.py
+include tests/test_report_context.py
+include tests/test_report_formats.py
+include tests/test_thermal_defaults.py
+include tests/test_quick_setup_native.py
+include docs/RELEASE_NOTES_4.1.1.md
+include docs/audits/SERIES_RESULT_OVERVIEW_4.1.1.md
+include docs/RELEASE_NOTES_4.1.2.md
+include docs/audits/SERIES_EDITOR_SCREEN_FIT_4.1.2.md
+include docs/RELEASE_NOTES_4.1.3.md
+include docs/audits/REPORT_EXPORT_SERIES_DISCOVERY.md
+include tests/test_report_data.py
+include tests/test_report_images.py
+include tests/browser_compact_report.cjs
+
+include docs/RELEASE_NOTES_4.2.0.md
+include docs/audits/RELEASE_4.2.0.md
+include docs/RELEASE_NOTES_4.3.0.md
+include docs/RELEASE_NOTES_4.4.0.md
+include docs/RELEASE_NOTES_4.5.0.md
+include docs/RELEASE_NOTES_4.6.0.md
+include docs/SAVED_BOARD_ANALYSIS.md
+include docs/RELEASE_NOTES_4.8.0.md
+include docs/DISCOVERABILITY.md
+include docs/audits/PROTOCOL_SCAN_AND_NATIVE_LIFECYCLE_2026-11-11.md
+recursive-include manufacturing_readiness_plugin/tests *.py
+recursive-include trace_impedance_plugin/tests *.py
+include tests/test_dfm_presentation.py
+include tests/test_return_candidates.py

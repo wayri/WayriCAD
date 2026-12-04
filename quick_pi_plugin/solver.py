@@ -23,8 +23,9 @@ class _Union:
         for i in nodes[1:]: self.p[self.find(i)] = first
 
 
-def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
-          sink_current=1.0, options=None):
+def solve(mesh, source_nodes, sink_nodes=None, source_voltage=1.0,
+          sink_current=1.0, options=None, *, sinks=None, source_current_limit=None,
+          mesh_cell_budget=500000, mesh_vertex_budget=250000, shared_return_contacts=False):
     """Solve a selected net mesh and return JSON-serializable physical results.
 
     mesh: points_mm[N,3], triangles[M,3], triangle_thickness_mm[M], optional
@@ -35,12 +36,38 @@ def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
     inductance_h}] joins different copper domains through explicit components.
     L stores DC magnetic energy; it contributes no steady-state voltage drop.
 
+    sinks optionally supplies separate electrodes as dictionaries with nodes,
+    current_A, id/label and optional min_voltage_V/max_voltage_V. Currents are
+    positive constant-current demands. source_current_limit is an optional
+    nonnegative budget in amperes; an exceeded budget marks the requested-CV
+    solution infeasible, rather than inventing a current-limited operating point.
+
     options: resistivity_ohm_m (at 20 C), temperature_c, temperature_coefficient,
     ambient_c, temperature_limit_c, pulse_duration_s, density_kg_m3,
     specific_heat_J_kgK. Defaults describe copper; user parameters are retained
     in the report. Fusing risk is a no-cooling adiabatic temperature-limit screen,
     not a certified fuse-opening current or an electrothermal simulation.
+
+    shared_return_contacts permits coincident return electrodes only at a
+    zero-volt ground reference. Demands on a shared electrode add; a demand
+    at the reference has zero copper drop but retains its load identity/current.
+    Ordinary source/load overlap remains rejected.
+
+    Explicit resource limits retain the default 500,000 triangles / 250,000
+    vertices, with explicit hard ceilings of 2,000,000 for each.
     """
+    if not isinstance(shared_return_contacts, bool) or shared_return_contacts and source_voltage != 0:
+        raise SolverError("Shared return contacts require a zero-volt ground reference.")
+    for value,name,minimum,maximum in (
+            (mesh_cell_budget,'mesh_cell_budget',1,2000000),
+            (mesh_vertex_budget,'mesh_vertex_budget',2,2000000)):
+        if isinstance(value,bool) or not isinstance(value,int) or not minimum<=value<=maximum:
+            raise SolverError(f'{name} must be an integer from {minimum:,} to {maximum:,}.')
+    # Reject oversized inputs before NumPy copies or sparse assembly allocations.
+    for key,limit in (('points_mm',mesh_vertex_budget),('triangles',mesh_cell_budget)):
+        try:count=len(mesh[key])
+        except (KeyError,TypeError):continue  # Detailed shape validation below.
+        if count>limit:raise SolverError(f'{key} exceeds the explicit mesh budget of {limit:,}.')
     try:
         import numpy as np
         from scipy.sparse import coo_matrix, triu
@@ -53,9 +80,12 @@ def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
     options = dict(options or {})
     unknown = set(options)-{'resistivity_ohm_m','temperature_c','temperature_coefficient',
                            'ambient_c','temperature_limit_c','pulse_duration_s',
-                           'density_kg_m3','specific_heat_J_kgK'}
+                           'density_kg_m3','specific_heat_J_kgK', 'triangle_temperature_c',
+                           'via_temperature_c', 'material_temperature_range_c',
+                           'melting_temperature_c','latent_heat_J_kg'}
     if unknown: raise SolverError('Unknown solver option: '+', '.join(sorted(unknown)))
     def number(value, name, *, positive=False, nonnegative=False):
+        if isinstance(value, bool): raise SolverError(name + ' must be a finite number.')
         try: value = float(value)
         except (TypeError, ValueError) as exc: raise SolverError(name + ' must be a finite number.') from exc
         if not math.isfinite(value) or (positive and value <= 0) or (nonnegative and value < 0):
@@ -63,7 +93,33 @@ def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
         return value
 
     source_voltage = number(source_voltage, 'Source voltage')
-    sink_current = number(sink_current, 'Sink current', positive=True)
+    if source_current_limit is not None:
+        source_current_limit = number(source_current_limit, 'Source current limit', nonnegative=True)
+    if sinks is None:
+        sinks = [{'nodes': sink_nodes, 'current_A': sink_current, 'id': 'sink', 'label': 'Sink'}]
+    elif sink_nodes is not None:
+        raise SolverError('Choose either sink_nodes/sink_current or sinks, not both.')
+    if not isinstance(sinks, (list, tuple)) or not 1 <= len(sinks) <= 1024:
+        raise SolverError('Specify 1 to 1,024 sink electrodes.')
+    sink_specs = []
+    identifiers = set()
+    for index, spec in enumerate(sinks):
+        if not isinstance(spec, dict): raise SolverError('Each sink must define nodes and current_A.')
+        identifier = str(spec.get('id', index))
+        if identifier in identifiers: raise SolverError('Repeated sink identity: ' + identifier)
+        identifiers.add(identifier)
+        current = number(spec.get('current_A'), 'Sink current', positive=True)
+        minimum = number(spec.get('min_voltage_V', 0), 'Sink minimum voltage', nonnegative=True)
+        maximum = spec.get('max_voltage_V')
+        if maximum is not None:
+            maximum = number(maximum, 'Sink maximum voltage', nonnegative=True)
+            if maximum < minimum: raise SolverError('Sink maximum voltage must be at least its minimum voltage.')
+        sink_specs.append({'nodes': spec.get('nodes'), 'current_A': current, 'id': identifier,
+                           'label': str(spec.get('label', identifier)),
+                           'min_voltage_V': minimum, 'max_voltage_V': maximum})
+    try: sink_current = math.fsum(spec['current_A'] for spec in sink_specs)
+    except OverflowError as exc: raise SolverError('Total sink current must be finite.') from exc
+    if not math.isfinite(sink_current): raise SolverError('Total sink current must be finite.')
     try:
         points = np.asarray(mesh['points_mm'], dtype=float)
         raw_triangles = np.asarray(mesh['triangles'])
@@ -72,9 +128,9 @@ def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
     if points.ndim != 2 or points.shape[1] != 3 or not np.isfinite(points).all():
         raise SolverError('points_mm must be a finite N by 3 array.')
     n = len(points)
-    if not 2 <= n <= 250000: raise SolverError('Mesh requires 2 to 250,000 vertices.')
-    if raw_triangles.ndim != 2 or raw_triangles.shape[1] != 3 or not 1 <= len(raw_triangles) <= 500000:
-        raise SolverError('triangles must contain 1 to 500,000 vertex triples.')
+    if not 2 <= n <= mesh_vertex_budget: raise SolverError(f'Mesh requires 2 to {mesh_vertex_budget:,} vertices.')
+    if raw_triangles.ndim != 2 or raw_triangles.shape[1] != 3 or not 1 <= len(raw_triangles) <= mesh_cell_budget:
+        raise SolverError(f'triangles must contain 1 to {mesh_cell_budget:,} vertex triples.')
     if not np.issubdtype(raw_triangles.dtype, np.integer): raise SolverError('Triangle node indices must be integers.')
     triangles = raw_triangles.astype(np.int64)
     if np.any(triangles < 0) or np.any(triangles >= n): raise SolverError('Triangle node index is outside the mesh.')
@@ -96,7 +152,36 @@ def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
     alpha = number(options.get('temperature_coefficient', 0.00393), 'Temperature coefficient', nonnegative=True)
     rho20 = number(options.get('resistivity_ohm_m', 1.724e-8), 'Copper resistivity', positive=True)
     rho = number(rho20 * (1 + alpha*(temperature-20)), 'Temperature-adjusted resistivity', positive=True)
-    sigma = 1 / rho
+    valid_range = options.get('material_temperature_range_c')
+    if valid_range is not None:
+        if not isinstance(valid_range, (list, tuple)) or len(valid_range) != 2:
+            raise SolverError('material_temperature_range_c requires [minimum, maximum].')
+        lo, hi = [number(v, 'Material temperature bound') for v in valid_range]
+        if lo < -273.15 or hi <= lo:
+            raise SolverError('Material temperature range is invalid.')
+    def temperatures(key, count):
+        raw = options.get(key)
+        if raw is None:
+            values = np.full(count, temperature)
+        else:
+            if valid_range is None:
+                raise SolverError('Spatial temperatures require material_temperature_range_c.')
+            try:
+                values = np.asarray(raw, dtype=float)
+            except (TypeError, ValueError) as exc:
+                raise SolverError(key + ' must contain finite temperatures.') from exc
+            if values.shape != (count,) or not np.isfinite(values).all():
+                raise SolverError(key + ' needs one finite temperature per owned element.')
+        if np.any(values < -273.15) or (valid_range is not None and
+                (np.any(values < lo) or np.any(values > hi))):
+            raise SolverError(key + ' is outside the declared material temperature range.')
+        resistivities = rho20 * (1 + alpha * (values - 20))
+        if not np.isfinite(resistivities).all() or np.any(resistivities <= 0):
+            raise SolverError(key + ' gives non-positive or non-finite resistivity.')
+        return values, resistivities
+    cell_temperatures, cell_rho = temperatures('triangle_temperature_c', m)
+    via_temperatures, via_rho = temperatures('via_temperature_c', len(mesh.get('vias', [])))
+    sigma = 1 / cell_rho
     thickness_m = thickness * 1e-3
     stiffness = np.einsum('mik,mjk->mij', gradients, gradients) * (sigma * thickness_m * area)[:, None, None]
 
@@ -108,10 +193,11 @@ def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
         return sorted(set(int(i) for i in result))
 
     source_nodes = nodes(source_nodes, 'Source electrode')
-    sink_nodes = nodes(sink_nodes, 'Sink electrode')
+    for spec in sink_specs: spec['nodes'] = nodes(spec['nodes'], 'Sink electrode')
     union = _Union(n)
     for group in mesh.get('equipotential_groups', []): union.merge(nodes(group, 'Contact group'))
-    union.merge(source_nodes); union.merge(sink_nodes)
+    union.merge(source_nodes)
+    for spec in sink_specs: union.merge(spec['nodes'])
     via_segments = []
     for index, via in enumerate(mesh.get('vias', [])):
         top = nodes(via.get('top_nodes'), 'Via top face')
@@ -120,25 +206,37 @@ def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
         drill = number(via.get('drill_mm'), 'Via drill', positive=True)
         plating = number(via.get('plating_mm'), 'Via plating', positive=True)
         union.merge(top); union.merge(bottom)
-        barrel_area_mm2 = math.pi * plating * (drill + plating)
-        resistance = rho * (length * 1e-3) / (barrel_area_mm2 * 1e-6)
+        from .barrel import barrel_area_mm2 as axial_area
+        try:barrel_area_mm2 = axial_area(via,plating)
+        except ValueError as exc:raise SolverError(str(exc)) from exc
+        resistance = float(via_rho[index]) * (length * 1e-3) / (barrel_area_mm2 * 1e-6)
         via_segments.append((via.get('id', str(index)), top[0], bottom[0], resistance, barrel_area_mm2, length))
-    branches=[]
+    from .series_models import forward_drop, validate_model
+    branches=[];branch_models=[]
     for index,branch in enumerate(mesh.get('lumped_branches', [])):
+        try:validate_model(branch)
+        except (TypeError,ValueError) as exc:raise SolverError(str(exc)) from exc
         top=nodes(branch.get('top_nodes'),'Component first terminal')
         bottom=nodes(branch.get('bottom_nodes'),'Component second terminal')
         resistance=number(branch.get('resistance_ohm',0),'Component resistance',nonnegative=True)
         inductance=number(branch.get('inductance_h',0),'Component inductance',nonnegative=True)
         union.merge(top);union.merge(bottom)
         branches.append((branch.get('id',str(index)),top[0],bottom[0],resistance,inductance))
+        branch_models.append(branch)
     # Preserve the contact grouping before ideal DC shorts. It lets us recover
     # unique ideal-inductor currents from Kirchhoff balance on a shorting tree.
     _, pre_groups=np.unique([union.find(i) for i in range(n)],return_inverse=True)
     for _,a,b,resistance,_ in branches:
         if resistance==0:union.merge([a,b])
-    _, groups = np.unique([union.find(i) for i in range(n)], return_inverse=True)
-    source, sink = int(groups[source_nodes[0]]), int(groups[sink_nodes[0]])
-    if source == sink: raise SolverError('Source and sink electrodes overlap or share an ideal contact; choose separate terminals.')
+    if any(resistance == 0 for _, _, _, resistance, _ in branches):
+        _, groups = np.unique([union.find(i) for i in range(n)], return_inverse=True)
+    else:
+        groups = pre_groups
+    source = int(groups[source_nodes[0]])
+    sink_groups = [int(groups[spec['nodes'][0]]) for spec in sink_specs]
+    if not shared_return_contacts and source in sink_groups: raise SolverError('Source and sink electrodes overlap or share an ideal contact; choose separate terminals.')
+    if not shared_return_contacts and len(set(sink_groups)) != len(sink_groups):
+        raise SolverError('Sink electrodes overlap or share an ideal contact; combine their demand into one sink.')
     g = int(groups.max()) + 1
     grouped_triangles = groups[triangles]
     distinct=(grouped_triangles[:,0]!=grouped_triangles[:,1]) & (grouped_triangles[:,0]!=grouped_triangles[:,2]) & (grouped_triangles[:,1]!=grouped_triangles[:,2])
@@ -147,32 +245,42 @@ def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
     # ground. An all-equipotential cell contributes exactly zero; a two-node
     # cell contributes one positive conductance from the isolated shape basis.
     ordinary=grouped_triangles[distinct]
-    rows = np.repeat(ordinary, 3, axis=1).ravel().tolist()
-    cols = np.tile(ordinary, (1, 3)).ravel().tolist()
-    values = stiffness[distinct].ravel().tolist()
+    # Keep triangle stamps in contiguous arrays: expanding nine entries per
+    # cell to Python objects costs memory and time before SciPy copies them back.
+    rows = [np.repeat(ordinary, 3, axis=1).ravel()]
+    cols = [np.tile(ordinary, (1, 3)).ravel()]
+    values = [stiffness[distinct].ravel()]
     for local in range(3):
         other1=(local+1)%3;other2=(local+2)%3
         paired=(grouped_triangles[:,other1]==grouped_triangles[:,other2]) & (grouped_triangles[:,local]!=grouped_triangles[:,other1])
-        for index in np.flatnonzero(paired):
-            a,b=map(int,(grouped_triangles[index,local],grouped_triangles[index,other1]))
-            conductance=float(stiffness[index,local,local])
-            rows.extend((a,a,b,b));cols.extend((a,b,a,b));values.extend((conductance,-conductance,-conductance,conductance))
+        a = grouped_triangles[paired, local]
+        b = grouped_triangles[paired, other1]
+        conductance = stiffness[paired, local, local]
+        rows.append(np.column_stack((a, a, b, b)).ravel())
+        cols.append(np.column_stack((a, b, a, b)).ravel())
+        values.append(np.column_stack((conductance, -conductance, -conductance, conductance)).ravel())
+    branch_rows, branch_cols, branch_values = [], [], []
     for _, a, b, resistance, _, _ in via_segments:
         a, b = int(groups[a]), int(groups[b]); conductance = 1 / resistance
-        rows.extend((a, a, b, b)); cols.extend((a, b, a, b))
-        values.extend((conductance, -conductance, -conductance, conductance))
+        branch_rows.extend((a, a, b, b)); branch_cols.extend((a, b, a, b))
+        branch_values.extend((conductance, -conductance, -conductance, conductance))
     for _,a,b,resistance,_ in branches:
         if resistance==0:continue
         a,b=int(groups[a]),int(groups[b]);conductance=1/resistance
-        rows.extend((a,a,b,b));cols.extend((a,b,a,b))
-        values.extend((conductance,-conductance,-conductance,conductance))
-    matrix = coo_matrix((values, (rows, cols)), shape=(g, g)).tocsr()
+        branch_rows.extend((a,a,b,b));branch_cols.extend((a,b,a,b))
+        branch_values.extend((conductance,-conductance,-conductance,conductance))
+    rows.append(np.asarray(branch_rows, dtype=np.int64))
+    cols.append(np.asarray(branch_cols, dtype=np.int64))
+    values.append(np.asarray(branch_values, dtype=float))
+    matrix = coo_matrix((np.concatenate(values), (np.concatenate(rows), np.concatenate(cols))), shape=(g, g)).tocsr()
     matrix.sum_duplicates(); matrix.eliminate_zeros()
     _, components = connected_components(matrix, directed=False)
     active = components == components[source]
-    if not active[sink]: raise SolverError('Source and sink are disconnected in the copper/via mesh.')
+    for spec, sink in zip(sink_specs, sink_groups):
+        if not active[sink]: raise SolverError('Source and sink are disconnected in the copper/via mesh: ' + spec['label'])
     free = np.flatnonzero(active & (np.arange(g) != source))
-    load = np.zeros(g); load[sink] = -sink_current
+    load = np.zeros(g)
+    for spec, sink in zip(sink_specs, sink_groups): load[sink] -= spec['current_A']
     offset = np.zeros(g)  # solve relative to source to avoid voltage cancellation
     upper=triu(matrix,k=1).tocoo()
     def conservative_reaction(voltage):
@@ -188,20 +296,22 @@ def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('error', MatrixRankWarning)
-            reduced=matrix[free][:,free]
-            diagonal=reduced.diagonal()
-            if np.any(diagonal<=0):raise SolverError('Copper stiffness has a non-positive diagonal.')
-            scale=1/np.sqrt(diagonal)
-            factor=splu(reduced.multiply(scale[:,None]).multiply(scale[None,:]).tocsc())
-            offset[free]=scale*factor.solve(scale*load[free])
-            for _ in range(6):
-                error=load[free]-conservative_reaction(offset)[free]
-                if np.max(np.abs(error))<=max(1e-12,sink_current*1e-10):break
-                offset[free]+=scale*factor.solve(scale*error);refinements+=1
+            if len(free):
+                reduced=matrix[free][:,free]
+                diagonal=reduced.diagonal()
+                if np.any(diagonal<=0):raise SolverError('Copper stiffness has a non-positive diagonal.')
+                scale=1/np.sqrt(diagonal)
+                factor=splu(reduced.multiply(scale[:,None]).multiply(scale[None,:]).tocsc())
+                offset[free]=scale*factor.solve(scale*load[free])
+                for _ in range(6):
+                    error=load[free]-conservative_reaction(offset)[free]
+                    if np.max(np.abs(error))<=max(1e-12,sink_current*1e-10):break
+                    offset[free]+=scale*factor.solve(scale*error);refinements+=1
     except (RuntimeError, MatrixRankWarning) as exc: raise SolverError('Singular copper mesh; inspect disconnected or degenerate contacts.') from exc
     if not np.isfinite(offset[free]).all(): raise SolverError('FEM returned non-finite voltages.')
     reaction = conservative_reaction(offset)
-    residual = float(np.max(np.abs(reaction[free]-load[free])))
+    source_injection = float(reaction[source]-load[source])
+    residual = float(np.max(np.abs(reaction[free]-load[free]))) if len(free) else 0.
     if residual > max(1e-8, sink_current*1e-6): raise SolverError('FEM current conservation failed; refine or repair the mesh.')
     voltage_offset = offset[groups]
     node_active = active[groups]
@@ -210,7 +320,7 @@ def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
     # This remains accurate for microscopic slivers attached to lumped branches.
     local_voltage=voltage_offset[triangles]
     gradient_v = np.einsum('mi,mij->mj', local_voltage[:,1:]-local_voltage[:,:1], gradients[:,1:,:])
-    current_density = -sigma * gradient_v / 1e6  # A/mm2
+    current_density = -sigma[:, None] * gradient_v / 1e6  # A/mm2
     sheet_current = current_density * thickness[:, None]  # A/mm
     cell_power = sigma * np.sum(gradient_v**2, axis=1) * thickness_m * area
     cell_power[~cell_active] = 0
@@ -241,8 +351,8 @@ def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
             if resistance:
                 current=branch_currents.get(index,0)
                 imbalance[pre_groups[a]]-=current;imbalance[pre_groups[b]]+=current
-        imbalance[pre_groups[source_nodes[0]]]+=float(reaction[source])
-        imbalance[pre_groups[sink_nodes[0]]]-=sink_current
+        imbalance[pre_groups[source_nodes[0]]]+=source_injection
+        for spec in sink_specs: imbalance[pre_groups[spec['nodes'][0]]]-=spec['current_A']
         adjacency={}
         for index,(_,a,b,resistance,_) in enumerate(branches):
             if resistance==0 and node_active[a] and node_active[b]:
@@ -264,22 +374,56 @@ def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
                 parent,index,direction=parents[vertex]
                 branch_currents[index]=float(imbalance[vertex]*direction)
                 imbalance[parent]+=imbalance[vertex]
+    forward_drops={}
+    if any('fixed_drop_v' in b or 'diode' in b for b in branch_models):
+        if len(sink_specs)!=1:
+            raise SolverError('Forward-drop series paths require one sink; multiple load branches are not supported.')
+        domains=mesh.get('series_domains')
+        if not isinstance(domains,list) or len(domains)!=len(branches)+1:
+            raise SolverError('Forward-drop models require a verified, ordered series path with one copper domain per net.')
+        cursor=0
+        for domain in domains:
+            if not isinstance(domain,dict) or domain.get('start')!=cursor or not isinstance(domain.get('end'),int) or not cursor<domain['end']<=n:
+                raise SolverError('Forward-drop series domains must cover the mesh in path order.')
+            cursor=domain['end']
+        if cursor!=n or any(b.get('from_domain')!=i or b.get('to_domain')!=i+1 for i,b in enumerate(branch_models)):
+            raise SolverError('Forward-drop branches must connect consecutive copper domains in path order.')
+        shifts=np.zeros(len(domains))
+        for index,branch in enumerate(branch_models):
+            if 'fixed_drop_v' not in branch and 'diode' not in branch:continue
+            current=branch_currents.get(index)
+            try:drop_v=forward_drop(branch,current)
+            except (TypeError,ValueError) as exc:raise SolverError(str(exc)) from exc
+            forward_drops[index]=drop_v
+            shifts[index+1:]-=drop_v
+        for index,domain in enumerate(domains):
+            voltage_offset[domain['start']:domain['end']]+=shifts[index]
     component_results=[]
     for index,(identifier,a,b,resistance,inductance) in enumerate(branches):
         connected=bool(node_active[a] and node_active[b]);current=branch_currents.get(index)
+        forward_v=forward_drops.get(index,0.)
         component_results.append({'id':identifier.item() if isinstance(identifier,np.generic) else identifier,
             'connected':connected,'current_A':current,'direction':'top_to_bottom_positive',
             'current_status':'known' if current is not None else 'indeterminate_ideal_short_loop' if connected else 'disconnected',
             'resistance_ohm':resistance,'inductance_h':inductance,
+            'model':'diode' if 'diode' in branch_models[index] else 'fixed_drop' if 'fixed_drop_v' in branch_models[index] else 'RL',
+            'forward_drop_V':forward_v,
+            'voltage_before_V':float(source_voltage+voltage_offset[a]) if connected else None,
+            'voltage_after_V':float(source_voltage+voltage_offset[b]) if connected else None,
             'voltage_drop_V':float(voltage_offset[a]-voltage_offset[b]) if connected else None,
-            'power_W':current*current*resistance if current is not None else 0. if connected and resistance==0 else None,
+            'power_W':current*current*resistance+current*forward_v if current is not None else 0. if connected and resistance==0 else None,
             'magnetic_energy_J':.5*inductance*current*current if current is not None else None,
             'inductive_voltage_drop_V':0. if connected else None})
     component_loss=sum(c['power_W'] or 0 for c in component_results)
     loss = conductor_loss+component_loss
-    drop = float(-offset[sink]); terminal_loss = sink_current * drop
+    from .load_results import fixed_current_results
+    sink_results, feasibility = fixed_current_results(
+        sink_specs, (-voltage_offset[spec['nodes'][0]] for spec in sink_specs),
+        source_voltage, sink_current, source_current_limit)
+    drop = max(row['voltage_drop_V'] for row in sink_results)
+    terminal_loss = math.fsum(row['current_A'] * row['voltage_drop_V'] for row in sink_results)
     energy_error = abs(loss-terminal_loss)/max(abs(terminal_loss), 1e-30)
-    if drop <= 0 or energy_error > 1e-6: raise SolverError('FEM energy balance failed; inspect mesh conditioning.')
+    if (terminal_loss <= 0 and not (shared_return_contacts and terminal_loss == 0 and loss == 0)) or energy_error > 1e-6: raise SolverError('FEM energy balance failed; inspect mesh conditioning.')
 
     ambient = number(options.get('ambient_c', temperature), 'Ambient temperature')
     limit = number(options.get('temperature_limit_c', 150), 'Temperature limit')
@@ -302,20 +446,33 @@ def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
     for via in via_results: via['thermal'] = thermal(via['power_W'], via['volume_mm3'])
     valid_j = np.linalg.norm(current_density[cell_active], axis=1)
     potential = source_voltage + voltage_offset
+    # Convert complete arrays once; per-cell ndarray.tolist calls dominate
+    # otherwise when producing full-field JSON for large solved copper meshes.
+    potential_values = potential.tolist()
+    density_values = current_density.tolist()
+    sheet_values = sheet_current.tolist()
+    power_values = cell_power.tolist()
+    for i in np.flatnonzero(~node_active):
+        potential_values[i] = None
+    for i in np.flatnonzero(~cell_active):
+        density_values[i] = sheet_values[i] = power_values[i] = None
     result = {'model': '2.5D linear triangular DC conductivity FEM', 'frequency_dependent': False,
-            'potential_V': [float(v) if a else None for v, a in zip(potential, node_active)],
-            'cell_J_A_mm2': [j.tolist() if a else None for j, a in zip(current_density, cell_active)],
-            'cell_sheet_current_A_mm': [j.tolist() if a else None for j, a in zip(sheet_current, cell_active)],
-            'cell_power_W': [float(p) if a else None for p, a in zip(cell_power, cell_active)],
+            'potential_V': potential_values,
+            'cell_J_A_mm2': density_values,
+            'cell_sheet_current_A_mm': sheet_values,
+            'cell_power_W': power_values,
             'cell_centroid_mm': (points[triangles].mean(axis=1)).tolist(),
             'cell_layer': list(layers), 'cell_thermal': cell_thermal, 'vias': via_results,
             'components':component_results,
+            'contains_forward_drop':bool(forward_drops),
             'source_voltage_V': source_voltage, 'sink_voltage_V': source_voltage-drop,
-            'source_current_A': float(reaction[source]), 'sink_current_A': sink_current,
+            'source_current_A': source_injection, 'sink_current_A': sink_current,
+            'total_sink_current_A': sink_current, 'sinks': sink_results, 'feasibility': feasibility,
             'voltage_drop_V': drop, 'drop_over_current_ohm': drop/sink_current,
+            'drop_over_current_basis': 'two_terminal' if len(sink_results) == 1 else 'worst_sink_drop_over_total_demand',
             'V_over_I_ohm': source_voltage/sink_current,
             'total_power_W': loss, 'conductor_power_W':conductor_loss,'component_power_W':component_loss,
-            'current_balance_error_A': abs(float(reaction[source])-sink_current),
+            'current_balance_error_A': abs(source_injection-sink_current),
             'max_nodal_residual_A': residual, 'energy_relative_error': energy_error,
             'iterative_refinement_steps':refinements,
             'flux_precision_bits':int(np.finfo(np.longdouble).nmant+1),
@@ -323,13 +480,22 @@ def solve(mesh, source_nodes, sink_nodes, source_voltage=1.0,
             'floating_nodes': int((~node_active).sum()), 'floating_triangles': int((~cell_active).sum()),
             'negative_sink_voltage': bool(source_voltage-drop < 0),
             'material': {'resistivity_ohm_m': rho, 'resistivity_at_20C_ohm_m': rho20,
-                         'temperature_c': temperature, 'temperature_coefficient': alpha},
+                         'temperature_c': temperature, 'temperature_coefficient': alpha,
+                         'material_temperature_range_c': valid_range,
+                         'triangle_temperature_c': cell_temperatures.tolist(),
+                         'triangle_resistivity_ohm_m': cell_rho.tolist(),
+                         'via_temperature_c': via_temperatures.tolist(),
+                         'via_resistivity_ohm_m': via_rho.tolist()},
             'thermal_assumptions': {'model': 'adiabatic constant-property temperature-limit screen',
                 'ambient_c': ambient, 'temperature_limit_c': limit, 'pulse_duration_s': duration,
                 'density_kg_m3': density, 'specific_heat_J_kgK': heat,
                 'notice': 'No cooling, heat spreading, temperature feedback, melting or fuse-opening simulation. Not a fusing-current certification.'}}
+    from .package_contacts import ledger
+    ledger(mesh,result)
     from .analytics import summarize
     result['analytics'] = summarize(mesh,result)
+    from .fusing import summarize as fusing_summary
+    result['fusing'] = fusing_summary(mesh,result,options)
     result['planar_power_W'] = result['analytics']['losses']['planar_W']
     result['via_power_W'] = result['analytics']['losses']['via_W']
     return result

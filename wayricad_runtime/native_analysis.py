@@ -4,20 +4,25 @@ The IPC action supplies the active board's saved path. Native geometry is not
 emulated by the IPC facade; this window explicitly analyzes a saved snapshot.
 """
 import argparse
+import hashlib
 import importlib
 import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import types
 import uuid
 
 
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
+if not __package__:
+    __package__ = 'wayricad_runtime'
 
 FRAMES = {
     'trace_impedance_plugin': ('trace_impedance_plugin', 'TraceFrame'),
     'signal_integrity_advisor_plugin': ('signal_integrity_advisor_plugin', 'SignalIntegrityFrame'),
+    'manufacturing_readiness_plugin': ('dfm_ui', 'DFMFrame'),
 }
 
 
@@ -27,7 +32,8 @@ class LoadingCancelled(Exception):
 
 def _loading_window(wx, tool):
     """Paint a status frame before KiCad's short blocking board read."""
-    title = 'Trace RLC / Impedance' if tool == 'trace_impedance_plugin' else 'Quick SI'
+    title = {'trace_impedance_plugin': 'Trace RLC / Impedance',
+             'manufacturing_readiness_plugin': 'DFM / DFA Studio'}.get(tool, 'Quick SI')
 
     class LoadingWindow(wx.Frame):
         def __init__(self):
@@ -75,9 +81,15 @@ def child_environment():
     return environment()
 
 
-def native_python():
-    from wayricad_runtime.runtime_setup import ensure_runtime, REQUIREMENTS_IPC
-    return ensure_runtime(REQUIREMENTS_IPC)
+def native_python(tool=None):
+    from wayricad_runtime.runtime_setup import ensure_runtime, REQUIREMENTS_IPC, REQUIREMENTS_REPORTS
+    requirements=dict(REQUIREMENTS_IPC)
+    if tool == "signal_integrity_advisor_plugin":
+        requirements["matplotlib"]="matplotlib>=3.7,<4"
+        requirements["numpy"]="numpy>=1.24,<3"
+    if tool in ('trace_impedance_plugin', 'manufacturing_readiness_plugin'):
+        requirements.update(REQUIREMENTS_REPORTS)
+    return ensure_runtime(requirements)
 
 
 def active_saved_board():
@@ -85,7 +97,7 @@ def active_saved_board():
     return saved_board()
 
 
-def run_cli(root, argv):
+def run_cli(root, argv, *, stream=False):
     """Run an independently installed electrical CLI with native KiCad geometry."""
     script = (
         "import importlib,sys,types;from pathlib import Path;"
@@ -98,7 +110,7 @@ def run_cli(root, argv):
         "package.__version__=version if version is not None else '';sys.modules[name]=package;"
         "module=importlib.import_module('.cli',name);raise SystemExit(module.main(sys.argv[2:]))"
     )
-    process = subprocess.run([str(native_python()), '-I', '-X', 'utf8', '-c', script,
+    process = subprocess.run([str(native_python('signal_integrity_advisor_plugin' if (Path(root) / 'quick_si.py').is_file() else None)), '-I', '-X', 'utf8', '-c', script,
                               str(Path(root).resolve()), *argv],
                              env=child_environment(), capture_output=True,
                              text=True, encoding='utf-8', errors='replace',
@@ -109,9 +121,12 @@ def run_cli(root, argv):
 
 
 def launch(root, tool):
-    from .context import connect, saved_board
-    client = connect()
+    from .context import LaunchContext, connect, saved_board
+    launch_context = LaunchContext.capture()
+    client = connect(launch_context=launch_context)
     source = saved_board(client)
+    from .saved_board import origin_environment
+    environment = origin_environment(client, launch_context.apply(child_environment()))
     # Selection is only a hint against the same editor's saved snapshot.
     selection = []
     try:
@@ -119,12 +134,14 @@ def launch(root, tool):
         selection = [str(uuid.UUID(uid(item))) for item in client.get_board().get_selection()][:200]
     except Exception:
         pass
-    process = subprocess.Popen([str(native_python()), '-I', str(Path(__file__).resolve()),
-                                '--root', str(root), '--tool', tool, '--board', str(source),
-                                '--selection-ids', ','.join(selection)],
-                               env=child_environment(),
-                               creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-    return process.wait()
+    with tempfile.TemporaryDirectory(prefix='wayricad-analysis-window-') as scratch:
+        environment['WAYRICAD_ANALYSIS_SCRATCH']=scratch
+        process = subprocess.Popen([str(native_python(tool)), '-I', str(Path(__file__).resolve()),
+                                    '--root', str(root), '--tool', tool, '--board', str(source),
+                                    '--selection-ids', ','.join(selection)],
+                                   env=environment,
+                                   creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        return process.wait()
 
 
 def restore_selection(board, identifiers):
@@ -141,7 +158,7 @@ def restore_selection(board, identifiers):
             item.SetSelected()
 
 
-def create_frame(root, tool, board_path, selection_ids=(), status=None, cancelled=None):
+def create_frame(root, tool, board_path, selection_ids=(), status=None, cancelled=None, loaded_board=None):
     import pcbnew
     import wx
     sys.path.insert(0,str(Path(root).resolve()))
@@ -164,15 +181,18 @@ def create_frame(root, tool, board_path, selection_ids=(), status=None, cancelle
         loaded.__version__ = version
     sys.modules[package] = loaded
     module = importlib.import_module('.' + module_name, package)
-    board = pcbnew.LoadBoard(str(board_path))
+    from .saved_board import load_board, assert_current
+    board = loaded_board if loaded_board is not None else load_board(board_path, pcbnew=pcbnew)
     if status is not None:
         status('Preparing the analysis window…')
     if cancelled is not None and cancelled():
         raise LoadingCancelled()
     if board is None:
         raise ValueError('KiCad could not load the saved board.')
+    assert_current(board)
     restore_selection(board, selection_ids)
-    app = wx.App.Get() or wx.App(False)
+    from .loading import ensure_wx_app
+    app = ensure_wx_app(wx)
     frame = getattr(module, frame_name)(None, board, saved_board=True)
     return app, frame
 
@@ -186,14 +206,35 @@ def main(argv=None):
     args = parser.parse_args(argv)
     loading = None
     try:
+        # KiCad 10 Windows board I/O initializes wx resources. Its first read
+        # precedes Python wx.App to avoid a native shutdown hang.
+        # Reuse this board rather than reading a large project twice.
+        import pcbnew
+        board_path=args.board.expanduser().resolve()
+        source_hash=hashlib.sha256(board_path.read_bytes()).digest()
+        from wayricad_runtime.saved_board import load_board, assert_current
+        board=load_board(board_path, pcbnew=pcbnew)
+        if board is None:
+            raise ValueError('KiCad could not load the saved board.')
+        if hashlib.sha256(board_path.read_bytes()).digest()!=source_hash:
+            raise ValueError('The saved PCB changed while loading. Reload it before analysis.')
         import wx
-        app = wx.App.Get() or wx.App(False)
+        from .loading import ensure_wx_app
+        app = ensure_wx_app(wx)
         loading = _loading_window(wx, args.tool)
         loading.start()
-        app, frame = create_frame(args.root, args.tool, args.board,
+        app, frame = create_frame(args.root, args.tool, board_path,
                                   filter(None, args.selection_ids.split(',')),
                                   status=loading.stage,
-                                  cancelled=lambda: loading.cancelled)
+                                  cancelled=lambda: loading.cancelled,
+                                  loaded_board=board)
+        try:
+            assert_current(board)
+            if hashlib.sha256(board_path.read_bytes()).digest()!=source_hash:
+                raise ValueError('The saved PCB changed while preparing the window. Reload it before analysis.')
+        except Exception:
+            frame.Destroy()
+            raise
         if loading.cancelled:
             frame.Destroy()
             return 0
@@ -209,7 +250,8 @@ def main(argv=None):
             loading.finish()
             loading = None
         import wx
-        app = wx.App.Get() or wx.App(False)
+        from .loading import ensure_wx_app
+        app = ensure_wx_app(wx)
         wx.MessageBox(str(exc), 'WayriCAD electrical analysis', wx.OK | wx.ICON_ERROR)
         return 1
     finally:

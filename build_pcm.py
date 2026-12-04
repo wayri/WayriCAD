@@ -13,7 +13,7 @@ PCM_DIR = "pcm"
 RELEASES_DIR = "releases"
 
 DEFAULT_BRANCH = os.environ.get("WAYRICAD_BRANCH", "develop")
-DEFAULT_RELEASE_TAG = os.environ.get("WAYRICAD_RELEASE_TAG", "3.4.0")
+DEFAULT_RELEASE_TAG = os.environ.get("WAYRICAD_RELEASE_TAG", "5.1.1")
 
 REPO_OWNER = "wayri"
 REPO_NAME = "WayriCAD"
@@ -73,6 +73,46 @@ def discover_plugins(base_path):
         for path in base_path.iterdir()
         if path.is_dir() and (path / "metadata.json").exists()
     )
+
+
+def plugin_files(plugin_path):
+    """Yield distributable production files in deterministic order."""
+    excluded = {"__pycache__", ".git", ".vscode", ".pytest_cache", "tests",
+                "tools", "scripts", "docs", "examples", "node_modules"}
+    if plugin_path.name in {"protocol_constraint_composer_plugin", "quick_therm_plugin"}:
+        excluded -= {"docs", "examples"}
+    if plugin_path.name in {"bom_studio_plugin", "manufacturing_readiness_plugin", "heater_designer_plugin", "quick_pi_plugin"}:
+        excluded.discard("examples")
+    for root, dirs, files in os.walk(plugin_path):
+        dirs[:] = sorted(d for d in dirs if d not in excluded and not d.startswith("."))
+        for name in sorted(files):
+            if name.startswith(".") or name.endswith((".pyc", ".pyo", ".log")):
+                continue
+            source = Path(root) / name
+            if source.relative_to(plugin_path).as_posix() == "__init__.py":
+                continue
+            yield source
+
+
+def bundle_assistant_backends(archive, base_path):
+    """Place inert providers beside this package's private shared runtime."""
+    for backend in discover_plugins(base_path):
+        if backend.name == "suite_assistant_plugin":
+            continue
+        prefix = "plugins/" + backend.name + "/"
+        for source in plugin_files(backend):
+            relative = source.relative_to(backend).as_posix()
+            if relative == "plugin.json":
+                continue
+            archive.writestr(zip_entry(prefix + relative,
+                                       compress_type=zipfile.ZIP_DEFLATED), source.read_bytes())
+        version = load_json(backend / "metadata.json")["versions"][0]["version"]
+        initializer = ('"""Backend package; editor actions are not registered here."""\n'
+                       + "__version__ = " + repr(version) + "\n")
+        archive.writestr(zip_entry(prefix + "__init__.py", compress_type=zipfile.ZIP_DEFLATED),
+                         initializer)
+        if not (backend / "LICENSE").is_file():
+            archive.writestr(zip_entry(prefix + "LICENSE"), (base_path / "LICENSE").read_bytes())
 
 
 def normalize_runtime(version_info):
@@ -472,83 +512,49 @@ def create_plugin_zip(
         # Plugin files
         #
 
-        for root, dirs, files in os.walk(plugin_path):
+        for file_path in plugin_files(plugin_path):
+            if file_path.name == "metadata.json":
+                continue
+            archive_name = (Path("plugins") / file_path.relative_to(plugin_path)).as_posix()
+            zipf.writestr(zip_entry(archive_name, compress_type=zipfile.ZIP_DEFLATED),
+                          file_path.read_bytes())
 
-            dirs[:] = sorted([
-                d
-                for d in dirs
-                if d
-                not in {
-                    "__pycache__",
-                    ".git",
-                    ".vscode",
-                    ".pytest_cache", "tests", "tools", "scripts", "docs",
-                    "examples", "node_modules",
-                } - ({"docs", "examples"} if plugin_path.name == "protocol_constraint_composer_plugin" else set())
-            ])
+        if plugin_path.name == "suite_assistant_plugin":
+            bundle_assistant_backends(zipf, plugin_path.parent)
 
-            for file in sorted(files):
-
-                if file.endswith((".pyc", ".log")):
-                    continue
-
-                # The ZIP gets a lightweight generated initializer below.
-                # Source initializers may import whole tools during KiCad's
-                # legacy ActionPlugin scan and fail before the UI is ready.
-                if file == "__init__.py" and Path(root) == plugin_path:
-                    continue
-
-                if file == "metadata.json":
-                    continue
-
-                file_path = (
-                    Path(root) / file
-                )
-
-                rel_path = (
-                    file_path.relative_to(
-                        plugin_path
-                    )
-                )
-
-                archive_name = (
-                    Path("plugins") / rel_path
-                ).as_posix()
-
-                zipf.writestr(
-                    zip_entry(
-                        archive_name,
-                        compress_type=zipfile.ZIP_DEFLATED,
-                    ),
-                    file_path.read_bytes(),
-                )
-
+        if metadata.get("versions", [{}])[0].get("runtime") == "swig":
+            # Native action plugins own registration; do not route through IPC discovery.
+            initializer = (plugin_path / "__init__.py").read_text(encoding="utf-8")
+        else:
+            initializer = ("\"\"\"KiCad menu bridge.\"\"\"\n"
+                + "__version__ = " + repr(version) + "\n"
+                "from pathlib import Path\nimport sys\n"
+                "_root = Path(__file__).resolve().parent\n"
+                "if str(_root) not in sys.path: sys.path.insert(0, str(_root))\n"
+                "from wayricad_runtime.legacy_menu import register\nregister(__name__, _root)\n")
         zipf.writestr(
             zip_entry("plugins/__init__.py", compress_type=zipfile.ZIP_DEFLATED),
-            ("\"\"\"KiCad 10 menu bridge; the IPC action remains the toolbar entry.\"\"\"\n"
-             + "__version__ = " + repr(version) + "\n"
-             "from pathlib import Path\n"
-             "import sys\n"
-             "_root = Path(__file__).resolve().parent\n"
-             "if str(_root) not in sys.path: sys.path.insert(0, str(_root))\n"
-             "from wayricad_runtime.legacy_menu import register\n"
-             "register(__name__, _root)\n"),
+            initializer,
         )
 
         # Every package carries its own runtime; installed tools never import siblings.
-        runtime_root = Path(__file__).resolve().parent / "wayricad_runtime"
-        for source in sorted(p for p in runtime_root.rglob("*") if p.is_file() and p.suffix in (".py", ".md")):
-            zipf.writestr(zip_entry("plugins/wayricad_runtime/" + source.relative_to(runtime_root).as_posix(),
-                                   compress_type=zipfile.ZIP_DEFLATED), source.read_bytes())
-        zipf.writestr(zip_entry("plugins/wayricad_runtime/LICENSE"),
-                      (Path(__file__).resolve().parent / "LICENSE").read_bytes())
+        if metadata.get("versions", [{}])[0].get("runtime") != "swig":
+            runtime_root = Path(__file__).resolve().parent / "wayricad_runtime"
+            for source in sorted(p for p in runtime_root.rglob("*") if p.is_file() and
+                                 (p.suffix in (".py", ".md") or
+                                  (p.is_relative_to(runtime_root / 'assets' / 'thermoelectric') and p.suffix in ('.js','.html','.txt','.png')) or
+                                  p.name == 'THERMOELECTRIC_3D.html')):
+                zipf.writestr(zip_entry("plugins/wayricad_runtime/" + source.relative_to(runtime_root).as_posix(),
+                                       compress_type=zipfile.ZIP_DEFLATED), source.read_bytes())
+            zipf.writestr(zip_entry("plugins/wayricad_runtime/LICENSE"),
+                          (Path(__file__).resolve().parent / "LICENSE").read_bytes())
         if plugin_path.name == "extract_pins_plugin":
             # The automation CLI advertises suite analyses, so its ZIP includes their pure backends.
             backends = {
                 "harness_workbench_plugin": ("analysis.py", "report.py"),
                 "protocol_constraint_composer_plugin": ("analysis.py",),
                 "manufacturing_readiness_plugin": ("analysis.py",),
-                "heater_designer_plugin": ("analysis.py",),
+                "heater_designer_plugin": ("analysis.py", "materials.py", "patterns.py"),
                 "quick_pi_plugin/decoupling": ("analysis.py",),
                 "signal_integrity_advisor_plugin/return_path": ("analysis.py", "diff_pairs.py"),
                 "planar_magnetics_plugin": ("analysis.py", "magnetic_circuit.py"),
@@ -913,9 +919,12 @@ def main():
                 corrupt_entry = archive.testzip()
                 if corrupt_entry is not None:
                     raise ValueError(f"Corrupt entry in {archive_path}: {corrupt_entry}")
-                manifest = json.loads(archive.read("plugins/plugin.json"))
-                if manifest.get("identifier") != metadata["identifier"]:
-                    raise ValueError(f"Plugin identifier mismatch in {archive_path}")
+                if metadata["versions"][0]["runtime"] == "ipc":
+                    manifest = json.loads(archive.read("plugins/plugin.json"))
+                    if manifest.get("identifier") != metadata["identifier"]:
+                        raise ValueError(f"Plugin identifier mismatch in {archive_path}")
+                elif "plugins/plugin.json" in archive.namelist():
+                    raise ValueError("SWIG packages must not enable IPC discovery")
         print(f"Built {len(plugin_paths)} disposable PCM ZIPs in {output_dir}")
         return
 
@@ -1172,11 +1181,7 @@ def main():
                 "install_size":
                     install_size,
 
-                "platforms": [
-                    "windows",
-                    "linux",
-                    "macos",
-                ],
+                "platforms": current_version.get("platforms", ["windows", "linux", "macos"]),
             }
         )
 

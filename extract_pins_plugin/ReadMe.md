@@ -2,6 +2,16 @@
 
 <img src="resources/icon-96.png" width="96" height="96" alt="WayriCAD Extract Pins icon">
 
+| Start here | Link |
+|---|---|
+| Download and install | [Latest release](https://github.com/wayri/WayriCAD/releases/latest) · [Installation guide](../docs/INSTALLATION.md) |
+| First use | [Getting started](#usage) |
+| Help | [Offline help](help.html) · [Compatibility](../docs/COMPATIBILITY.md) |
+| Connector mating and labels | [Workflow and CLI guide](CONNECTOR_TOOLS.md) · [Offline version](CONNECTOR_TOOLS.html) |
+| Command line | `wayricad tools run extract-pins -- --help` |
+
+CLI scope: Pin extraction, inspection, diagrams and reports. The unified command requires the [suite CLI installation](../docs/TOOL_CLI_CATALOGUE.md); installing this PCM plugin alone does not install the complete CLI suite.
+
 ## Capabilities
 
 - Extracts component, pin, and net data with reference, value, and connector-type filters.
@@ -13,6 +23,9 @@
 - Shows a live selection basket and reference wildcards (for example `J*`), then previews exact pin rows and common nets before export.
 - Produces a self-contained, interactive HTML report for selected components and connectors. Net clicks cross-highlight matching pin rows; pin 1 and available board bounding-box dimensions are marked.
 - Renders IC charts, block diagrams, and power trees in a native SVG viewer, so these previews do not depend on Edge WebView2.
+- Reviews mating-connector pin pairs with explicit top/bottom, rotation, reflection and position settings, then prepares matching label sets with editable naming modifiers.
+- Converts a pasted name column or pin/name CSV into selectable native global, local or hierarchical schematic labels.
+- Exports physical multirow/multicolumn pin tables from numbered pad positions, retaining empty positions and actual pin identities.
 
 ## Limitations
 
@@ -22,13 +35,14 @@
 - Full native hierarchical sheet coverage comes from a KiCad XML netlist; PCB-only coverage depends on saved fields.
 - Generated tables and diagrams do not replace ERC, DRC, or engineering review of ambiguous cross-board links.
 - The embedded connector table is a native HTML summary; use **Export Preview → Interactive HTML** for searchable, cross-highlighting pin rows.
+- Connector mating is a planar contact correspondence review, not a datasheet compatibility or 3D mechanical-fit certification. Copying labels does not apply pin assignments to the board or schematic.
 
 ## Overview
 
 A comprehensive KiCAD plugin for extracting component/pin data and analyzing signal flow. Features both GUI and CLI interfaces.
 
-![Version](https://img.shields.io/badge/Version-3.4.0-blue)
-![KiCAD](https://img.shields.io/badge/KiCAD-10.0+-green)
+[![Latest release](https://img.shields.io/github/v/release/wayri/WayriCAD)](https://github.com/wayri/WayriCAD/releases/latest)
+[![KiCad 10 validated](https://img.shields.io/badge/KiCad-10_validated-green)](../docs/COMPATIBILITY.md)
 ![License](https://img.shields.io/badge/License-GPL--3.0-orange)
 
 ![Native Extract Pins selection and preview workspace](help-workflow.png)
@@ -48,6 +62,16 @@ file. Its row diagram describes pin order, not physical pad pitch; dimensions
 are shown only when KiCad supplies the footprint's board bounding box. Changing
 the scope or filters invalidates the previous export until it is previewed again.
 
+An open pin preview follows unsaved edits to its reviewed footprints. It checks
+up to 24 footprints per interval and refreshes the pin table when their data
+changes. A saved board, project or rules change refreshes the full preview scope.
+Use **Preview Extraction** to include new unsaved footprints matching a reference
+pattern immediately. The selection basket follows footprint UUIDs across edits.
+
+PCB selection is supported in the PCB Editor. An isolated KiCad 10.0.6 Schematic
+Editor opened the test schematic with IPC enabled and exposed no schematic IPC
+endpoint. Pin Extractor reads saved schematic connectivity for project analysis.
+
 ## Features
 
 ### Data Extraction
@@ -60,6 +84,26 @@ the scope or filters invalidates the previous export until it is previewed again
 - Import pin documents from other projects and build cross-board signal trackers
 - Auto-link exact or normalized labels and apply custom wildcard/regex rules
 - Export cross-project tracker CSV/Markdown and harness-style SVG diagrams
+
+### Connector mating, physical pinouts and pasteable labels
+
+Included in WayriCAD 3.6.42. Refresh the WayriCAD repository in KiCad PCM,
+install the Pin Extractor update and restart PCB Editor.
+
+Open **Connector tools** for three focused pages:
+
+| Page | Workflow |
+|---|---|
+| Mating pair | Select the two connectors, review their posed contact layouts and pin-to-pin mapping, then copy either or both label sets. Add/select naming modifiers and edit individual rows. |
+| Paste labels | Paste one name column or pin/name CSV/TSV, select a numbering sequence, edit the table, then copy all labels or selected rows. |
+| Physical pinout | Export the connector's spatial rows and columns, with side/rotation controls, pin numbers, net names and empty cells. |
+
+The [detailed guide](CONNECTOR_TOOLS.md) explains coordinate conventions,
+label scope, bulk and individual row handling, supported numbering, and the
+`labels`, `connector-grid` and `connector-mate` CLI commands. All three workflows
+are read-only; place copied label anchors on the intended schematic pins/wires.
+See the [validation record](../docs/audits/CONNECTOR_TOOLS_2026-10-28.md) for
+native checks, Marble examples and the remaining interactive-paste test boundary.
 
 ### Signal Flow Analysis
 - Generate consolidated source-to-destination signal flow tables
@@ -126,9 +170,9 @@ the scope or filters invalidates the previous export until it is previewed again
 
 ## Installation
 
-1. Download `WayriCAD-extract-pins-3.1.1-PCM.zip` from the published WayriCAD release, or build it with the repository's `build_pcm.py`.
-2. In KiCad Manager, open **Plugin and Content Manager â†’ Install from File** and select the ZIP.
-3. Enable the API in **Preferences â†’ Plugins**, configure Python, and restart KiCad.
+1. Download the **Extract Pins PCM ZIP** from the published WayriCAD release, or build it with the repository's `build_pcm.py`.
+2. In KiCad Manager, open **Plugin and Content Manager → Install from File** and select the ZIP.
+3. Enable the API in **Preferences → Plugins**, configure Python, and restart KiCad.
 
 The ZIP includes the shared runtime. For a source installation, use the repository's `tools/install_suite.py` after building the packages; copying this source folder alone omits its runtime.
 
@@ -160,8 +204,7 @@ Pin tokens match either physical pad numbers or schematic pin functions. Active
 rules are ignored until conditional paths are enabled. Do not use a broad `U*`
 rule unless every matched IC and pin pair has been reviewed.
 
-Double-click an extracted pin, signal-flow route, or IC-chart row to highlight its
-net in PCB Editor. **Select Copper** selects matching tracks, vias, and zones for
+Double-click an extracted pin to select that exact physical pad in the originating PCB Editor. Use **Highlight Net** for the whole net. Double-clicking a signal-flow route or IC-chart row highlights its net. **Select Copper** selects matching tracks, vias, and zones for
 native KiCad operations. The **Help** button opens the bundled guide inside a
 native KiCad window and provides an external-browser fallback.
 
@@ -276,10 +319,12 @@ python3 -m extract_pins_plugin extract --refs "J*" board.kicad_pcb
 --max-hops      Maximum hops (default: 10)
 ```
 
-### `list` - List board components
+### `board-list` - List board components
 ```
 --refs          Filter by reference pattern
 ```
+
+For a saved PCB, run `python -m extract_pins_plugin board-list board.kicad_pcb --refs "J*" --format json`. The output includes each matching reference and its readable footprint library ID.
 
 ---
 
@@ -314,6 +359,26 @@ Self-contained vector diagrams with:
 - Component blocks with pin details
 - Connection paths with labels
 - Legend and summary
+
+## Implemented methods and evidence
+
+| Method | Inputs and result | Implementation and limits |
+|---|---|---|
+| PCB pin extraction | PCB footprints and pads become rows containing reference, value, footprint ID, pad number, net and available pin/function metadata. | [`DataExtractor.extract_footprint_data`](core/data_extractor.py) uses editor/saved-board objects, natural sorting and explicit reference/connector filters. A PCB exposes physical pad connectivity but not every schematic label or symbol-pin semantic. |
+| Net classification | Configurable anchored wildcard/regular-expression sets classify power, ground and signal nets. | [`configure_net_patterns`, `classify_net`](core/data_extractor.py). The result is a naming heuristic; voltage/function must not be inferred from classification alone. |
+| Connectivity graph | Component, pin and net nodes are assembled from available schematic documents and board connectivity; configured passive components add pass-through edges. | [`SchematicGraphParser.build`](core/schematic_graph.py). Native UUID/sheet information is retained where available. Same-name nets and configured pass-throughs are explicit graph rules, not analogue/electrical simulation. |
+| Bounded path tracing | Graph traversal searches from a component pin or matching net with hop limits and records ordered nodes, intermediates and ambiguity. | [`trace_from_pin`, `trace_matching_nets`](core/schematic_graph.py) and [`SignalFlowAnalyzer.find_signal_path`](core/signal_flow.py). Multiple paths remain review findings; path existence does not establish signal direction or integrity. |
+| Controller-to-connector map | Endpoint patterns start a traversal; passive crossings are followed, while active crossings require an explicit pin-pair rule or supported component fields. | [`ControllerConnectorMapper.trace`](core/controller_connector_mapper.py). Conditional paths keep rule/status notes rather than being promoted to certain connectivity. Connector report regressions are in [`test_connector_report.py`](tests/test_connector_report.py). |
+| Cross-project endpoint matching | CSV/Markdown rows normalize to endpoint records; exact/indexed wildcard or regex captures pair endpoints under explicit project/rule scope. | [`PinDocumentImporter` and `CrossProjectLinker`](core/cross_linker.py). Duplicate/ambiguous candidates and unmatched endpoints stay visible; matching names do not prove compatible voltage, direction or connector orientation. |
+| Interface and differential-pair grouping | Structured label tokens group buses/interfaces and attach recognized positive/negative members. | [`parse_interface_label`, `group_interfaces`, `_attach_diff_pairs`](core/schematic_graph.py). This is label parsing, not differential routing verification. |
+| Power-tree screening | Named voltage/ground nets and explicit component pin roles produce directed candidate edges, voltage-order findings and cycle detection. | [`PowerTreeAnalyzer`](core/power_tree.py). Direction and voltage are metadata/name based; the result is not a power-flow, startup or stability simulation. |
+| Bring-up and diagram generation | Selected pin rows become Markdown, CSV and C headers; deterministic sorted records become escaped SVG block/signal diagrams. | [`bringup_packager.py`](core/bringup_packager.py) and [`diagram_generator.py`](core/diagram_generator.py). Generated macros need firmware review, and diagram placement is illustrative. Saved-board CLI inventory is covered by [`test_cli_board_list.py`](tests/test_cli_board_list.py). |
+
+### Technical background
+
+- KiCad's [schematic format](https://dev-docs.kicad.org/en/file-formats/sexpr-schematic/) documents hierarchical UUID paths, symbols, labels and sheets used by the graph parser.
+- KiCad's [board format](https://dev-docs.kicad.org/en/file-formats/sexpr-pcb/) documents footprints, pads and nets used by PCB extraction.
+- The graph construction, naming rules and bounded traversals are project heuristics. They are documented from the implementation above and are not presented as published circuit-analysis research.
 
 ---
 

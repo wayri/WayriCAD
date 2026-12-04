@@ -25,10 +25,13 @@ REQUIRED_VARIABLES = {
         "frequency_mhz",
     ),
     "bom": ("bom_pipeline",),
+    "thermal": ("thermal_config",),
+    "analysis-studies": ("pi_study", "si_study", "thermal_config"),
 }
 
 
 DESCRIPTIONS = {
+    "analysis-studies": "Run reviewed independent PI/SI multi-net cases and a QuickTherm configuration, preserving explicit return nets and thermal assumptions.",
     "fabrication": (
         "Runs KiCad's saved-board DRC and saved-schematic ERC with violation "
         "exit codes, then exports a native BOM CSV and board statistics. "
@@ -44,14 +47,29 @@ DESCRIPTIONS = {
         "compliance or sign-off results."
     ),
     "bom": (
-        "Runs an explicit BOM Studio data-only pipeline in a fresh subdirectory. "
+        "Runs an explicit Analytics Studio data-only pipeline in a fresh subdirectory. "
         "Its manifest records hashes and policy gates; it does not certify ERC, DRC, "
         "or manufacturing approval."
+    ),
+    "thermal": (
+        "Runs standalone QuickTherm on a saved board using a reviewed configuration. "
+        "Mapped component-temperature limits gate the job; model assumptions remain explicit."
     ),
 }
 
 
 PRESETS = {
+    "analysis-studies": [
+        {"id":"pi_study","label":"Independent PI rail cases and explicit returns",
+         "argv":["${native_python}","-m","quick_pi_plugin.cli","${board}","--batch","${pi_study}","--output","${step_dir}/pi.json","--html","${step_dir}/pi.html"],
+         "outputs":["pi.json","pi.html"],"timeout_seconds":1800},
+        {"id":"si_study","label":"Independent SI routes and explicit returns",
+         "argv":["${native_python}","-m","signal_integrity_advisor_plugin.cli","study","${board}","--config","${si_study}","--output","${step_dir}/si.json","--html","${step_dir}/si.html"],
+         "outputs":["si.json","si.html"],"timeout_seconds":600},
+        {"id":"thermal_study","label":"Reviewed component and board temperature report",
+         "argv":["${native_python}","-m","quick_therm_plugin.cli","${board}","--config","${thermal_config}","--output","${step_dir}/thermal.json","--html","${step_dir}/thermal.html","--require-limits-pass"],
+         "outputs":["thermal.json","thermal.html"],"timeout_seconds":1800},
+    ],
     "fabrication": [
         {
             "id": "pcb_drc",
@@ -170,13 +188,26 @@ PRESETS = {
     "bom": [
         {
             "id": "bom_pipeline",
-            "label": "BOM Studio pipeline report",
+            "label": "Analytics Studio pipeline report",
             "argv": [
                 "${python}", "-m", "bom_studio_plugin.bomstudio.cli", "run", "${project}",
                 "--config", "${bom_pipeline}", "--output-dir", "${step_dir}/bom",
             ],
             "outputs": ["bom/manifest.json"],
             "timeout_seconds": 300,
+        },
+    ],
+    "thermal": [
+        {
+            "id": "quick_therm",
+            "label": "QuickTherm board and component report",
+            "argv": [
+                "${native_python}", "-m", "quick_therm_plugin.cli", "${board}",
+                "--config", "${thermal_config}", "--output", "${step_dir}/thermal.json",
+                "--html", "${step_dir}/thermal.html", "--require-limits-pass",
+            ],
+            "outputs": ["thermal.json", "thermal.html"],
+            "timeout_seconds": 600,
         },
     ],
 }

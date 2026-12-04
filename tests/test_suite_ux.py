@@ -31,6 +31,7 @@ ACTION_PLUGIN_MODULES = (
     ("harness_workbench_plugin", "harness_workbench_plugin.py"),
     ("heater_designer_plugin", "heater_designer_plugin.py"),
     ("manufacturing_readiness_plugin", "manufacturing_readiness_plugin.py"),
+    ("portable_web_export_plugin", "portable_web_export_plugin.py"),
     ("planar_magnetics_plugin", "planar_magnetics_plugin.py"),
     ("protocol_constraint_composer_plugin", "protocol_constraint_composer_plugin.py"),
     ("signal_integrity_advisor_plugin", "signal_integrity_advisor_plugin.py"),
@@ -45,7 +46,7 @@ class SuiteUxTests(unittest.TestCase):
             path for path in ROOT.iterdir()
             if path.is_dir() and (path / "metadata.json").is_file()
         )
-        self.assertEqual(16, len(packages))
+        self.assertEqual(27, len(packages))
         icon_hashes = {}
         for package in packages:
             with self.subTest(package=package.name):
@@ -75,9 +76,11 @@ class SuiteUxTests(unittest.TestCase):
         for package in GUIDED_PACKAGES:
             with self.subTest(package=package):
                 help_text = (ROOT / package / "help.html").read_text(encoding="utf-8")
-                self.assertIn('src="help-workflow.png"', help_text)
+                capture = ("help-nets-3.6.38.png" if package == "bulk_label_editor_plugin"
+                           else "help-workflow.png")
+                self.assertIn(f'src="{capture}"', help_text)
                 self.assertIn("<h1", help_text)
-                with Image.open(ROOT / package / "help-workflow.png") as image:
+                with Image.open(ROOT / package / capture) as image:
                     self.assertGreaterEqual(image.width, 900)
                     self.assertGreaterEqual(image.height, 500)
                     self.assertEqual("PNG", image.format)
@@ -127,6 +130,17 @@ class SuiteUxTests(unittest.TestCase):
             with self.subTest(icon=str(icon_path.relative_to(ROOT))):
                 with Image.open(icon_path) as icon:
                     self.assertEqual((64, 64), icon.size)
+
+    def test_portable_web_export_documents_native_and_page_workflows(self) -> None:
+        package = ROOT / "portable_web_export_plugin"
+        help_text = (package / "help.html").read_text(encoding="utf-8")
+        readme = (package / "README.md").read_text(encoding="utf-8")
+        for name in ("help-workflow.png", "help-page-preview.png"):
+            self.assertIn(name, help_text)
+            self.assertIn(name, readme)
+            with Image.open(package / name) as image:
+                self.assertEqual((1200, 680), image.size)
+                self.assertEqual("PNG", image.format)
 
     def test_dependency_manager_has_visual_help_and_guarded_install_actions(self) -> None:
         help_text = (ROOT / "extract_pins_plugin" / "help.html").read_text(encoding="utf-8")
@@ -181,7 +195,14 @@ class SuiteUxTests(unittest.TestCase):
                 launcher = (ROOT / package / launcher_module).read_text(encoding="utf-8")
                 frame = (ROOT / package / frame_module).read_text(encoding="utf-8")
                 self.assertIn(f"class {dialog_name}(wx.Frame)", frame)
-                self.assertNotIn("ShowModal()", launcher)
+                # The tool must remain modeless; file/export pickers may be modal.
+                import ast
+                run_methods = [node for node in ast.walk(ast.parse(launcher))
+                               if isinstance(node, ast.FunctionDef) and node.name == "Run"]
+                self.assertTrue(run_methods)
+                for method in run_methods:
+                    self.assertFalse(any(isinstance(node, ast.Attribute) and node.attr == "ShowModal"
+                                         for node in ast.walk(method)))
 
     def test_pin_extractor_preserves_selection_filters_and_visual_preview(self) -> None:
         source = (ROOT / "extract_pins_plugin" / "plugin_dialog_v2.py").read_text(encoding="utf-8")

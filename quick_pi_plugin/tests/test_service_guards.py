@@ -9,6 +9,41 @@ from quick_pi_plugin import cli,service
 
 
 class ServiceGuards(unittest.TestCase):
+    def test_native_inventory_and_geometry_do_not_probe_scientific_meshers(self):
+        for action in ('inspect','geometry','detect_returns'):
+            with self.subTest(action=action),patch('wayricad_runtime.runtime_setup.ensure_runtime',side_effect=RuntimeError('probe stop')) as probe:
+                with self.assertRaisesRegex(RuntimeError,'probe stop'):
+                    service.run_job({'action':action})
+                self.assertEqual(probe.call_args.args[0],{})
+
+    def test_return_detection_rejects_stale_or_changed_saved_source(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'board.kicad_pcb';path.write_bytes(b'saved')
+            request={'action':'detect_returns','board_path':str(path),'signal_net':'VCC',
+                     'source_sha256':hashlib.sha256(b'saved').hexdigest()}
+            board=Mock()
+            with patch.dict('sys.modules',{'pcbnew':Mock(LoadBoard=Mock(return_value=board))}), \
+                 patch('wayricad_runtime.return_candidates.suggest_return_candidates',return_value={'candidates':[]}) as detect:
+                result=service.execute(request)
+                self.assertEqual(result['source_sha256'],request['source_sha256'])
+                detect.assert_called_once_with(board,'VCC',sample_pitch_mm=.5,max_candidates=32)
+                with self.assertRaisesRegex(ValueError,'saved board changed'):
+                    service.execute(dict(request,source_sha256='old'))
+                def change(*args,**kwargs):
+                    path.write_bytes(b'changed');return {'candidates':[]}
+                detect.side_effect=change
+                with self.assertRaisesRegex(ValueError,'changed during return detection'):
+                    service.execute(request)
+
+    def test_full_volume_runtime_does_not_require_planar_vtk(self):
+        with patch('wayricad_runtime.runtime_setup.ensure_runtime',side_effect=RuntimeError('probe stop')) as probe:
+            with self.assertRaisesRegex(RuntimeError,'probe stop'):
+                service.run_job({'action':'solve','model_dimension':'3d'})
+            required=probe.call_args.args[0]
+            self.assertIn('gmsh',required);self.assertIn('scipy',required)
+            self.assertFalse(any(key.startswith('vtk') for key in required))
+
     def test_cli_output_cannot_replace_source_board(self):
         with tempfile.TemporaryDirectory() as directory:
             source=Path(directory)/'board.kicad_pcb';source.write_bytes(b'original PCB')
@@ -60,6 +95,22 @@ class ServiceGuards(unittest.TestCase):
                  'series':[{'from_pad':'in','to_pad':'out','resistance_ohm':.01},
                            {'from_pad':'out','to_pad':'in','resistance_ohm':.01}]}
         with patch.dict('sys.modules',{'quick_pi_plugin.mesh':None}), self.assertRaisesRegex(ValueError,'Repeated series endpoint'):
+            service.series_execute(board,Path('unused.kicad_pcb'),request)
+
+    def test_forward_drop_cannot_use_a_repeated_net_bypass(self):
+        def pad(uid,number,net):
+            p=Mock();p.GetNetCode.return_value=1;p.m_Uuid.AsString.return_value=uid
+            p.GetNumber.return_value=number;p.GetNetname.return_value=net;return p
+        def footprint(ref,pads):
+            f=Mock();f.GetReference.return_value=ref;f.m_Uuid.AsString.return_value=ref;f.Pads.return_value=pads;return f
+        board=Mock();board.GetFootprints.return_value=[
+            footprint('C1',[pad('start','1','A')]),footprint('C2',[pad('end','1','A')]),
+            footprint('D1',[pad('d1a','1','A'),pad('d1b','2','B')]),
+            footprint('D2',[pad('d2a','1','B'),pad('d2b','2','A')])]
+        request={'source_terminal':'start','sink_terminal':'end','net':'A',
+                 'series':[{'from_pad':'d1a','to_pad':'d1b','fixed_drop_v':1.},
+                           {'from_pad':'d2a','to_pad':'d2b','resistance_ohm':.1}]}
+        with patch.dict('sys.modules',{'quick_pi_plugin.mesh':None}),self.assertRaisesRegex(ValueError,'cross each net only once'):
             service.series_execute(board,Path('unused.kicad_pcb'),request)
 
 

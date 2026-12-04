@@ -17,10 +17,18 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 PLUGIN_CAPABILITIES = (
+    ("review-comments", "WayriCAD Review (candidate)", ("sync", "cached", "boards", "locate", "post"), True, "committed-design-and-provider"),
+    ("assistant", "WayriCAD Assistant", ("capabilities", "plan", "run"), False, "saved-board"),
+    ("project-fusion", "Wayri Project Fusion", ("analyse", "merge", "gui"), True, "saved-project"),
+    ("variant-manager", "WayriCAD Variant Manager", ("list", "job", "set-default", "delete", "restore-variants", "gui"), True, "saved-project"),
     ("copper-balancer", "WayriCAD Copper Balancer", ("preview", "apply", "export"), True, "saved-board"),
     ("mechanical-check", "WayriCAD Mechanical Check", ("inspect", "validate", "report"), False, "saved-board"),
     ("bom-studio", "WayriCAD BOM Studio", ("inspect", "export", "variants"), True, "project"),
     ("embed-3d", "WayriCAD Embed3D", ("localize-project", "embed", "extract", "relink", "restore-local"), True, "project"),
+    ("trace-refiner", "WayriCAD Trace Refiner", ("preview", "validate", "apply", "undo", "redo"), True, "live-native-board"),
+    ("component-arranger", "WayriCAD Component Arranger", ("groups", "preview", "validate", "export", "apply", "undo"), True, "native-board"),
+    ("layer-counter", "WayriCAD Layer Counter", ("preview", "export", "add", "undo", "redo"), True, "native-board"),
+    ("silkscreen-label-placer", "WayriCAD Silkscreen Label Placer", ("preview", "apply", "undo", "redo"), True, "live-native-board"),
     ("bulk-label-editor", "WayriCAD Bulk Label Editor", ("preview", "apply"), True, "board"),
     ("extract-pins", "WayriCAD Pin Extractor", ("inspect", "extract", "crosslink", "report"), False, "netlist"),
     ("fanout-generator", "WayriCAD Fanout Generator", ("plan", "preview", "apply"), True, "board"),
@@ -28,6 +36,9 @@ PLUGIN_CAPABILITIES = (
     ("heater-designer", "WayriCAD PCB / Foil Heater Designer", ("analyze", "simulate", "apply"), True, "model"),
     ("manufacturing-readiness", "WayriCAD Manufacturing Readiness Manager", ("audit", "release"), True, "project"),
     ("planar-magnetics", "WayriCAD Planar Magnetics & Actuator Workbench", ("analyze", "simulate", "apply"), True, "model"),
+    ("portable-web-export", "WayriCAD Portable Web Export", ("preview", "export"), False, "saved-project"),
+    ("quick-therm", "WayriCAD QuickTherm", ("solve", "probe", "limits", "report"), False, "saved-board"),
+    ("quick-emerge", "WayriCAD Quick EMerge (beta)", ("check-runtime", "qualify-runtime", "worker", "gui"), False, "saved-board"),
     ("quick-pi", "WayriCAD Quick PI", ("inspect", "mesh", "solve", "report", "decoupling"), False, "saved-board"),
     ("protocol-constraints", "WayriCAD Protocol Constraint Composer", ("detect", "compose", "apply"), True, "nets"),
     ("signal-integrity", "WayriCAD Quick SI", ("i2c-pullup", "impedance", "eye", "protocol-suites", "return-path", "test-points", "fixture"), True, "board"),
@@ -47,13 +58,25 @@ def capabilities() -> dict[str, Any]:
             for key, name, actions, mutating, input_kind in PLUGIN_CAPABILITIES
         ],
         "operations": sorted(HANDLERS),
+        "native_gui_only": [],
+        "tool_cli": "wayricad tools list / show TOOL / run TOOL -- --help",
         "additional_cli": {
+            "assistant": "wayricad-assistant --help (local plain-English planning and reviewed execution)",
+            "silkscreen-label-placer": "wayricad-silkscreen --help (read-only settings/placement preview; apply stays in PCB Editor)",
+            "signal-integrity": "wayricad-si --help (route, return-path and explicit multi-net studies)",
+            "component-arranger": "wayricad-arrange --help (KiCad 10 Python; group, preview, validate, export a new project)",
+            "layer-counter": "wayricad-layer-counter --help (KiCad 10 Python; read-only preview or new candidate board)",
+            "trace-refiner": "wayricad-trace-refiner --help (KiCad 10 Python; preview, validate, export a new project)",
+            "project-fusion": "wayricad-fusion --help (native KiCad CLI required for merge; offline project apply)",
+            "portable-web-export": "wayricad-portable-export --help (saved project to self-contained offline HTML)",
+            "variant-manager": "wayricad-variants --help (native KiCad 10 variants; preview-first batch jobs and verified backups)",
             "trace-impedance": "wayricad-rlc --help (KiCad 10 Python; trace/via/hybrid and filled-zone estimates)",
             "copper-balancer": "wayricad-copper --help (KiCad 10 native geometry required)",
             "mechanical-check": "wayricad-mechanical --help (KiCad and FreeCAD required for solid checks)",
             "fanout-generator": "python -m wayricad_runtime.cli fanout --help (KiCad 10 Python)",
             "via-stitching": "python -m wayricad_runtime.cli stitching --help (KiCad 10 Python)",
             "embed-3d": "wayricad-library --help (project-local libraries and embedding)",
+            "quick-therm": "wayricad-therm --help (steady-state thermal screening, native KiCad Python)",
             "quick-pi": "wayricad-pi --help (local 2.5D DC copper conduction, native KiCad Python)",
             "bom-studio": "python -m bomstudio --help (from bom_studio_plugin in the source checkout)",
         },
@@ -170,6 +193,12 @@ def _heater_analyze(params: dict[str, Any]) -> dict[str, Any]:
     module = _module("heater_designer_plugin/analysis.py", "heater")
     spec_data = dict(params.get("spec", {}))
     spec_data["zones"] = tuple(module.HeatZone(**item) for item in spec_data.get("zones", []))
+    if isinstance(spec_data.get("material"), str):
+        spec_data["material"] = module.MATERIALS[spec_data["material"]]
+    elif isinstance(spec_data.get("material"), dict):
+        data = dict(spec_data["material"])
+        if "temperature_factors" in data:data["temperature_factors"] = tuple(tuple(row) for row in data["temperature_factors"])
+        spec_data["material"] = module.Material(**data)
     result = module.HeaterEngine.generate(module.HeaterSpec(**spec_data))
     output = _plain(result)
     if params.get("thermal") is not None:

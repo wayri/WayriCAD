@@ -7,14 +7,17 @@ import hmac
 import json
 import os
 import secrets
+import re
 from socketserver import TCPServer
 import shutil
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import traceback
 from .native import Project, BASE
+from . import __version__
 from .engine import Workspace
 from .exporters import export, release, table
 from .writeback import compile_plan, apply_plan
@@ -27,7 +30,7 @@ from .runtime_info import runtime_info
 class Application:
     def __init__(self,project=None,demo=False,auto_link=False,analytics_demo=False,engineering_demo=False):
         self.token=secrets.token_urlsafe(32);self.lock=threading.RLock();self.workspace=None
-        self.demo_directory=None;self.compat=None;self.startup_note=None;self.ui_mode='none';self.desktop_host=None
+        self.board_path=None;self.demo_directory=None;self.compat=None;self.startup_note=None;self.ui_mode='none';self.desktop_host=None
         from .bridge import SelectionService
         self.link=SelectionService()
         if engineering_demo:
@@ -35,29 +38,44 @@ class Application:
             from .engineering_demo import prepare
             prepare(self)
         elif demo or analytics_demo:self.open_demo(analytics_demo)
-        elif project:self.workspace=Workspace(Project(project))
-        if auto_link and not (demo or analytics_demo or engineering_demo) and os.environ.get('KICAD_API_SOCKET'):
+        elif project:self.open_project(project)
+        if auto_link and not (self.board_path and self.workspace is None) and not (demo or analytics_demo or engineering_demo) and os.environ.get('KICAD_API_SOCKET'):
             try:
-                if self.workspace is None:self.workspace=Workspace(Project(self.link.call('discover')['project']))
-                self.link.call('connect',self.workspace.project)
-                self.startup_note='Saved PCB project discovered/linked from KiCad launch context. Schematic relay and focus remain host-unverified.'
+                if self.workspace is None:self.open_project(self.link.call('discover')['project'])
+                if self.workspace is not None:
+                    self.link.call('connect',self.workspace.project)
+                    self.startup_note='Saved PCB project discovered/linked from KiCad launch context. Schematic relay and focus remain host-unverified.'
             except Exception as exc:self.startup_note='Automatic live link unavailable: '+str(exc)
+    def open_project(self,path):
+        selected=Path(path).expanduser().resolve()
+        board=selected if selected.suffix.lower()=='.kicad_pcb' else selected.with_suffix('.kicad_pcb')
+        if selected.suffix.lower() in ('.kicad_pcb','.kicad_pro') and board.is_file() and not selected.with_suffix('.kicad_sch').is_file():
+            self.workspace=None;self.board_path=str(board)
+            self.startup_note='Saved PCB opened for copper analysis. No schematic/BOM workspace is available.'
+            return
+        workspace=Workspace(Project(selected))
+        self.workspace=workspace;self.board_path=str(board) if board.is_file() else None;self.startup_note=None
+
     def open_demo(self,analytics_demo=False):
         directory=Path(tempfile.mkdtemp(prefix='wayricad-bom-demo-')).resolve()
         shutil.copytree(ROOT/'examples'/('analytics' if analytics_demo else ''),directory,dirs_exist_ok=True)
-        self.demo_directory=directory;self.workspace=Workspace(Project(directory/'BOM_Demo.kicad_pro'))
+        self.demo_directory=directory;self.workspace=Workspace(Project(directory/'BOM_Demo.kicad_pro'));self.board_path=None
         if analytics_demo:
             analytics.configure(self.workspace,automation.load_json(directory/'analytics-config.json'));self.workspace.save()
     def current(self):
         if self.workspace is None:raise ValueError('Open a KiCad project first.')
         return self.workspace
     def state(self,variant=BASE):
-        if not self.workspace:return {'project':None,'version':'3.1.1','ui_mode':self.ui_mode,'startup_note':self.startup_note,'runtime':runtime_info(self)}
-        result=self.workspace.public(variant);result['runtime']=runtime_info(self);result['ui_mode']=self.ui_mode;result['startup_note']=self.startup_note;result['demo']=bool(self.demo_directory and self.workspace.project.root.parent==self.demo_directory)
+        if not self.workspace:return {'project':None,'version':__version__,'ui_mode':self.ui_mode,'startup_note':self.startup_note,'board_path':self.board_path,'copper_available':getattr(self,'copper_available',True),'runtime':runtime_info(self)}
+        result=self.workspace.public(variant);result['board_path']=self.board_path;result['copper_available']=getattr(self,'copper_available',True);result['runtime']=runtime_info(self);result['ui_mode']=self.ui_mode;result['startup_note']=self.startup_note;result['demo']=bool(self.demo_directory and self.workspace.project.root.parent==self.demo_directory)
         return result
 
 class Server(ThreadingHTTPServer):
     daemon_threads=True
+    # The desktop page requests its local modules together. Python 3.11's
+    # default backlog of five can refuse part of that cold-start burst on
+    # Windows, leaving a partially initialized UI with missing handlers.
+    request_queue_size=32
     def server_bind(self):
         # HTTPServer reverse-resolves the bind address, which can stall offline
         # macOS startup. This private numeric loopback endpoint needs no DNS.
@@ -67,15 +85,26 @@ class Server(ThreadingHTTPServer):
         try:
             self.app.link.close()
             if hasattr(self.app,'engineering_tasks'):self.app.engineering_tasks.stop()
+            if hasattr(self.app,'copper_tasks'):
+                tasks=self.app.copper_tasks;tasks.stop()
+                # Let the task terminate/reap its owned process before the
+                # desktop exits and abandons daemon threads.
+                deadline=time.monotonic()+5
+                while time.monotonic()<deadline:
+                    with tasks.lock:
+                        if not any(t['state']=='running' for t in tasks.items.values()):break
+                    time.sleep(.05)
         finally:super().server_close()
     def __init__(self,app,port=0):
+        from .board_analytics import prepare_geometry
+        app.copper_available=prepare_geometry()
         self.app=app
         super().__init__(('127.0.0.1',port),Handler)
         self.origin=f'http://127.0.0.1:{self.server_port}'
         self.url=self.origin+'/#token='+app.token
 
 class Handler(BaseHTTPRequestHandler):
-    server_version='WayriCADBOM/3.1.1'
+    server_version='WayriCADBOM/'+__version__
     def log_message(self,fmt,*args):
         # URLs/token fragments are deliberately never written to an access log.
         pass
@@ -104,13 +133,41 @@ class Handler(BaseHTTPRequestHandler):
     def validate(self,auth=True):
         expected=f'127.0.0.1:{self.server.server_port}'
         if self.headers.get('Host')!=expected:
-            self.respond({'error':'Invalid local Host header.'},403);return False
+            self.reject('Invalid local Host header.',403);return False
         origin=self.headers.get('Origin')
         if origin and origin!=self.server.origin:
-            self.respond({'error':'Cross-origin access denied.'},403);return False
+            self.reject('Cross-origin access denied.',403);return False
         if auth and not hmac.compare_digest(self.headers.get('X-Bom-Token',''),self.server.app.token):
-            self.respond({'error':'Session authorization required. Use the launcher URL.'},401);return False
+            self.reject('Session authorization required. Use the launcher URL.',401);return False
         return True
+    def reject(self,message,status):
+        # Closing with an unread POST body can reset Windows TCP before the
+        # client receives its error. The access decision is already made;
+        # drain only small, unambiguously framed opaque bytes, never JSON/work.
+        if self.command=='POST':
+            import time
+            lengths=self.headers.get_all('Content-Length',[])
+            if not self.headers.get('Transfer-Encoding') and len(lengths)==1:
+                raw=lengths[0].strip()
+                if raw.isascii() and raw.isdigit() and len(raw)<=6:
+                    remaining=int(raw)
+                    if 0<remaining<=64*1024:
+                        deadline=time.monotonic()+.25
+                        previous=self.connection.gettimeout()
+                        try:
+                            while remaining:
+                                left=deadline-time.monotonic()
+                                if left<=0:break
+                                self.connection.settimeout(left)
+                                chunk=self.rfile.read1(min(remaining,8192))
+                                if not chunk:break
+                                remaining-=len(chunk)
+                        except (OSError,ValueError):
+                            pass
+                        finally:
+                            self.connection.settimeout(previous)
+            self.close_connection=True
+        self.respond({'error':message},status)
     def do_GET(self):
         url=urlsplit(self.path);path=url.path
         if not self.validate(path.startswith('/api/')):return
@@ -126,6 +183,26 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/favicon.ico':
                 self.respond((ROOT/'resources'/'icon.ico').read_bytes(),content_type='image/x-icon')
                 return
+            if path in ('/help.html', '/help.css'):
+                document=(ROOT/'help.html').read_text(encoding='utf-8')
+                if path=='/help.css':
+                    styles='\n'.join(re.findall(r'<style[^>]*>(.*?)</style>',document,re.S|re.I))
+                    self.respond(styles.encode('utf-8'),content_type='text/css; charset=utf-8')
+                else:
+                    # Keep the existing strict style-src 'self' policy. Offline
+                    # help's bundled styles are served through a local CSS route.
+                    document=re.sub(r'<style[^>]*>.*?</style>','',document,flags=re.S|re.I)
+                    document=document.replace('</head>','<link rel="stylesheet" href="/help.css"></head>')
+                    self.respond(document.encode('utf-8'),content_type='text/html; charset=utf-8')
+                return
+            help_images={('/'+file.name):file for file in ROOT.glob('help*.png')}
+            if path in help_images:
+                self.respond(help_images[path].read_bytes(),content_type='image/png');return
+            if path in ('/ReadMe.md','/README.md'):
+                guide=next(file for file in ROOT.iterdir() if file.name.lower()=='readme.md')
+                self.respond(guide.read_bytes(),content_type='text/plain; charset=utf-8');return
+            if path=='/SHARED_PARTS.md':
+                self.respond((ROOT/'SHARED_PARTS.md').read_bytes(),content_type='text/plain; charset=utf-8');return
             files={'/':'index.html','/app.js':'app.js','/workbench.js':'workbench.js','/intelligence.js':'intelligence.js','/automation.js':'automation.js','/engineering.js':'engineering.js','/assets.js':'assets.js','/analytics.js':'analytics.js','/style.css':'style.css','/studio8.js':'studio8.js','/library8.js':'library8.js','/nativefirst.js':'nativefirst.js','/vendors.js':'vendors.js','/assemblers.js':'assemblers.js','/workspace.js':'workspace.js','/sharedparts.js':'sharedparts.js'}
             if path not in files:self.respond({'error':'Not found.'},404);return
             file=ROOT/'web'/files[path]
@@ -141,16 +218,40 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get_content_type()!='application/json':raise ValueError('JSON content type required.')
             body=automation.strict_loads(self.rfile.read(length).decode('utf-8'))
             if not isinstance(body,dict):raise ValueError('JSON object required.')
+            path=urlsplit(self.path).path
             with self.server.app.lock:
-                result=self.dispatch(urlsplit(self.path).path,body)
+                result=self.dispatch(path,body)
             if isinstance(result,tuple):self.respond(result[0],content_type=result[2],name=result[1])
             else:self.respond(result)
+            if path=='/api/quit':
+                # Desktop hosts close the window when serve_forever returns.
+                # Send the complete authenticated reply before triggering that.
+                self.wfile.flush()
+                threading.Thread(target=self.server.shutdown,daemon=True).start()
         except (ValueError,KeyError,TypeError,OSError) as exc:self.respond({'error':str(exc)},400)
         except Exception:
             traceback.print_exc();self.respond({'error':'Unexpected internal error. Review source/backups before proceeding; see launcher console.'},500)
     def do_OPTIONS(self):self.respond({'error':'Cross-origin API use is not permitted.'},403)
     def dispatch(self,path,b):
         app=self.server.app;variant=b.get('variant',BASE)
+        if path.startswith('/api/copper/'):
+            from .engineering import Tasks
+            from . import copper_jobs,copper_exports
+            if not hasattr(app,'copper_tasks'):app.copper_tasks=Tasks()
+            if path=='/api/copper/start':
+                if getattr(app,'copper_available',True) is False:raise ValueError('Copper geometry requires Shapely. Relaunch with private runtime setup or install the standalone requirements.')
+                with app.copper_tasks.lock:
+                    if any(item['state']=='running' for item in app.copper_tasks.items.values()):raise ValueError('Copper analysis is already running; wait or cancel it first.')
+                source=copper_jobs.source_path(app,b.get('path'))
+                return app.copper_tasks.start(lambda progress,cancel:copper_jobs.run(source,progress,cancel))
+            if path=='/api/copper/status':return app.copper_tasks.get(b['id'],b.get('include_result') is True)
+            if path=='/api/copper/cancel':return app.copper_tasks.cancel(b['id'])
+            if path=='/api/copper/export':
+                task=app.copper_tasks.get(b['id'],True)
+                if task['state']!='ready':raise ValueError('Finish a fresh copper analysis before exporting.')
+                report=task['result'];copper_jobs.check_source(report)
+                return copper_exports.render(report,b.get('format','json'),b.get('table','layers'))
+            raise ValueError('Unknown copper analysis action.')
         if path=='/api/browse':
             if app.desktop_host:return {'path':app.desktop_host.pick_project()}
             command=[sys.executable,str(ROOT/'entrypoint.py'),'--pick']
@@ -161,7 +262,7 @@ class Handler(BaseHTTPRequestHandler):
             if app.workspace and app.workspace.dirty and b.get('discard') is not True:raise ValueError('Save your workspace first, or confirm discarding pending changes.')
             app.link.call('close')
             if b.get('demo'):app.open_demo()
-            else:app.workspace=Workspace(Project(b['path']))
+            else:app.open_project(b['path'])
             return app.state()
         if path=='/api/upgrade-copy':
             ws=app.current()
@@ -175,7 +276,6 @@ class Handler(BaseHTTPRequestHandler):
             return result
         if path=='/api/quit':
             if app.workspace and app.workspace.dirty and b.get('discard') is not True:raise ValueError('Save changes or confirm discarding before quitting.')
-            threading.Thread(target=self.server.shutdown,daemon=True).start()
             return {'ok':True}
         if path=='/api/link/diagnostic':
             from .bridge import diagnostic
@@ -254,9 +354,9 @@ class Handler(BaseHTTPRequestHandler):
             return {'text':result['data'][:200000].decode('utf-8-sig',errors='replace'),'truncated':len(result['data'])>200000,'command':result['command'],'notice':result['notice']}
         if path=='/api/analytics/validate':return {'config':analytics.validate_config(b['config'])}
         if path=='/api/analytics/settings':return analytics.configure(ws,b['settings'])
-        if path=='/api/analytics/run':return analytics.run(ws,variant,b.get('config'))
-        if path=='/api/analytics/save-project':return analytics_exports.save_project_report(ws,analytics.run(ws,variant,b.get('config')))
-        if path=='/api/analytics/export':return analytics_exports.render(analytics.run(ws,variant,b.get('config')),b.get('format','json'),b.get('table','summary'))
+        if path=='/api/analytics/run':return analytics.run(ws,variant,b.get('config'),include_board=b.get('include_board',True))
+        if path=='/api/analytics/save-project':return analytics_exports.save_project_report(ws,analytics.run(ws,variant,b.get('config'),include_board=b.get('include_board',True)))
+        if path=='/api/analytics/export':return analytics_exports.render(analytics.run(ws,variant,b.get('config'),include_board=b.get('include_board',True)),b.get('format','json'),b.get('table','summary'))
         if path=='/api/threshold':return analytics.threshold(ws,variant,b['field'],b['condition'],b.get('unit'),b.get('query',''),b.get('rows') is True)
         if path=='/api/query':return search.run(ws,variant,b.get('query',''),b.get('case_sensitive') is True)
         if path=='/api/filter/save':return search.save_filter(ws,b['name'],b.get('record'),b.get('remove') is True)

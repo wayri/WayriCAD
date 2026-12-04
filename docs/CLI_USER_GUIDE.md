@@ -1,10 +1,34 @@
 # WayriCAD CLI User Guide
 
+For complete analysis workflows and command examples, see the
+[Quick PI user guide](../quick_pi_plugin/USER_GUIDE.md),
+[Quick SI user guide](../signal_integrity_advisor_plugin/USER_GUIDE.md), and
+[QuickTherm user guide](../quick_therm_plugin/QUICK_THERM_USER_GUIDE.md).
+These explain the inputs and model limits behind each command as well as how to
+inspect and export its results.
+
+For Blender visualization, use
+`python -m wayricad_runtime.tool_cli blender result.json --output new-scene-folder`.
+The [Blender guide](../wayricad_runtime/BLENDER.md) explains optional launching,
+headless `.blend` creation, supported fields and computed-frame animation.
+
+[HTML and PDF reporting](../wayricad_runtime/REPORTS.md) covers
+`python -m wayricad_runtime.tool_cli report result.json --html review.html --pdf review.pdf`
+and `report-pdf review.html --output review.pdf`. Raw JSON stays optional; use
+`--include-raw-evidence` with `report-pdf` only when you want a printed appendix.
+
+Start with the [all-tools command catalogue](TOOL_CLI_CATALOGUE.md) for unified discovery, interpreter checks, multi-net analysis studies and the supported command surface of all 24 source-catalogue plugins. Use `wayricad tools list` or `wayricad tools run TOOL -- --help`.
+
 Advanced fanout exposes style/angle choices, family presets, paired breakout settings and selected-netclass dimensions through `python -m wayricad_runtime.cli fanout settings`. Plans include every bend (`path_mm`), actual generated length (`length_mm`) and pair identity (`pair_id`). See [advanced fanout examples and semantics](ADVANCED_FANOUT.md).
 
 The WayriCAD CLI extracts electrical interface data without opening the plugin
 windows. Use it for repeatable ICD generation, design validation, cross-board
 linking, continuous integration, and KiCad jobset output pipelines.
+
+For plain-English coordination, use `wayricad-assistant --help` or
+`wayricad tools run assistant -- --help`. The [Assistant guide](../suite_assistant_plugin/README.md)
+explains command review, required inputs and visual results. Release 3.6.28
+includes Assistant as a testing package; interpreted commands still require review.
 
 ## 1. Installation and runtime selection
 
@@ -393,6 +417,27 @@ approved interface-control review.
 `wayricad-route` (or `python -m wayricad_runtime.cli`) provides fanout and stitching plan/apply commands. Use KiCad 10 Python for board-file operations. Plan writes JSON and optional SVG; apply rechecks the board and candidate geometry and requires a new output filename. See `docs/examples/fanout.json` and `docs/examples/via-in-pad.json` for configurations. Net-class and layer selections use the same planner as the GUI.
 
 `wayricad-route fanout settings` also lists ordered group rules and an example.
+
+Guard stitching uses the same plan/apply flow. Save this as `guard.json`, replacing
+the signal and guard names with exact board nets:
+
+```json
+{"mode":"Guard selected routes","net_choice":"GND","guard_nets":["CLK","DATA"],"guard_side":"Both","spacing":2.0,"guard_offset":1.0,"diameter":0.6,"drill":0.3,"clearance":0.2}
+```
+
+```text
+wayricad-route stitching plan --board board.kicad_pcb --settings guard.json --output guard-plan.json --svg guard-preview.svg
+wayricad-route stitching apply --board board.kicad_pcb --plan guard-plan.json --output guarded.kicad_pcb
+```
+
+Dimensions are millimetres. `guard_offset` is track-centre to via-centre;
+`guard_tracks` can additionally contain exact track UUIDs. The guard net must
+differ from every signal net. Arcs are rejected, not approximated into fences.
+Apply rechecks inputs and creates a new board with its project/custom-rule
+companions; existing output files are preserved. Refill zones and run native
+DRC on the copy. Filled guard copper on one layer does not establish a useful
+through-via connection on another layer. See the
+[guard workflow](../via_stitching_plugin/ReadMe.md#guard-a-signal-route).
 Groups match `net`, `netclass`, `ref` and `pad` inside the global scope; the first
 matching group supplies geometry overrides. Set `unmatched` to `defaults`,
 `skip` or `error`. Plan output retains `group_summary`, `unmatched_count` and
@@ -420,7 +465,7 @@ acceptance. Comparison ignores ordering and item UUIDs, retains geometry and
 descriptions, and requires compatible engine versions and report settings.
 Acceptance is a DRC check, not signal-integrity or manufacturing approval.
 
-`python -m embed_3d_plugin --help` lists asset scanning, embedding, extraction, relinking and recovery commands. Writes require `--apply`. From the BOM Studio source directory, `python -m bomstudio --help` exposes native BOM export and workspace tools. These CLI modules do not require a browser.
+`python -m embed_3d_plugin --help` lists asset scanning, embedding, extraction, relinking and recovery commands. Writes require `--apply`. From the Analytics Studio source directory, `python -m bomstudio --help` exposes native BOM export and workspace tools. These CLI modules do not require a browser.
 
 ## Trace, via and plane estimates
 
@@ -462,3 +507,27 @@ SI prefixes are case-sensitive: `m` is milli, `M`/`Meg` mega, `u`/`µ`/`μ` micr
 ## Jobset sequences and automatic reports
 
 Use `wayricad jobs init Example.kicad_pro --preset fabrication`, then `wayricad jobs run --config wayricad-jobs.json --keep-going`. For native KiCad integration, generate a `.kicad_jobset` with `wayricad jobs jobset --config wayricad-jobs.json --output WayriCAD.kicad_jobset`. See the [complete jobset guide](../wayricad_runtime/JOBSETS.md) for presets, existing-sequence insertion, automatic HTML/JSON reports, runtimes and failure handling.
+
+## Copper layer counters
+
+Use KiCad 10's native Python with `python -m layer_counter_plugin.cli board.kicad_pcb
+--style row --layers L1,L2,L4` for read-only JSON. Add `--output candidate.kicad_pcb`
+to write a new board with grouped copper labels and a zone-only keepout. Existing
+destinations are rejected and source project/rule companions are preserved. The
+installed wheel also exposes `wayricad-layer-counter`. See [Layer Counter](../layer_counter_plugin/README.md)
+for core-pair mapping, styles and fabrication limitations.
+
+## IBIS circuit export
+
+`wayricad-si ibis-catalog vendor.ibs --output catalog.json` lists components,
+pins, selectors, compatible source/receiver models and the reviewed file SHA-256.
+Bind those exact choices in an assignment document, then use
+`wayricad-si circuit study.json --assignments assignments.json --case channelA --output new-circuit`.
+Repeat `--case` for multiple selected paths. The output directory must be new.
+The bundle includes native schematic sheets, project simulation settings,
+unchanged vendor model copies, a provenance manifest and `clipboard.txt` for
+KiCad. The GUI's **Copy circuit** writes that same flat clipboard format.
+See the [SI guide and example](../signal_integrity_advisor_plugin/ReadMe.md)
+for model hashes, timing, complete-topology checks and explicit via/copper assumptions.
+This exports a circuit for KiCad's simulator; it does not replace Quick SI's
+ideal eye model with a native internal IBIS solver.

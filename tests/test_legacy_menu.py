@@ -38,9 +38,34 @@ def test_menu_registers_without_importing_tool_and_delegates_on_click(tmp_path):
         importer.assert_not_called()
         assert len(registered) == 1
         assert registered[0].name == "WayriCAD Constraint Studio"
-        assert registered[0].show_toolbar_button is False
+        assert registered[0].show_toolbar_button is True
         registered[0].Run()
     importer.assert_called_once_with(".action", "installed_wayricad")
+    delegate.Run.assert_called_once()
+
+
+def test_quick_si_registers_dedicated_native_live_menu_action(tmp_path):
+    _manifest(tmp_path, "WayriCAD Quick SI", "signal-integrity-advisor")
+    registered = []
+
+    class FakeActionPlugin:
+        def register(self):
+            self.defaults()
+            registered.append(self)
+
+    wx = SimpleNamespace(GetApp=lambda: object(), MessageBox=Mock(), OK=1, ICON_ERROR=2)
+    pcbnew = SimpleNamespace(ActionPlugin=FakeActionPlugin)
+    delegate = Mock()
+    loader = SimpleNamespace(SignalIntegrityAdvisorPlugin=lambda: delegate)
+    with (patch.dict(sys.modules, {"pcbnew": pcbnew, "wx": wx}),
+          patch.object(legacy_menu.importlib, "import_module", return_value=loader) as importer):
+        legacy_menu.register("installed_quick_si", tmp_path)
+        importer.assert_not_called()
+        assert len(registered) == 1
+        assert registered[0].name == "WayriCAD Quick SI — Native Live"
+        assert not registered[0].show_toolbar_button
+        registered[0].Run()
+    importer.assert_called_once_with(".signal_integrity_advisor_plugin", "installed_quick_si")
     delegate.Run.assert_called_once()
 
 
@@ -49,6 +74,25 @@ def test_headless_worker_does_not_register_menu(tmp_path):
     pcbnew = SimpleNamespace(ActionPlugin=object)
     with patch.dict(sys.modules, {"pcbnew": pcbnew, "wx": wx}):
         legacy_menu.register("worker_package", tmp_path)
+
+
+def test_review_menu_supplies_only_originating_saved_board_to_desktop(tmp_path):
+    _manifest(tmp_path,'WayriCAD Review','review-comments')
+    (tmp_path/'desktop_entrypoint.py').write_text('')
+    board=tmp_path/'sensor.kicad_pcb';board.write_text('board')
+    actions=[]
+    class FakeActionPlugin:
+        def register(self):self.defaults();actions.append(self)
+    wx=SimpleNamespace(GetApp=lambda:object(),MessageBox=Mock(),OK=1,ICON_ERROR=2)
+    pcbnew=SimpleNamespace(ActionPlugin=FakeActionPlugin,GetBoard=lambda:SimpleNamespace(GetFileName=lambda:str(board)))
+    with patch.dict(sys.modules,{'pcbnew':pcbnew,'wx':wx}), patch(
+            'wayricad_runtime.runtime_setup.native_python',return_value=Path('native-python')),patch(
+            'wayricad_runtime.runtime_setup.child_environment',return_value={}),patch.object(
+            legacy_menu.subprocess,'Popen') as spawn:
+        legacy_menu.register('installed_review',tmp_path)
+        actions[0].Run()
+    assert spawn.call_args.args[0]==['native-python','-I',str(tmp_path/'desktop_entrypoint.py'),'--board',str(board)]
+    assert spawn.call_args.kwargs['env']=={}
 
 
 def test_copper_menu_never_executes_nested_registration_initializer(tmp_path, monkeypatch):
@@ -142,6 +186,30 @@ def test_quick_pi_menu_passes_saved_board_without_ipc_socket(tmp_path):
     assert spawn.call_args.args[0][-2:] == ["--board", str(board.resolve())]
 
 
+def test_quick_therm_menu_passes_saved_board_without_ipc_socket(tmp_path):
+    _manifest(tmp_path, "WayriCAD QuickTherm", "quick-therm")
+    board = tmp_path / "demo.kicad_pcb"
+    board.write_text("board", encoding="utf-8")
+    (tmp_path / "desktop_entrypoint.py").write_text("", encoding="utf-8")
+    actions = []
+
+    class FakeActionPlugin:
+        def register(self):
+            self.defaults()
+            actions.append(self)
+
+    wx = SimpleNamespace(GetApp=lambda: object(), MessageBox=Mock(), OK=1, ICON_ERROR=2)
+    pcbnew = SimpleNamespace(ActionPlugin=FakeActionPlugin,
+                             GetBoard=lambda: SimpleNamespace(GetFileName=lambda: str(board)))
+    with patch.dict(sys.modules, {"pcbnew": pcbnew, "wx": wx}), patch(
+            "wayricad_runtime.runtime_setup.native_python", return_value=Path("python")), patch(
+            "wayricad_runtime.runtime_setup.child_environment", return_value={}), patch.object(
+            legacy_menu.subprocess, "Popen") as spawn:
+        legacy_menu.register("installed_quick_therm", tmp_path)
+        actions[-1].Run()
+    assert spawn.call_args.args[0][-2:] == ["--board", str(board.resolve())]
+
+
 def test_quick_pi_desktop_accepts_explicit_board_without_ipc(tmp_path):
     from quick_pi_plugin import desktop_entrypoint
 
@@ -156,3 +224,71 @@ def test_quick_pi_desktop_accepts_explicit_board_without_ipc(tmp_path):
         assert desktop_entrypoint.main() == 0
     active.assert_not_called()
     assert spawn.call_args.args[0][-3:] == ["--board", str(board.resolve()), "--ui"]
+
+
+def test_quick_therm_action_opens_its_tab_on_explicit_board(tmp_path):
+    from quick_therm_plugin import desktop_entrypoint
+
+    board = tmp_path / "demo.kicad_pcb"
+    board.write_text("board", encoding="utf-8")
+    with patch.object(sys, "argv", ["desktop_entrypoint.py", "--board", str(board)]), patch(
+            "wayricad_runtime.bootstrap.relaunch", return_value=None) as relaunch, patch(
+            "wayricad_runtime.native_analysis.active_saved_board") as active, patch(
+            "wayricad_runtime.native_analysis.child_environment", return_value={}), patch.object(
+            desktop_entrypoint.subprocess, "Popen") as spawn:
+        spawn.return_value.wait.return_value = 0
+        assert desktop_entrypoint.main() == 0
+    active.assert_not_called()
+    assert relaunch.call_args.args[1] == "desktop_entrypoint.py"
+    assert spawn.call_args.args[0][-3:] == ["--board", str(board.resolve()), "--ui"]
+
+
+def test_assistant_menu_launches_saved_board_in_standalone_desktop(tmp_path):
+    _manifest(tmp_path, "WayriCAD Assistant", "assistant")
+    board = tmp_path / "demo.kicad_pcb"
+    board.write_text("board", encoding="utf-8")
+    actions = []
+
+    class FakeActionPlugin:
+        def register(self):
+            self.defaults()
+            actions.append(self)
+
+    wx = SimpleNamespace(GetApp=lambda: object(), MessageBox=Mock(), OK=1, ICON_ERROR=2)
+    pcbnew = SimpleNamespace(ActionPlugin=FakeActionPlugin,
+                             GetBoard=lambda: SimpleNamespace(GetFileName=lambda: str(board)))
+    with patch.dict(sys.modules, {"pcbnew": pcbnew, "wx": wx}), patch(
+            "wayricad_runtime.runtime_setup.native_python", return_value=Path("python")), patch(
+            "wayricad_runtime.runtime_setup.child_environment", return_value={}), patch.object(
+            legacy_menu.subprocess, "Popen") as spawn, patch.object(
+            legacy_menu.importlib, "import_module") as importer:
+        legacy_menu.register("installed_assistant", tmp_path)
+        actions[-1].Run()
+    importer.assert_not_called()
+    assert spawn.call_args.args[0][-2:] == ["--board", str(board.resolve())]
+    assert str(tmp_path / "desktop_entrypoint.py") in spawn.call_args.args[0]
+    wx.MessageBox.assert_not_called()
+
+
+def test_quick_emerge_menu_passes_saved_board_without_ipc_socket(tmp_path):
+    _manifest(tmp_path, "WayriCAD Quick EMerge", "quick-emerge")
+    board = tmp_path / "demo.kicad_pcb"
+    board.write_text("board", encoding="utf-8")
+    (tmp_path / "desktop_entrypoint.py").write_text("", encoding="utf-8")
+    actions = []
+
+    class FakeActionPlugin:
+        def register(self):
+            self.defaults()
+            actions.append(self)
+
+    wx = SimpleNamespace(GetApp=lambda: object(), MessageBox=Mock(), OK=1, ICON_ERROR=2)
+    pcbnew = SimpleNamespace(ActionPlugin=FakeActionPlugin,
+                             GetBoard=lambda: SimpleNamespace(GetFileName=lambda: str(board)))
+    with patch.dict(sys.modules, {"pcbnew": pcbnew, "wx": wx}), patch(
+            "wayricad_runtime.runtime_setup.native_python", return_value=Path("python")), patch(
+            "wayricad_runtime.runtime_setup.child_environment", return_value={}), patch.object(
+            legacy_menu.subprocess, "Popen") as spawn:
+        legacy_menu.register("installed_quick_emerge", tmp_path)
+        actions[-1].Run()
+    assert spawn.call_args.args[0][-2:] == ["--board", str(board.resolve())]

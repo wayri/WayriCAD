@@ -10,8 +10,10 @@ import math
 import fnmatch
 import re
 from .fanout_profiles import FANOUT_PATTERNS, SIGNAL_PROFILES, ANGLE_MODES, PAIR_MODES, profile_defaults
+from .ipc import read_snapshot
 from .geometry import (dimensions, positive, inside_native, segment_hits_box,
-                       segment_segment_distance, segment_inside_native, item_id, segment_hits_pad)
+                       segment_segment_distance, segment_inside_native, item_id, segment_hits_pad,
+                       segment_hits_native)
 
 
 def _coord(value): return float(value) / 1_000_000.0
@@ -37,6 +39,9 @@ class FanoutPlan:
     group_name: str = "Defaults"
     group_index: int = -1
     clearance: int = 0
+    connector_region: list = field(default_factory=list)
+    connector_boundary: str = ""
+    local_clearance: bool = False
 
 
 
@@ -77,9 +82,10 @@ def pad_in_netclass(pad,choice,settings):
     getter=getattr(pad,'GetNetClassName',None)
     if getter:names.add(str(getter()))
     net=pad.GetNetname()
-    assigned=settings.get('netclass_assignments',{}).get(net,[])
+    # KiCad projects may serialize unused assignment collections as JSON null.
+    assigned=(settings.get('netclass_assignments') or {}).get(net,[]) or []
     names.update([assigned] if isinstance(assigned,str) else assigned)
-    for row in settings.get('netclass_patterns',[]):
+    for row in settings.get('netclass_patterns') or []:
         if fnmatch.fnmatchcase(net,row.get('pattern','')):names.add(row.get('netclass','Default'))
     for row in settings.get('classes',[]):
         if net in row.get('nets',[]):names.add(row['name'])
@@ -91,8 +97,57 @@ def copper_layer_names(board):
     return [board.GetLayerName(layer) for layer in board.GetEnabledLayers().CuStack()]
 
 
+class _ObstacleIndex:
+    """Conservative ordered broadphase; native clearance checks remain decisive."""
+
+    def __init__(self, items, cell_size=5_000_000):
+        self.items = list(items)
+        self.cell_size = cell_size
+        self.cells = {}
+        self.broad = []
+        for index, item in enumerate(self.items):
+            box = item.GetBoundingBox()
+            left, top, right, bottom = box.GetLeft(), box.GetTop(), box.GetRight(), box.GetBottom()
+            # The narrow phase tests a pad-aligned rectangle even for circles
+            # and ovals. Its corners can extend beyond the native shape AABB.
+            if hasattr(item, 'GetAttribute') and hasattr(item, 'GetSize'):
+                size, center = item.GetSize(), item.GetPosition()
+                offset = getattr(item, 'GetOffset', lambda: None)()
+                radius = math.hypot(size.x, size.y) / 2 + 1
+                if offset is not None:
+                    radius += math.hypot(offset.x, offset.y)
+                left, top = min(left, center.x-radius), min(top, center.y-radius)
+                right, bottom = max(right, center.x+radius), max(bottom, center.y+radius)
+            x0, y0 = math.floor(left/cell_size), math.floor(top/cell_size)
+            x1, y1 = math.floor(right/cell_size), math.floor(bottom/cell_size)
+            if (x1-x0+1)*(y1-y0+1) > 256:
+                self.broad.append(index)
+                continue
+            for x in range(x0, x1+1):
+                for y in range(y0, y1+1):
+                    self.cells.setdefault((x, y), []).append(index)
+
+    def query(self, points, radius):
+        if not points:
+            return []
+        radius += 2  # Include native-unit tangencies despite floating-point rounding.
+        left = min(point.x for point in points)-radius
+        top = min(point.y for point in points)-radius
+        right = max(point.x for point in points)+radius
+        bottom = max(point.y for point in points)+radius
+        x0, y0 = math.floor(left/self.cell_size), math.floor(top/self.cell_size)
+        x1, y1 = math.floor(right/self.cell_size), math.floor(bottom/self.cell_size)
+        if (x1-x0+1)*(y1-y0+1) > 4096:
+            return self.items
+        indices = set(self.broad)
+        for x in range(x0, x1+1):
+            for y in range(y0, y1+1):
+                indices.update(self.cells.get((x, y), ()))
+        return [self.items[index] for index in sorted(indices)]
+
+
 class FanoutPlanner:
-    defaults = {'scope': 'All SMD pads', 'ref': '*', 'width': 0.2, 'length': 1.5, 'via_diameter': 0.6, 'via_drill': 0.3, 'pattern': 'Perimeter pitch expansion', 'angle_offset': 0, 'offset_x': 0, 'offset_y': 0, 'clearance': 0.2, 'add_vias': True, 'escape_layer': 'Pad layer', 'output_mode': 'Escape traces', 'netclass_filter': 'All netclasses', 'escape_angle': 45.0, 'angle_mode': 'Pattern', 'launch_length': 0.5, 'stagger_pitch': 0.5, 'spread_pitch': 0.0, 'routing_mode': 'Fixed', 'adaptive_radius': 3.0, 'adaptive_step': 0.25, 'signal_profile': 'Generic', 'net_filter': '*', 'pair_mode': 'Independent', 'pair_gap': 0.2, 'max_pair_skew': 0.1, 'use_netclass_rules': False, 'groups': [], 'unmatched': 'defaults'}
+    defaults = {'scope': 'All SMD pads', 'ref': '*', 'width': 0.2, 'length': 1.5, 'via_diameter': 0.6, 'via_drill': 0.3, 'pattern': 'Perimeter pitch expansion', 'angle_offset': 0, 'offset_x': 0, 'offset_y': 0, 'clearance': 0.2, 'add_vias': True, 'escape_layer': 'Pad layer', 'output_mode': 'Escape traces', 'netclass_filter': 'All netclasses', 'escape_angle': 45.0, 'angle_mode': 'Pattern', 'launch_length': 0.5, 'stagger_pitch': 0.5, 'spread_pitch': 0.0, 'routing_mode': 'Fixed', 'adaptive_radius': 3.0, 'adaptive_step': 0.25, 'signal_profile': 'Generic', 'net_filter': '*', 'pair_mode': 'Independent', 'pair_gap': 0.2, 'max_pair_skew': 0.1, 'use_netclass_rules': False, 'groups': [], 'unmatched': 'defaults', 'pad_filter': '*', 'connector_exit': 'Nearest edge', 'connector_edge_margin': 0.5, 'connector_clearance': ''}
     def __init__(self, board, api, settings):
         unknown = set(settings) - set(self.defaults)
         if unknown: raise ValueError('Unknown routing settings: ' + ', '.join(sorted(unknown)))
@@ -147,7 +202,10 @@ class FanoutPlanner:
                     continue
                 if not pad_in_netclass(pad,self.settings["netclass_filter"],classes):
                     continue
-                if pad.GetAttribute() != self.api.PAD_ATTRIB_SMD:
+                if not any(fnmatch.fnmatchcase(str(pad.GetNumber()), pattern.strip()) for pattern in str(self.settings['pad_filter']).split(',') if pattern.strip()):
+                    continue
+                attributes = (self.api.PAD_ATTRIB_SMD, self.api.PAD_ATTRIB_PTH) if self.settings['pattern'] == 'Connector edge' and scope != 'All SMD pads' else (self.api.PAD_ATTRIB_SMD,)
+                if pad.GetAttribute() not in attributes:
                     continue
                 if scope == "Selected pads" and (ref, str(pad.GetNumber())) not in selected_pads:
                     continue
@@ -279,6 +337,13 @@ class FanoutPlanner:
                 if 'diff_pair_gap' not in rule:
                     raise ValueError('Selected netclass lacks diff_pair_gap.')
                 values['pair_gap'] = rule['diff_pair_gap']
+        if values['scope']=='All connector pads' and values['pattern']!='Connector edge':
+            raise ValueError('All connector pads requires Connector edge style.')
+        positive(values['connector_edge_margin'], 'Connector edge margin')
+        if values['connector_clearance'] != '':
+            positive(values['connector_clearance'], 'Connector local clearance')
+            if values['pattern'] != 'Connector edge':
+                raise ValueError('Local connector clearance requires Connector edge style.')
         dimensions(values['width'], values['length'], values['via_diameter'], values['via_drill'])
         for name in ('clearance', 'pair_gap', 'max_pair_skew', 'stagger_pitch', 'spread_pitch'):
             positive(values[name], name, True)
@@ -304,7 +369,7 @@ class FanoutPlanner:
                           self.api.FromMM(float(values['via_diameter'])), self.api.FromMM(float(values['via_drill'])),
                           add_track=not via_in_pad, add_via=via_in_pad or pattern.startswith('Dogbone') or bool(values['add_vias']),
                           pattern=pattern, start=start, layer=layer, net_code=pad.GetNetCode(),
-                          start_via=not via_in_pad and layer != pad.GetLayer(), path=path, pair_id=pair_id,
+                          start_via=not via_in_pad and not pad.IsOnLayer(layer), path=path, pair_id=pair_id,
                           clearance=self.api.FromMM(float(values['clearance'])),
                           length_mm=sum(math.hypot(b.x-a.x, b.y-a.y) for a,b in zip(path,path[1:])) / 1_000_000)
 
@@ -320,6 +385,12 @@ class FanoutPlanner:
                 raise ValueError('Use independent perimeter escapes or a paired style; pitch expansion does not infer differential coupling.')
             from .perimeter_escape import path
             return [path(fp, pad, self.api, values) for fp, pad in group]
+        if pattern in ('Staggered rows', 'Perimeter alternating inward / outward'):
+            if pair_id:
+                raise ValueError('Perimeter stagger requires independent escapes; use a paired style for differential pairs.')
+            from .perimeter_escape import staggered_path
+            return [staggered_path(fp, pad, self.api, values,
+                    alternating=pattern == 'Perimeter alternating inward / outward') for fp, pad in group]
         if pair_id:
             angles = [self._direction(fp,pad,pattern) for fp,pad in group]
             vx,vy = sum(math.cos(a) for a in angles),sum(math.sin(a) for a in angles)
@@ -367,8 +438,6 @@ class FanoutPlanner:
             x,y=x+math.cos(normal)*launch,y+math.sin(normal)*launch
             path.append(point(x,y))
             length-=launch
-        if pattern=='Staggered rows':
-            length += self.api.FromMM(float(values['stagger_pitch']))*(row_index%2)
         path.append(point(x+math.cos(angle)*length+ox,y+math.sin(angle)*length+oy))
         return [path]
 
@@ -384,46 +453,122 @@ class FanoutPlanner:
         getter=getattr(item,'GetLayer',None)
         return getter() == layer if getter else True
 
+    @staticmethod
+    def _collision_reason(reason, item, margin, launch_footprint=None):
+        uuid = getattr(item,'m_Uuid',None)
+        net = getattr(item,'GetNetname',lambda:'')()
+        details = []
+        if launch_footprint is not None:
+            details.append(f"planned from {launch_footprint.GetReference()}.{item.GetNumber()}")
+        if net:
+            details.append(f"net {net}")
+        if uuid is not None:
+            details.append(f"{'launch pad' if launch_footprint is not None else 'item'} {uuid.AsString()}")
+        details.append(f"checked clearance {margin/1e6:.4g} mm")
+        return reason + ' (' + ', '.join(details) + ')'
+
     def _blocked(self, plan, accepted, pads, tracks, zones, outline, margin):
+        if not hasattr(self,'_copper_layers'):self._copper_layers=set(self.board.GetEnabledLayers().CuStack())
         segments=self._segments(plan)
         vias=([plan.start] if plan.start_via else [])+([plan.end] if plan.add_via else [])
+        # Query envelopes enclose the existing rotated-pad narrow phase,
+        # including its square-expanded margins. Preserve original obstacle
+        # order so the first rejection reason does not change.
+        indices = getattr(self, '_obstacle_indices', None)
+        if indices is not None and indices[0] is pads and indices[1] is tracks and indices[2] is zones:
+            points = [point for segment in segments for point in segment]+vias
+            radius = math.sqrt(2)*max(plan.width/2+margin, plan.via_diameter/2+margin)
+            nearby = indices[3].query(points, radius)
+            nearby_vias = indices[4].query(vias, plan.via_diameter/2+margin)
+            nearby_zones = indices[5].query(points, radius)
+        else:
+            nearby, nearby_vias, nearby_zones = pads+tracks, tracks, zones
         # Drill overlap is unsafe even when the existing via has the same net.
-        for item in tracks:
+        for item in nearby_vias:
             if 'VIA' in str(getattr(item,'GetClass',lambda:'')()):
-                if any(segment_hits_box(v,v,item.GetBoundingBox(),plan.via_diameter/2+margin) for v in vias):
-                    return 'existing via overlap'
-        obstacles=[item for item in pads+tracks if item.GetNetCode()!=plan.net_code]
+                if any(self._copper_hits(item,item.TopLayer(),v,v,plan.via_diameter/2+margin) for v in vias):
+                    return self._collision_reason('existing via overlap',item,margin)
+        obstacles=[item for item in nearby if item.GetNetCode()!=plan.net_code]
         for item in obstacles:
-            box=item.GetBoundingBox()
-            if any(segment_hits_pad(v,v,item,plan.via_diameter/2+margin,self.api) for v in vias):
-                return 'via clearance to other-net copper'
-            if self._on_layer(item,plan.layer) and any(segment_hits_pad(a,b,item,plan.width/2+margin,self.api) for a,b in segments):
-                return 'other-net copper'
+            if hasattr(item,'GetAttribute') and item.GetAttribute()==self.api.PAD_ATTRIB_NPTH:
+                # A physical unplated hole obstructs every copper layer even
+                # when its pad's layer set contains only solder-mask layers.
+                hole_margin=max(margin,getattr(self.board.GetDesignSettings(),'m_HoleClearance',0))
+                if (any(self._copper_hits(item,plan.layer,v,v,plan.via_diameter/2+hole_margin) for v in vias)
+                        or any(self._copper_hits(item,plan.layer,a,b,plan.width/2+hole_margin) for a,b in segments)):
+                    return self._collision_reason('non-plated hole clearance',item,hole_margin)
+                continue
+            layers=item.GetLayerSet().Seq() if hasattr(item,'GetLayerSet') else [item.GetLayer()]
+            if vias and any(self._copper_hits(item,layer,v,v,plan.via_diameter/2+margin)
+                            for layer in layers if layer in self._copper_layers
+                            for v in vias):
+                return self._collision_reason('via clearance to other-net copper',item,margin)
+            if self._on_layer(item,plan.layer) and any(self._copper_hits(item,plan.layer,a,b,plan.width/2+margin) for a,b in segments):
+                return self._collision_reason('other-net copper',item,margin)
         if any(not segment_inside_native(a,b,plan.width/2+margin,outline) for a,b in segments):
             return 'board edge/cutout'
         if any(not inside_native(v,plan.via_diameter/2+margin,outline) for v in vias):
             return 'via near board edge/cutout'
-        for zone in zones:
+        for zone in nearby_zones:
             rule=zone.GetIsRuleArea()
-            blocked_via=zone.GetDoNotAllowVias() if rule else zone.GetNetCode()!=plan.net_code
-            blocked_track=zone.GetDoNotAllowTracks() if rule else zone.GetNetCode()!=plan.net_code
-            box=zone.GetBoundingBox()
-            if blocked_via and any(segment_hits_box(v,v,box,plan.via_diameter/2+margin) for v in vias):return 'zone/keepout'
-            if blocked_track and self._on_layer(zone,plan.layer) and any(segment_hits_box(a,b,box,plan.width/2+margin) for a,b in segments):return 'zone/keepout'
+            # Pours are regenerated around new tracks and through vias by
+            # KiCad. Their old fill is not fixed copper or a routing keepout.
+            # Rule areas remain hard constraints; refill and DRC validate Apply.
+            if not rule:continue
+            blocked_via=zone.GetDoNotAllowVias()
+            blocked_track=zone.GetDoNotAllowTracks()
+            if blocked_via and any(self._zone_hits(zone,layer,v,v,plan.via_diameter/2+margin)
+                                   for layer in zone.GetLayerSet().Seq() for v in vias):return self._collision_reason('zone/keepout',zone,margin)
+            if blocked_track and self._on_layer(zone,plan.layer) and any(self._zone_hits(zone,plan.layer,a,b,plan.width/2+margin) for a,b in segments):return self._collision_reason('zone/keepout',zone,margin)
         def distance(a,b,c,d):return segment_segment_distance((a.x,a.y),(b.x,b.y),(c.x,c.y),(d.x,d.y))
         for other in accepted:
             pair_margin=max(margin, getattr(other, 'clearance', 0))
             other_vias=([other.start] if other.start_via else [])+([other.end] if other.add_via else [])
             if any(math.hypot(a.x-b.x,a.y-b.y)<(plan.via_diameter+other.via_diameter)/2+pair_margin for a in vias for b in other_vias):
-                return 'generated via overlap'
+                return self._collision_reason('generated via overlap',other.pad,pair_margin,launch_footprint=other.footprint)
             if other.net_code==plan.net_code:continue
             other_segments=self._segments(other)
-            if plan.layer==other.layer and any(distance(a,b,c,d)<(plan.width+other.width)/2+pair_margin-2 for a,b in segments for c,d in other_segments):return 'generated copper collision'
-            if any(distance(v,v,a,b)<(plan.via_diameter+other.width)/2+pair_margin-2 for v in vias for a,b in other_segments):return 'generated via/track collision'
-            if any(distance(v,v,a,b)<(other.via_diameter+plan.width)/2+pair_margin-2 for v in other_vias for a,b in segments):return 'generated via/track collision'
+            if plan.layer==other.layer and any(distance(a,b,c,d)<(plan.width+other.width)/2+pair_margin-2 for a,b in segments for c,d in other_segments):return self._collision_reason('generated copper collision',other.pad,pair_margin,launch_footprint=other.footprint)
+            if any(distance(v,v,a,b)<(plan.via_diameter+other.width)/2+pair_margin-2 for v in vias for a,b in other_segments):return self._collision_reason('generated via/track collision',other.pad,pair_margin,launch_footprint=other.footprint)
+            if any(distance(v,v,a,b)<(other.via_diameter+plan.width)/2+pair_margin-2 for v in other_vias for a,b in segments):return self._collision_reason('generated via/track collision',other.pad,pair_margin,launch_footprint=other.footprint)
         return ''
 
+    def _zone_hits(self, zone, layer, start, end, radius):
+        """Use rule-area boundaries or actual filled copper, never its envelope."""
+        if not self._on_layer(zone,layer):return False
+        shape=zone.Outline() if zone.GetIsRuleArea() else zone.GetFilledPolysList(layer)
+        return segment_hits_native(start,end,radius,shape,self.api)
+
+    def _copper_hits(self, item, layer, start, end, radius):
+        """Use native padstack, arc and track shapes; cache only for this planner."""
+        if hasattr(item,'GetEffectiveShape') and hasattr(self.api,'SEG'):
+            if not hasattr(self,'_copper_shapes'):self._copper_shapes={}
+            key=(item_id(item),layer)
+            if key not in self._copper_shapes:self._copper_shapes[key]=item.GetEffectiveShape(layer)
+            return bool(self._copper_shapes[key].Collide(self.api.SEG(start,end),int(math.ceil(radius))))
+        return segment_hits_pad(start,end,item,radius,self.api)
+
+    def _has_pad_route(self, pad):
+        """Conservatively detect existing same-net launches on the pad's copper layers."""
+        size=pad.GetSize();offset=getattr(pad,'GetOffset',lambda:None)()
+        radius=math.hypot(size.x,size.y)/2
+        if offset is not None:radius+=math.hypot(offset.x,offset.y)
+        for item in self._obstacle_indices[3].query([pad.GetPosition()],radius):
+            kind=str(item.GetClass())
+            if kind not in ('PCB_TRACK','PCB_ARC','PCB_VIA') or item.GetNetCode()!=pad.GetNetCode():continue
+            layers=[layer for layer in self.board.GetEnabledLayers().CuStack()
+                    if self._on_layer(pad,layer) and self._on_layer(item,layer)]
+            if not layers:continue
+            if kind=='PCB_ARC':
+                if segment_hits_box(pad.GetPosition(),pad.GetPosition(),item.GetBoundingBox(),radius):return True
+            else:
+                width=item.GetWidth(layers[0]) if kind=='PCB_VIA' else item.GetWidth()
+                if segment_hits_pad(item.GetStart(),item.GetEnd(),pad,width/2,self.api):return True
+        return False
+
     def _plan(self, eligible_override=None, accepted_seed=()) -> List[FanoutPlan]:
+        self._copper_shapes={}
+        self._copper_layers=set(self.board.GetEnabledLayers().CuStack())
         from .fanout_groups import validate_groups
         validate_groups(self.settings['groups'], self.settings['unmatched'], self.defaults)
         if self.settings['groups'] or self.settings['unmatched'] != 'defaults':
@@ -432,7 +577,8 @@ class FanoutPlanner:
         for key, choices in [('pattern',FANOUT_PATTERNS+('Via-in-pad',)),('signal_profile',SIGNAL_PROFILES),
                              ('angle_mode',ANGLE_MODES),('pair_mode',PAIR_MODES),('routing_mode',('Fixed','Adaptive')),
                              ('output_mode',('Escape traces','Via-in-pad')),
-                             ('scope',('All SMD pads','Selected pads','Selected footprints','Reference wildcard'))]:
+                             ('connector_exit',('Nearest edge','Top','Bottom','Left','Right')),
+                             ('scope',('All SMD pads','All connector pads','Selected pads','Selected footprints','Reference wildcard'))]:
             if values[key] not in choices:raise ValueError('Unknown '+key+': '+str(values[key]))
         pattern='Via-in-pad' if values['output_mode']=='Via-in-pad' else values['pattern']
         if min(self.api.FromMM(float(values[name])) for name in ('width','length','via_drill'))<=0:
@@ -445,8 +591,16 @@ class FanoutPlanner:
         elif hasattr(self.board,'wayricad_outline'):outline=self.board.wayricad_outline()
         else:raise ValueError('This runtime cannot validate the board outline for fanout.')
         self.plan_rejections=[]
-        pads=[p for f in self.board.GetFootprints() for p in f.Pads()]
-        tracks=list(self.board.GetTracks());zones=list(self.board.Zones())
+        shared=getattr(self,'_shared_obstacles',None)
+        if shared is None:
+            pads=[p for f in self.board.GetFootprints() for p in f.Pads()]
+            tracks=list(self.board.GetTracks());zones=list(self.board.Zones())
+            self._obstacle_indices = (pads, tracks, zones, _ObstacleIndex(pads+tracks),
+                                      _ObstacleIndex([item for item in tracks if 'VIA' in str(getattr(item, 'GetClass', lambda: '')())]),
+                                      _ObstacleIndex(zones))
+        else:
+            self._obstacle_indices=shared
+            pads,tracks,zones=shared[:3]
         margin=self.api.FromMM(float(values['clearance']))
         eligible=sorted(self._eligible_pads() if eligible_override is None else eligible_override,key=lambda row:(str(row[0].GetReference()),row[1].GetPosition().x,row[1].GetPosition().y,str(row[1].GetNumber())))
         result=[]
@@ -457,7 +611,13 @@ class FanoutPlanner:
             if pair_id and len({self._layer(pad) for _,pad in group})!=1:reason='pair members must use the same copper layer'
             if not reason:
                 try:
-                    if values['routing_mode']=='Adaptive' and pattern!='Via-in-pad':
+                    if pattern in ('Staggered rows', 'Perimeter alternating inward / outward') and values['routing_mode'] != 'Fixed':
+                        raise ValueError('Perimeter stagger requires Fixed routing to preserve bank alternation; blocked inward escapes are rejected.')
+                    if pattern == 'Connector edge':
+                        if pair_id:raise ValueError('Connector edge requires independent pin routing.')
+                        from .connector_escape import escape
+                        candidates=[escape(self,group[0][0],group[0][1],values,list(accepted_seed)+result,pads,tracks,zones,outline,margin)]
+                    elif values['routing_mode']=='Adaptive' and pattern!='Via-in-pad':
                         if pair_id:
                             raise ValueError('Adaptive search currently requires independent escapes; use Fixed for differential pairs.')
                         from .adaptive_fanout import adaptive_paths
@@ -465,6 +625,8 @@ class FanoutPlanner:
                             list(accepted_seed)+result,pads,tracks,zones,outline,margin)
                         candidates=[candidate] if candidate is not None else []
                     else:
+                        if pattern!='Via-in-pad' and any(self._has_pad_route(pad) for _,pad in group):
+                            raise ValueError('Pad already has connected copper; Fixed escape will not duplicate it. Use Adaptive for an open stub.')
                         paths=self._paths(group,pair_id,values,pattern,index)
                         candidates=[self._candidate(fp,pad,path,values,pattern,pair_id) for (fp,pad),path in zip(group,paths)]
                 except ValueError as exc:reason=str(exc)
@@ -479,7 +641,7 @@ class FanoutPlanner:
             accepted=[]
             for candidate in candidates:
                 if reason:break
-                reason=self._blocked(candidate,list(accepted_seed)+result+accepted,pads,tracks,zones,outline,margin)
+                reason='' if pattern == 'Connector edge' else self._blocked(candidate,list(accepted_seed)+result+accepted,pads,tracks,zones,outline,margin)
                 if not reason:accepted.append(candidate)
             if reason:
                 for fp,pad in group:self.plan_rejections.append(f'{fp.GetReference()}.{pad.GetNumber()}: '+('differential pair rejected: ' if pair_id else '')+reason)
@@ -526,6 +688,7 @@ class FanoutPlanner:
             if len(indices)>1 and any(planners[i].settings['pair_mode']=='Auto differential pairs' for i in indices):
                 split.update(item_id(p) for p in pads)
         result=[]
+        shared_obstacles=None
         for index,entries in enumerate(buckets):
             name=rules[index]['name'] if index<len(rules) else 'Defaults'
             skipped=index==len(rules) and self.settings['unmatched']=='skip'
@@ -535,7 +698,9 @@ class FanoutPlanner:
                 reason='differential mates match different groups' if item_id(pad) in split else ('unmatched pad skipped' if skipped else '')
                 if reason:self.plan_rejections.append(f'{fp.GetReference()}.{pad.GetNumber()} [{name}]: '+reason)
                 else:usable.append((fp,pad))
+            if shared_obstacles is not None:planners[index]._shared_obstacles=shared_obstacles
             plans=planners[index]._plan(usable,result)
+            shared_obstacles=planners[index]._obstacle_indices
             for plan in plans:
                 plan.group_name=name;plan.group_index=index if index<len(rules) else -1
             self.plan_rejections.extend(f'[{name}] '+r for r in planners[index].plan_rejections)
@@ -545,7 +710,9 @@ class FanoutPlanner:
 
 
 class StitchingPlanner:
-    defaults = {'spacing': 2.5, 'drill': 0.3, 'diameter': 0.6, 'edge': 1.0, 'clearance': 0.2, 'density': 'Uniform', 'net_choice': 'GND', 'universal': True, 'x_min': 0, 'y_min': 0, 'x_max': 100, 'y_max': 100, 'require_target_zone': True, 'pattern': 'Square grid', 'skip_refs': '', 'skip_parts': True, 'skip_tracks': True, 'skip_zones': True, 'skip_keepouts': True}
+    defaults = {'spacing': 2.5, 'drill': 0.3, 'diameter': 0.6, 'edge': 1.0, 'clearance': 0.2, 'density': 'Uniform', 'net_choice': 'GND', 'universal': True, 'x_min': 0, 'y_min': 0, 'x_max': 100, 'y_max': 100, 'require_target_zone': True, 'pattern': 'Square grid', 'skip_refs': '', 'skip_parts': True, 'skip_tracks': True, 'skip_zones': True, 'skip_keepouts': True,
+                'mode': 'Grid', 'guard_nets': [], 'guard_tracks': [], 'guard_side': 'Both',
+                'guard_offset': 1.0, 'guard_budget': 50000, 'guard_timeout': 15.0}
     def __init__(self, board, api, settings):
         unknown = set(settings) - set(self.defaults)
         if unknown: raise ValueError('Unknown routing settings: ' + ', '.join(sorted(unknown)))
@@ -587,12 +754,23 @@ class StitchingPlanner:
     def _inside_zone(self, zone: Any, position: Any) -> bool:
         # Require actual filled copper with room for the entire via; no HitTestFilledArea fallback to outlines.
         layers=list(zone.GetLayerSet().Seq())
+        if hasattr(self, '_zone_shapes'):
+            for layer in layers:
+                key = (item_id(zone), layer)
+                if key not in self._zone_shapes:
+                    self._zone_shapes[key] = self._guard_geometry(zone.GetFilledPolysList(layer))
+                if self._guard_inside(position, self._radius, self._zone_shapes[key]):
+                    return True
+            return False
         return any(inside_native(position,self._radius,zone.GetFilledPolysList(layer)) for layer in layers)
 
 
     def _blocked_reason(self, position: Any, net_code: int) -> str:
         excluded = self._excluded_refs()
-        for fp in self._obstacle_footprints:
+        guard = getattr(self, '_guard_mode', False)
+        indexed = getattr(self, '_spatial_indexes', False)
+        footprints = self._guard_footprint_index.query([position], self._margin) if indexed else self._obstacle_footprints
+        for fp in footprints:
             if self.settings["skip_parts"] or fp.GetReference().upper() in excluded:
                 if segment_hits_box(position,position,fp.GetBoundingBox(),self._margin):
                     return "footprint"
@@ -600,17 +778,243 @@ class StitchingPlanner:
                 if pad.GetNetCode()!=net_code and segment_hits_box(position,position,pad.GetBoundingBox(),self._margin):
                     return 'other-net pad'
         if True:  # Electrical clearance is always enforced.
-            tracks = self._obstacle_tracks
-            if any((self._net_code(track) != net_code or 'VIA' in track.GetClass() or self.settings["skip_tracks"]) and segment_hits_box(position,position,track.GetBoundingBox(),self._margin) for track in tracks):
-                return "other-net track/via"
+            tracks = self._guard_track_index.query([position], self._margin) if indexed else self._obstacle_tracks
+            for track in tracks:
+                if not (self._net_code(track) != net_code or 'VIA' in track.GetClass() or self.settings['skip_tracks']):
+                    continue
+                if guard and track.GetClass() == 'PCB_TRACK':
+                    from .geometry import point_segment_distance
+                    start, end = track.GetStart(), track.GetEnd()
+                    if point_segment_distance((position.x, position.y), (start.x, start.y), (end.x, end.y)) < self._margin + track.GetWidth()/2 + 2:
+                        return 'other-net track/via'
+                elif segment_hits_box(position,position,track.GetBoundingBox(),self._margin):
+                    return 'other-net track/via'
         if True:  # Other-net copper is always excluded.
-            zones = self._obstacle_zones
+            zones = self._guard_zone_index.query([position], self._margin) if indexed else self._obstacle_zones
             if any(not zone.GetIsRuleArea() and self._net_code(zone) != net_code and segment_hits_box(position,position,zone.GetBoundingBox(),self._margin) for zone in zones):
                 return "other-net zone"
         if True:  # Via keepouts cannot be disabled.
-            if any(zone.GetIsRuleArea() and zone.GetDoNotAllowVias() and segment_hits_box(position,position,zone.GetBoundingBox(),self._margin) for zone in self._obstacle_zones):
+            if any(zone.GetIsRuleArea() and zone.GetDoNotAllowVias() and segment_hits_box(position,position,zone.GetBoundingBox(),self._margin) for zone in zones):
                 return "keepout/drawing"
         return ""
+
+    def _guard_sources(self):
+        """Resolve exact nets and track UUIDs, never using the guard net as a signal."""
+        nets, identifiers = self.settings['guard_nets'], self.settings['guard_tracks']
+        for values, label in ((nets, 'Guard signal nets'), (identifiers, 'Guard track IDs')):
+            if not isinstance(values, (list, tuple)) or len(values) > 5000 or any(not isinstance(value, str) or not value.strip() for value in values):
+                raise ValueError(label + ' must be a bounded list of exact names or IDs.')
+        if not nets and not identifiers:
+            raise ValueError('Choose signal nets or capture selected straight tracks before previewing guard vias.')
+        if self.settings['net_choice'] in nets:
+            raise ValueError('The via guard net must differ from every selected signal net.')
+        net_names, wanted_ids = set(nets), set(identifiers)
+        tracks = list(self.board.GetTracks())
+        by_id = {item_id(track): track for track in tracks}
+        missing = wanted_ids - set(by_id)
+        if missing:
+            raise ValueError('Selected track IDs no longer exist: ' + ', '.join(sorted(missing)[:5]))
+        names = {str(track.GetNetname()) for track in tracks}
+        if net_names - names:
+            raise ValueError('Signal nets have no saved tracks: ' + ', '.join(sorted(net_names-names)[:5]))
+        selected = [track for track in tracks if item_id(track) in wanted_ids or str(track.GetNetname()) in net_names]
+        if len(selected) > 5000:
+            raise ValueError('Guard scope exceeds 5,000 source items. Select fewer nets or tracks.')
+        sources, rejected = [], {}
+        guard_code = self._selected_net()[1]
+        for track in selected:
+            if self._net_code(track) == guard_code:
+                raise ValueError('Guard vias cannot be assigned to a selected signal net.')
+            if track.GetClass() != 'PCB_TRACK':
+                reason = 'unsupported arc target' if 'ARC' in track.GetClass() else 'non-straight target'
+                rejected[reason] = rejected.get(reason, 0) + 1
+            elif not self._net_code(track):
+                rejected['unassigned signal net'] = rejected.get('unassigned signal net', 0) + 1
+            else:
+                sources.append(track)
+        if not sources:
+            raise ValueError('No supported straight signal tracks in the chosen scope; arc and via targets are not approximated.')
+        return sources, rejected
+
+    def _guard_check_budget(self):
+        import time
+        if getattr(self, '_cancel', None) and self._cancel():
+            raise ValueError('Guard planning cancelled; no partial plan can be applied.')
+        if time.monotonic() > getattr(self, '_guard_deadline', float('inf')):
+            raise ValueError('Guard planning exceeded its time budget. Narrow the scope or increase the explicit timeout.')
+
+    def _guard_geometry(self, native):
+        """Convert a native polygon once; vector iteration avoids repeated SWIG calls."""
+        def ring(chain):
+            points = chain.CPoints() if hasattr(chain, 'CPoints') else (chain.CPoint(i) for i in range(chain.PointCount()))
+            return [(point.x, point.y) for point in points]
+        shapes = []
+        for index in range(native.OutlineCount()):
+            self._guard_check_budget()
+            chain = native.COutline(index)
+            if hasattr(chain, 'PointInside') and hasattr(chain, 'SquaredDistance') and hasattr(chain, 'BBox'):
+                # SHAPE_POLY_SET's outline-only distance flag is unsupported in
+                # KiCad 10. Closed LINE_CHAIN distances are supported and retain
+                # holes, with the expensive edge loops performed in native code.
+                if not chain.PointCount():
+                    continue
+                box = chain.BBox()
+                holes = [native.CHole(index, hole) for hole in range(native.HoleCount(index))]
+                shapes.append((chain, holes, (box.GetLeft(),box.GetTop(),box.GetRight(),box.GetBottom())))
+                continue
+            outer = ring(native.COutline(index))
+            if not outer:
+                continue
+            holes = [ring(native.CHole(index, hole)) for hole in range(native.HoleCount(index))]
+            shapes.append((outer, holes, (min(x for x,y in outer), min(y for x,y in outer), max(x for x,y in outer), max(y for x,y in outer))))
+        return shapes
+
+    @staticmethod
+    def _guard_inside(position, radius, shapes):
+        from .geometry import disk_inside
+        point = (position.x, position.y)
+        for outer, holes, (left,top,right,bottom) in shapes:
+            if not (left+radius <= point[0] <= right-radius and top+radius <= point[1] <= bottom-radius):
+                continue
+            if hasattr(outer, 'PointInside'):
+                if (outer.PointInside(position) and not any(hole.PointInside(position) for hole in holes)
+                        and all(chain.SquaredDistance(position, True) >= radius*radius for chain in [outer,*holes])):
+                    return True
+            elif disk_inside(point, radius, outer, holes):
+                return True
+        return False
+
+    def _plan_guard(self):
+        """Place through guard vias beside exact straight tracks; never modify sources."""
+        import time
+        if self.settings['guard_side'] not in ('Both', 'Left', 'Right'):
+            raise ValueError('Choose Both, Left or Right guard sides.')
+        positive(self.settings['guard_offset'], 'Guard offset')
+        timeout = positive(self.settings['guard_timeout'], 'Guard timeout')
+        if timeout > 120:
+            raise ValueError('Guard timeout must be at most 120 seconds.')
+        budget_value = self.settings['guard_budget']
+        budget = int(positive(budget_value, 'Guard candidate budget'))
+        if isinstance(budget_value, bool) or float(budget_value) != budget or budget > 50000:
+            raise ValueError('Guard candidate budget must be an integer from 1 to 50,000.')
+        self._guard_deadline = time.monotonic() + timeout
+        self._guard_mode = True
+        sources, rejected = self._guard_sources()
+        self._guard_check_budget()
+        # Never weaken saved global/netclass fabrication floors. Conditional
+        # custom rules still require native DRC on the reviewed candidate.
+        classes = project_netclasses(self.board)
+        floors = [float(row.get('clearance', 0)) for row in classes.get('classes', [])]
+        design_rules = {}
+        filename = self.board.GetFileName()
+        if filename:
+            import json
+            from pathlib import Path
+            project = Path(filename).with_suffix('.kicad_pro')
+            if project.is_file():
+                document = json.loads(project.read_text(encoding='utf-8-sig'))
+                design_rules = document.get('board',{}).get('design_settings',{}).get('rules',{})
+                floors.append(float(design_rules.get('min_clearance',0)))
+        if floors and float(self.settings['clearance']) < max(floors):
+            raise ValueError(f'Guard clearance is below a saved board/netclass clearance ({max(floors):g} mm). Increase it before previewing.')
+        spacing = self.api.FromMM(positive(self.settings['spacing'], 'Guard pitch'))
+        diameter = self.api.FromMM(positive(self.settings['diameter'], 'Diameter'))
+        drill = self.api.FromMM(positive(self.settings['drill'], 'Drill'))
+        clearance = self.api.FromMM(positive(self.settings['clearance'], 'Clearance', True))
+        inset = self.api.FromMM(positive(self.settings['edge'], 'Edge inset', True))
+        offset = self.api.FromMM(float(self.settings['guard_offset']))
+        if min(spacing, diameter, drill, offset) <= 0:
+            raise ValueError('Guard pitch, offset, diameter and drill must remain positive at native coordinate resolution.')
+        for key, actual, label in (('min_via_diameter', diameter, 'Via diameter'),
+                                   ('min_through_hole_diameter', drill, 'Via drill'),
+                                   ('min_via_annular_width', (diameter-drill)/2, 'Via annular width')):
+            floor = self.api.FromMM(float(design_rules.get(key,0)))
+            if actual < floor:
+                raise ValueError(f'{label} is below the saved board manufacturing floor.')
+        if drill >= diameter:
+            raise ValueError('Drill must be smaller than via diameter.')
+        if spacing < diameter + clearance:
+            raise ValueError('Guard pitch is smaller than via diameter plus clearance.')
+        self._radius = diameter/2
+        self._margin = self._radius + clearance
+        _, net_code = self._selected_net()
+        if not net_code:
+            raise ValueError('Choose an existing, explicit guard-via net before previewing.')
+        target_zones = self._target_zones(net_code)
+        require_zone = self.settings['require_target_zone']
+        if require_zone and not target_zones:
+            raise ValueError('No copper zones match the selected guard net. Create and fill a target-net zone first.')
+        if require_zone and not any(zone.IsFilled() for zone in target_zones):
+            raise ValueError('Fill the target-net copper zones before generating guard vias.')
+        self._obstacle_footprints = list(self.board.GetFootprints())
+        self._obstacle_tracks = list(self.board.GetTracks())
+        self._obstacle_zones = list(self.board.Zones())
+        self._guard_footprint_index = _ObstacleIndex(self._obstacle_footprints)
+        self._guard_track_index = _ObstacleIndex(self._obstacle_tracks)
+        self._guard_zone_index = _ObstacleIndex(self._obstacle_zones)
+        self._spatial_indexes = True
+        outline = self.api.SHAPE_POLY_SET()
+        if not self.board.GetBoardPolygonOutlines(outline, False):
+            raise ValueError('A closed, valid Edge.Cuts outline is required.')
+        outline_shapes = self._guard_geometry(outline)
+        zone_shapes = []
+        if require_zone:
+            for zone in target_zones:
+                for layer in zone.GetLayerSet().Seq():
+                    zone_shapes.extend(self._guard_geometry(zone.GetFilledPolysList(layer)))
+        left, top, right, bottom = self._bounds()
+        left, right = sorted((left, right)); top, bottom = sorted((top, bottom))
+        # KiCad board coordinates have +Y downward. Left of a +X route is -Y.
+        signs = (-1, 1) if self.settings['guard_side'] == 'Both' else (-1,) if self.settings['guard_side'] == 'Left' else (1,)
+        estimated = sum((1 + math.ceil(math.hypot(t.GetEnd().x-t.GetStart().x, t.GetEnd().y-t.GetStart().y)/spacing))*len(signs) for t in sources)
+        if estimated > budget:
+            raise ValueError(f'{estimated:,} guard candidates exceed the {budget:,} budget. Increase pitch or narrow the scope.')
+        accepted, result = {}, []
+        cell = diameter + clearance
+        attempts = 0
+        for track in sources:
+            self._guard_check_budget()
+            start, end = track.GetStart(), track.GetEnd()
+            dx, dy = end.x-start.x, end.y-start.y
+            length = math.hypot(dx, dy)
+            if not length:
+                rejected['zero-length target'] = rejected.get('zero-length target', 0) + 1
+                continue
+            # Each segment includes both endpoints. Near bends, the accepted-via
+            # grid removes duplicate/too-close proposals without changing pitch.
+            distances = [min(length, index*spacing) for index in range(1+math.ceil(length/spacing))]
+            for distance in distances:
+                for sign in signs:
+                    attempts += 1
+                    if attempts % 32 == 0:
+                        self._guard_check_budget()
+                    x = round(start.x + dx*distance/length - sign*dy*offset/length)
+                    y = round(start.y + dy*distance/length + sign*dx*offset/length)
+                    position = self.api.VECTOR2I(x, y)
+                    if not (left <= x <= right and top <= y <= bottom):
+                        reason = 'outside selected bounds'
+                    elif not self._guard_inside(position, max(inset, self._margin), outline_shapes):
+                        reason = 'board edge/cutout'
+                    elif require_zone and not self._guard_inside(position, self._radius, zone_shapes):
+                        reason = 'outside target copper'
+                    else:
+                        reason = self._blocked_reason(position, net_code)
+                    key = (x//cell, y//cell)
+                    if not reason and any(math.hypot(x-px, y-py) < cell+2
+                                          for gx in range(key[0]-1,key[0]+2) for gy in range(key[1]-1,key[1]+2)
+                                          for px,py in accepted.get((gx,gy), ())):
+                        reason = 'near another proposed via'
+                    if reason:
+                        rejected[reason] = rejected.get(reason, 0) + 1
+                        continue
+                    via = self.api.PCB_VIA(self.board)
+                    via.SetPosition(position); via.SetViaType(self.api.VIATYPE_THROUGH)
+                    via.SetLayerPair(self.api.F_Cu, self.api.B_Cu)
+                    via.SetDrill(int(drill)); via.SetWidth(int(diameter)); via.SetNetCode(net_code)
+                    result.append(via); accepted.setdefault(key, []).append((x,y))
+        self._guard_check_budget()
+        self.plan_rejections = rejected
+        return result
 
 
     def _bounds(self) -> Tuple[int, int, int, int]:
@@ -621,6 +1025,10 @@ class StitchingPlanner:
 
 
     def _plan(self) -> List[Any]:
+        if self.settings['mode'] == 'Guard selected routes':
+            return self._plan_guard()
+        if self.settings['mode'] != 'Grid':
+            raise ValueError('Choose Grid or Guard selected routes mode.')
         if self.settings['pattern'] not in ('Square grid','Staggered grid'):raise ValueError('Unknown stitching pattern.')
         if self.settings['density'] not in ('Uniform','Dense perimeter / sparse interior','Dense selected area'):raise ValueError('Unknown density profile.')
         for control,label in ((self.settings["spacing"],'Spacing'),(self.settings["drill"],'Drill'),(self.settings["diameter"],'Diameter')):positive(control,label)
@@ -631,6 +1039,8 @@ class StitchingPlanner:
         inset = self.api.FromMM(float(self.settings["edge"]))
         drill = self.api.FromMM(float(self.settings["drill"]))
         diameter = self.api.FromMM(float(self.settings["diameter"]))
+        if min(diameter, drill) <= 0 or drill >= diameter:
+            raise ValueError('Diameter and drill must remain positive at native resolution, with drill smaller than diameter.')
         if spacing <= 0:
             raise ValueError("Grid spacing must be greater than zero.")
         step = max(1, spacing // 2) if self.settings["density"] == "Dense selected area" else spacing
@@ -652,6 +1062,11 @@ class StitchingPlanner:
         self._obstacle_footprints=list(self.board.GetFootprints())
         self._obstacle_tracks=list(self.board.GetTracks())
         self._obstacle_zones=list(self.board.Zones())
+        self._guard_footprint_index = _ObstacleIndex(self._obstacle_footprints)
+        self._guard_track_index = _ObstacleIndex(self._obstacle_tracks)
+        self._guard_zone_index = _ObstacleIndex(self._obstacle_zones)
+        self._spatial_indexes = True
+        self._zone_shapes = {}
         self._board_outline=None
         if hasattr(self.api,'SHAPE_POLY_SET'):
             self._board_outline=self.api.SHAPE_POLY_SET()
@@ -660,6 +1075,7 @@ class StitchingPlanner:
             self._board_outline=self.board.wayricad_outline()
         elif not require_zone:
             raise ValueError('This runtime needs a filled target-net zone to constrain stitching geometry.')
+        outline_shapes = self._guard_geometry(self._board_outline) if self._board_outline is not None else None
         candidate_count=(1+(right-left)//step)*(1+(bottom-top)//step)
         if candidate_count>50000:raise ValueError(f'{candidate_count:,} candidates exceed the 50,000 limit. Increase spacing or reduce the selected area.')
         rejected: Dict[str, int] = {}
@@ -670,12 +1086,14 @@ class StitchingPlanner:
             y = top + inset + (step//2 if self.settings["pattern"]=='Staggered grid' and x_index%2 else 0)
             y_index = 0
             while y <= bottom - inset:
+                if y_index % 32 == 0:
+                    self._guard_check_budget()
                 profile = self.settings["density"]
                 perimeter_distance = min(x - left, right - x, y - top, bottom - y)
                 if profile == "Dense perimeter / sparse interior" and perimeter_distance > 3 * spacing and (x_index % 2 or y_index % 2):
                     y += step; y_index += 1; continue
                 position = self.api.VECTOR2I(int(x), int(y))
-                if self._board_outline is not None and not inside_native(position,max(inset,self._margin),self._board_outline):
+                if outline_shapes is not None and not self._guard_inside(position,max(inset,self._margin),outline_shapes):
                     rejected['board edge/cutout']=rejected.get('board edge/cutout',0)+1
                     y+=step;y_index+=1;continue
                 if require_zone and not any(self._inside_zone(zone, position) for zone in target_zones):
@@ -706,13 +1124,16 @@ class StitchingPlanner:
 
 
 def plan_fanout(board, api, settings=None):
-    planner = FanoutPlanner(board, api, settings or {})
-    return planner._plan(), planner.plan_rejections
+    with read_snapshot(board):
+        planner = FanoutPlanner(board, api, settings or {})
+        return planner._plan(), planner.plan_rejections
 
 
-def plan_stitching(board, api, settings=None):
-    planner = StitchingPlanner(board, api, settings or {})
-    return planner._plan(), planner.plan_rejections
+def plan_stitching(board, api, settings=None, cancel=None):
+    with read_snapshot(board):
+        planner = StitchingPlanner(board, api, settings or {})
+        planner._cancel = cancel
+        return planner._plan(), planner.plan_rejections
 
 
 def fanout_items(board, api, plans):
@@ -734,6 +1155,17 @@ def fanout_items(board, api, plans):
     return items
 
 
+def routing_rules_fingerprint(board):
+    """Bind reviewed routing to saved netclasses and custom-rule bytes."""
+    import hashlib
+    import json
+    from pathlib import Path
+    canonical=json.dumps(project_netclasses(board),sort_keys=True,separators=(',',':')).encode()
+    filename=board.GetFileName()
+    path=Path(filename).with_suffix('.kicad_dru') if filename else None
+    return hashlib.sha256(canonical+(path.read_bytes() if path and path.exists() else b'')).hexdigest()
+
+
 def plan_document(kind, board, api, settings=None):
     """JSON-ready review data; never modifies the board."""
     from .geometry import board_fingerprint
@@ -747,11 +1179,13 @@ def plan_document(kind, board, api, settings=None):
                       path_mm=[[api.ToMM(point.x),api.ToMM(point.y)] for point in (p.path or [p.start,p.end])],
                       length_mm=p.length_mm,pair_id=p.pair_id,group_name=p.group_name,group_index=p.group_index,clearance_mm=api.ToMM(p.clearance),pattern=p.pattern,
                       width_mm=api.ToMM(p.width),via_diameter_mm=api.ToMM(p.via_diameter),via_drill_mm=api.ToMM(p.via_drill),
-                      add_track=p.add_track,add_via=p.add_via,start_via=p.start_via,layer=board.GetLayerName(p.layer)) for p in plans]
+                      add_track=p.add_track,add_via=p.add_via,start_via=p.start_via,layer=board.GetLayerName(p.layer),
+                      connector_region_mm=[[api.ToMM(v.x),api.ToMM(v.y)] for v in p.connector_region],
+                      connector_boundary=p.connector_boundary,local_clearance=p.local_clearance) for p in plans]
     elif kind == 'stitching':
         plans, rejected = plan_stitching(board, api, settings)
         records=[dict(position_mm=[api.ToMM(p.GetPosition().x),api.ToMM(p.GetPosition().y)],
                       diameter_mm=api.ToMM(p.GetWidth(api.F_Cu)),drill_mm=api.ToMM(p.GetDrillValue()),net=p.GetNetname()) for p in plans]
     else: raise ValueError('Routing kind must be fanout or stitching.')
     return dict(schema=1,kind=kind,settings=settings or {},board_fingerprint=board_fingerprint(board),
-                candidates=records,rejected=rejected,group_summary=group_summary,unmatched_count=sum(g['matched'] for g in group_summary if g['index']==-1),skipped_count=sum(g['skipped'] for g in group_summary),warning='Conservative geometry checks; run KiCad DRC before manufacturing.')
+                rules_fingerprint=routing_rules_fingerprint(board),candidates=records,rejected=rejected,group_summary=group_summary,unmatched_count=sum(g['matched'] for g in group_summary if g['index']==-1),skipped_count=sum(g['skipped'] for g in group_summary),warning='Conservative geometry checks; run KiCad DRC before manufacturing.')

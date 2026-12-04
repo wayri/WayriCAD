@@ -8,19 +8,56 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-try:
-    from . import rlc_model as _rlc
-except ImportError:  # Direct-file execution (tests/automation) has no package parent.
-    import importlib.util as _ilu
+class _DeferredRLC:
+    """Load the unchanged numerical backend only when a calculation needs it."""
+    def __init__(self):
+        import threading
+        self._lock = threading.RLock()
+        self._module = None
 
-    _spec = _ilu.spec_from_file_location("_wayricad_rlc_model", os.path.join(os.path.dirname(os.path.abspath(__file__)), "rlc_model.py"))
-    _rlc = _ilu.module_from_spec(_spec)
-    _spec.loader.exec_module(_rlc)
+    def _load(self):
+        with self._lock:
+            if self._module is None:
+                import importlib
+                try:
+                    if not __package__:
+                        raise ImportError('Direct-file measurement loader')
+                    module = importlib.import_module('.rlc_model', __package__)
+                except ImportError:
+                    # Direct-file loaders used by tests/automation have no package.
+                    import importlib.util
+                    spec = importlib.util.spec_from_file_location(
+                        '_wayricad_rlc_model', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rlc_model.py'))
+                    module = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(module)
+                self._module = module
+            return self._module
+
+    def __getattr__(self, name):
+        return getattr(self._load(), name)
+
+    def __setattr__(self, name, value):
+        if name.startswith('_'):
+            object.__setattr__(self, name, value)
+        else:
+            setattr(self._load(), name, value)
+
+    def __delattr__(self, name):
+        delattr(self._load(), name)
 
 
-EPS0 = _rlc.EPS0
-MU0 = _rlc.MU0
-COPPER_RESISTIVITY = _rlc.COPPER_RESISTIVITY
+_rlc = _DeferredRLC()
+_CONSTANTS = ('EPS0', 'MU0', 'COPPER_RESISTIVITY')
+
+
+def __getattr__(name):
+    if name in _CONSTANTS:
+        return getattr(_rlc, name)
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+
+
+def __dir__():
+    return sorted(set(globals()) | set(_CONSTANTS))
 
 
 def mm(value: Any) -> float:
@@ -76,6 +113,11 @@ class PathMeasurement:
     impedance_model: str = ""
     resistance_ac_ohm: float = 0.0
     propagation_delay_ns: float = 0.0
+    screening_delay_ns: Optional[float] = None
+    screening_z0_ohm: Optional[float] = None
+    screening_status: str = "UNAVAILABLE"
+    screening_model: str = ""
+    screening_notes: List[str] = field(default_factory=list)
     board_items: List[Any] = field(default_factory=list, repr=False)
     status: str = "disconnected"
     impedance_valid: bool = False
@@ -84,12 +126,53 @@ class PathMeasurement:
     zone_area_mm2: float = 0.0
     overlap_area_mm2: float = 0.0
     blockers: List[Dict[str, Any]] = field(default_factory=list)
+    route_topology: Dict[str, Any] = field(default_factory=dict)
+
+    def quantity_coverage(self) -> Dict[str, Any]:
+        """Describe modeled subtotals and complete totals without changing legacy values."""
+        quantities = ("resistance_ohm", "resistance_ac_ohm", "capacitance_pf",
+                      "inductance_nh", "propagation_delay_ns")
+        coverage = {}
+        for key in quantities:
+            values = [row[key] for row in self.segments if row.get(key) is not None
+                      and (key != "inductance_nh" or row.get("kind") != "via")]
+            subtotal = sum(values) if values else None
+            omitted = len(self.segments) - len(values)
+            coverage[key] = dict(modeled_subtotal=subtotal,
+                complete_total=subtotal if self.status == "ok" and not omitted else None,
+                modeled_section_count=len(values), omitted_section_count=omitted)
+        via_terms = [row["inductance_nh"] for row in self.segments
+                     if row.get("kind") == "via" and row.get("inductance_nh") is not None]
+        if via_terms:
+            coverage["inductance_nh"]["isolated_via_partial_subtotal_nh"] = sum(via_terms)
+        return coverage
+
+    @staticmethod
+    def quantity_text(coverage, key):
+        quantity = coverage[key]
+        full = quantity["complete_total"]
+        if full is not None:
+            return f"{full:.6g}"
+        subtotal = quantity["modeled_subtotal"]
+        text = "Unavailable" if subtotal is None else f"{subtotal:.6g} (modeled subtotal)"
+        if "isolated_via_partial_subtotal_nh" in quantity:
+            isolated = quantity["isolated_via_partial_subtotal_nh"]
+            text += f"; isolated via partial L {isolated:.6g} nH"
+        return text
 
     def as_report(self) -> Dict[str, Any]:
         """Numeric JSON report without live board object references."""
         result = {key: value for key, value in vars(self).items() if key != "board_items"}
         if not self.impedance_valid:
             result["impedance_ohm"] = None
+        result["quantity_coverage"] = self.quantity_coverage()
+        required = ("resistance_ohm", "inductance_nh", "capacitance_pf")
+        missing = [key for key in required if result["quantity_coverage"][key]["complete_total"] is None]
+        result["circuit_handoff"] = dict(
+            status="REVIEW_REQUIRED" if missing else "GEOMETRY_ESTIMATE",
+            incomplete_quantities=missing,
+            blocker_codes=sorted({item["code"] for item in self.blockers}),
+        )
         result["totals_complete"] = self.status == "ok"
         result["totals_scope"] = "Modeled sections only; not a complete equivalent circuit" if self.status == "partial" else self.status
         if self.status == "disconnected":
@@ -98,22 +181,23 @@ class PathMeasurement:
         return result
 
     def as_dict(self) -> Dict[str, Any]:
+        coverage = self.quantity_coverage()
         rows = {
             "Net": self.net_name,
             "Start Pad": self.start_pad,
             "End Pad": self.end_pad,
             "Length (mm)": f"{self.length_mm:.3f}",
-            "R DC (ohm)": f"{self.resistance_ohm:.6g}",
-            "R AC @ est. freq (ohm)": f"{self.resistance_ac_ohm:.6g}" if self.resistance_ac_ohm else "-",
-            "C (pF)": f"{self.capacitance_pf:.6g}",
-            "L (nH)": f"{self.inductance_nh:.6g}",
+            "R DC (ohm)": self.quantity_text(coverage, "resistance_ohm"),
+            "R AC @ est. freq (ohm)": self.quantity_text(coverage, "resistance_ac_ohm"),
+            "C (pF)": self.quantity_text(coverage, "capacitance_pf"),
+            "L (nH)": self.quantity_text(coverage, "inductance_nh"),
             "Z0 estimate (ohm)": f"{self.impedance_ohm:.6g}" if self.impedance_valid else "Unknown / not a uniform transmission line",
             "Status": self.status,
             "Impedance Model": self.impedance_model or "Unresolved",
             "Avg trace width (mm)": f"{self.average_width_mm:.4g}" if self.average_width_mm else "-",
             "Width / height": f"{self.width_to_height:.4g}" if self.width_to_height else "-",
             "Effective Er": f"{self.effective_permittivity:.4g}" if self.effective_permittivity else "-",
-            "Propagation delay (ns)": f"{self.propagation_delay_ns:.4g}" if self.propagation_delay_ns else "-",
+            "Propagation delay (ns)": self.quantity_text(coverage, "propagation_delay_ns"),
             "Layer changes": str(self.layer_changes),
             "Vias": str(self.via_count),
             "Tracks": str(self.track_count),
@@ -228,6 +312,9 @@ class TraceMeasurementEngine:
                 text = handle.read()
         except OSError:
             return []
+        return self._stackup_from_text(text)
+
+    def _stackup_from_text(self, text: str) -> List[StackupLayer]:
         start = text.find("(stackup")
         if start < 0:
             return []
@@ -304,6 +391,81 @@ class TraceMeasurementEngine:
         weighted_er = sum(value * row.relative_permittivity for value, row in zip(thicknesses, dielectrics)) / total
         return total, weighted_er
 
+    def _screening_section(self, kind, layer, length, width=0.0, copper=0.0, end_layer=None):
+        """Estimate travel time from saved stackup under ideal-plane assumptions.
+
+        This estimate does not verify copper coverage or solve discontinuities.
+        Width, thickness and length are millimetres; returned delay is ns and
+        section impedance is ohms. Unknown material data remains unavailable.
+        """
+        answer = {"screening_delay_ns": None, "screening_z0_ohm": None,
+                  "screening_status": "UNAVAILABLE", "screening_model": "Saved stackup unavailable"}
+        rows = self.stackup_layers()
+        indices = {row.name: index for index, row in enumerate(rows)}
+        copper_names = [row.name for row in rows if row.name.endswith(".Cu")]
+        if layer not in copper_names or not math.isfinite(length) or length < 0:
+            return answer
+        def dielectric_rows(a, b):
+            lo, hi = sorted((indices[a], indices[b]))
+            material = [r for r in rows[lo + 1:hi] if not r.name.endswith(".Cu") and "copper" not in r.kind.lower()]
+            values = [(r.thickness_mm or r.dielectric_height_mm, r.relative_permittivity) for r in material]
+            if not values or any(not math.isfinite(h) or h <= 0 or not math.isfinite(er) or er < 1 for h, er in values):
+                return None
+            return values
+        if kind == "via":
+            if end_layer not in indices or end_layer == layer:
+                return answer
+            values = dielectric_rows(layer, end_layer)
+            if values is None:
+                return answer
+            # Scale the traversed dielectric optical length to the actual barrel
+            # length, including copper-layer centre offsets. This is only a
+            # first-order propagation estimate, not a via equivalent circuit.
+            root_er = sum(h * math.sqrt(er) for h, er in values) / sum(h for h, _ in values)
+            answer.update(screening_delay_ns=length * root_er / 299.792458,
+                          screening_status="APPROXIMATE",
+                          screening_model="Via travel time: saved traversed dielectric optical-length average; no discontinuity model")
+            return answer
+        if kind != "track":
+            answer["screening_model"] = "Zone spreading is not a uniform transmission line"
+            return answer
+        index = copper_names.index(layer)
+        outer = index in (0, len(copper_names) - 1)
+        neighbours = ([copper_names[1 if index == 0 else index - 1]] if outer and len(copper_names) > 1
+                      else copper_names[max(0,index - 1):index] + copper_names[index + 1:index + 2])
+        values = [dielectric_rows(layer, neighbour) for neighbour in neighbours]
+        if not values or any(value is None for value in values):
+            return answer
+        materials = [entry for value in values for entry in value]
+        ers = [er for _, er in materials]
+        if max(ers) - min(ers) > 0.01 * max(ers):
+            answer["screening_model"] = "Stratified dielectric requires a multilayer field model"
+            return answer
+        er = sum(h * e for h, e in materials) / sum(h for h, _ in materials)
+        heights = [sum(h for h, _ in value) for value in values]
+        if outer:
+            if copper <= 0 or width <= 0:
+                return answer
+            try:
+                model = _rlc.solve(width, heights[0], copper, er, length, 0.0, "microstrip")
+            except ValueError:
+                return answer
+            answer.update(screening_delay_ns=model["propagation_delay_ns"], screening_z0_ohm=model["z0_ohm"],
+                          screening_status="APPROXIMATE",
+                          screening_model="Ideal microstrip: adjacent copper assumed continuous reference; lateral copper and coupling omitted")
+        else:
+            answer.update(screening_delay_ns=length * math.sqrt(er) / 299.792458,
+                          screening_status="APPROXIMATE",
+                          screening_model="Homogeneous embedded trace: bulk dielectric travel time; ideal adjacent planes")
+            if len(heights) == 2 and abs(heights[0] - heights[1]) <= .01 * max(heights) and copper > 0 and width > 0:
+                try:
+                    model = _rlc.solve(width, sum(heights), copper, er, length, 0.0, "stripline")
+                    answer["screening_z0_ohm"] = model["z0_ohm"]
+                    answer["screening_model"] += "; centred-stripline section impedance"
+                except ValueError:
+                    pass
+        return answer
+
     @staticmethod
     def _block(result: PathMeasurement, code: str, message: str, action: str, **context: Any) -> None:
         blocker = {"code": code, "message": message, "action": action}
@@ -319,17 +481,17 @@ class TraceMeasurementEngine:
         return "stripline" if copper and actual and all(layer in copper[1:-1] for layer in actual) else "microstrip"
 
     def via_span_mm(self, layer_a, layer_b):
-        positions, z = {}, 0.
-        for row in self.stackup_layers():
-            if row.name.endswith(".Cu"):
-                positions[row.name] = z + row.thickness_mm/2
-            z += row.thickness_mm
+        rows = self.stackup_layers()
         a, b = self._layer_name(layer_a), self._layer_name(layer_b)
-        if a in positions and b in positions and positions[a] != positions[b]:
-            return abs(positions[b]-positions[a])
-        layers = self._geometry().layers
-        thickness = mm(self.board.GetDesignSettings().GetBoardThickness())
-        return thickness * abs(layers.index(layer_b)-layers.index(layer_a))/max(len(layers)-1,1)
+        indices = {row.name:index for index,row in enumerate(rows)}
+        if a not in indices or b not in indices or a == b:
+            raise ValueError('Via span requires two distinct saved stackup copper layers.')
+        low, high = sorted((indices[a],indices[b]))
+        span = rows[low:high+1]
+        if (not any(not row.name.endswith('.Cu') for row in span) or
+                any(row.kind == 'routed' or not math.isfinite(row.thickness_mm) or row.thickness_mm <= 0 for row in span)):
+            raise ValueError('Via length is unknown: save complete physical stackup thicknesses; equal layer spacing is not assumed.')
+        return sum(row.thickness_mm for row in span[1:-1])+(span[0].thickness_mm+span[-1].thickness_mm)/2
 
     def available_layers(self) -> List[str]:
         """Return all actual stackup/routed layers, not a hard-coded subset."""
@@ -393,10 +555,11 @@ class TraceMeasurementEngine:
                         "No field solve: skin loss excludes roughness; return-current distribution, coupling and via antipad capacitance are unresolved."]
         return result
 
-    def measure(self, net_name: str, start_pad: str, end_pad: str, frequency_mhz: float = 100.0, reference_layer: str = "Auto") -> PathMeasurement:
+    def measure(self, net_name: str, start_pad: str, end_pad: str, frequency_mhz: float = 100.0, reference_layer: str = "Auto", *, saved_snapshot: bool = False) -> PathMeasurement:
         if not math.isfinite(frequency_mhz) or frequency_mhz < 0:
             raise ValueError("Frequency must be finite and non-negative.")
-        self._geometry_cache = None  # live board edits must not reuse stale copper
+        if not saved_snapshot:
+            self._geometry_cache = None  # live board edits must not reuse stale copper
         result = self._new_result(net_name, start_pad, end_pad, reference_layer)
         edges, notes = self._geometry().path(net_name, start_pad, end_pad)
         result.notes.extend(notes)
@@ -406,6 +569,12 @@ class TraceMeasurementEngine:
             result.notes.append("No connected finite-width path between these terminals. Check copper connectivity, zone fills and corridor width; aggregate net geometry is never substituted.")
             return result
         self._measure_edges(result, edges, frequency_mhz, reference_layer)
+        result.route_topology = getattr(self._geometry(), 'path_evidence', {})
+        if result.route_topology.get('branched') or result.route_topology.get('alternate_paths'):
+            result.status = 'partial';result.impedance_valid = False
+            self._block(result, 'ROUTE_AMBIGUOUS', 'Connected copper has branches or alternate paths; one geometric candidate was selected.',
+                        'Review all branches and terminations; selected-path R/L/C is not a net-equivalent or channel impedance.')
+            result.notes.append('Branched/alternate copper is not reduced to a unique electrical route or current distribution.')
         return result
 
     def measure_zone(self, net_name, start_pad, end_pad, zone_id, reference_layer="Auto", frequency_mhz=100., corridor_width_mm=.2):
@@ -424,6 +593,11 @@ class TraceMeasurementEngine:
         result.zone_area_mm2 = zone["area_mm2"]
         if start_pad == end_pad or start_pad not in pads or end_pad not in pads:
             result.notes.append("Select two distinct pads on this zone's net.")
+            return result
+        if len(pads[start_pad]) != 1 or len(pads[end_pad]) != 1:
+            self._block(result, 'ENDPOINT_AMBIGUOUS', 'Duplicate pad numbers do not identify unique physical zone terminals.',
+                        'Choose unique physical endpoints; disconnected pad copper is not implicitly joined.')
+            result.notes.append('Endpoint pad label is ambiguous; duplicate pad numbers cannot select a unique physical zone terminal.')
             return result
         # Layer-specific pad ownership is mandatory, including plated through pads.
         candidates = [(a,b) for a in pads[start_pad] for b in pads[end_pad] if a.IsOnLayer(zone["layer"]) and b.IsOnLayer(zone["layer"])]
@@ -482,11 +656,23 @@ class TraceMeasurementEngine:
                 section['end_mm']=[v/1e6 for v in edge['b']]
             copper = (rows[layer].thickness_mm if layer in rows else 0.) or .035
             section['copper_thickness_mm']=copper
+            section['copper_thickness_source']=('saved_stackup' if layer in rows and rows[layer].kind!='routed' and rows[layer].thickness_mm>0 else 'assumed_35um')
             result.copper_thickness_mm = copper
+            section.update(self._screening_section(kind, layer, length, edge.get("width_mm", 0.0),
+                           rows[layer].thickness_mm if layer in rows else 0.0,
+                           self._layer_name(edge["end_layer"]) if kind == "via" else None))
             if kind == "via":
                 via_ids.add(uid)
                 end_layer = self._layer_name(edge["end_layer"])
                 section["end_layer"] = end_layer
+                section['via_geometry'] = geometry.via_evidence(edge)
+                if section['via_geometry']['stub_status'] == 'candidate_extensions_unmodeled':
+                    self._block(result, 'VIA_STUB_OR_BRANCH_UNMODELED', 'Physical barrel extends beyond the selected connected path span.',
+                                'Review residual barrel terminations and antipads with a validated via/channel model; stub C, input impedance and resonance remain unknown.',item_uuid=uid)
+                    for residual in section['via_geometry']['remaining_barrel']:
+                        result.notes.append(f"Via {uid}: remaining barrel {residual['start_layer']} to {residual['end_layer']}, "
+                            f"{residual['length_mm']:.6g} mm, may be an open stub or connected branch. "
+                            'Termination, capacitance, input impedance and resonance are unknown; not added to series R/L.')
                 previous_layer = end_layer
                 result.layer_changes += 1
                 if end_layer not in result.layers:
@@ -494,11 +680,14 @@ class TraceMeasurementEngine:
                 model = _rlc.via_barrel(length, edge["drill_mm"],frequency_mhz=frequency)
                 section.update(drill_mm=edge['drill_mm'],plating_mm=model['plating_mm'],resistance_ac_ohm=model['resistance_ac_ohm'])
                 result.resistance_ac_ohm += model['resistance_ac_ohm']
-                section.update(resistance_ohm=model["resistance_ohm"],inductance_nh=model["inductance_nh"],
+                section.update(inductance_kind="isolated_partial",return_loop_inductance_nh=None,
+                               resistance_ohm=model["resistance_ohm"],inductance_nh=model["inductance_nh"],
                                model="Plated barrel: assumed 25 um plating; isolated partial inductance")
                 result.status = "partial"
                 self._block(result, "VIA_DISCONTINUITY_UNMODELED", "Via capacitance and return-loop inductance are unavailable.",
-                            "Provide antipad, reference-transition, and return-via geometry to a 3D or validated via model.", item_uuid=uid)
+                            "Provide antipad, reference-transition, and return-via geometry to a 3D or validated via model.",
+                            item_uuid=uid, start_layer=layer, end_layer=end_layer,
+                            missing_terms=["via_capacitance", "return_loop_inductance"])
             else:
                 (track_ids if kind == "track" else zone_ids).add(uid)
                 width = edge["width_mm"]
@@ -521,6 +710,7 @@ class TraceMeasurementEngine:
                         result.resistance_ohm += section["resistance_ohm"]
                         continue
                     section.update(reference_layer=name,reference_net=island["net"],dielectric_height_mm=height,relative_permittivity=er)
+                    section["reference_nets"] = {name: island["net"]}
                     result.dielectric_height_mm = height
                     result.relative_permittivity = er
                     result.reference_layer = name if result.reference_layer in ("Auto",name) else "Multiple (see sections)"
@@ -532,8 +722,8 @@ class TraceMeasurementEngine:
                             if overlap_key in overlap_seen:area=0.
                             overlap_seen.add(overlap_key)
                         result.overlap_area_mm2 += area
-                        section.update(inductance_nh=MU0*(height/1000)*(length/width)*1e9,
-                                       capacitance_pf=EPS0*er*(area/1e6)/(height/1000)*1e12,
+                        section.update(inductance_nh=_rlc.MU0*(height/1000)*(length/width)*1e9,
+                                       capacitance_pf=_rlc.EPS0*er*(area/1e6)/(height/1000)*1e12,
                                        model="Terminal corridor R/L; parallel-plate overlap C", overlap_area_mm2=area)
                         result.status = "partial"
                         self._block(result, "ZONE_DISTRIBUTED_MODEL_UNAVAILABLE", "A filled-zone corridor is not a uniform transmission line.",
@@ -545,16 +735,22 @@ class TraceMeasurementEngine:
                         both = [] if outer else geometry.reference(edge["layer"],edge["a"],edge["b"],width,"Auto",result.net_name,all_matches=True)
                         by_layer = {r[1]:r for r in both}
                         symmetric = len(by_layer) == 2 and abs(max(r[0] for r in by_layer.values())-min(r[0] for r in by_layer.values())) < .01*height and abs(max(r[2] for r in by_layer.values())-min(r[2] for r in by_layer.values())) < .01*er
-                        if outer or symmetric:
+                        if outer and geometry.lateral_copper_near(edge["layer"], edge["a"], edge["b"], width):
+                            section["model"] = "Nearby same-layer copper: coplanar/coupled impedance unresolved"
+                            result.status = "partial"
+                            self._block(result, "LATERAL_COPPER_UNMODELED", "Nearby same-layer copper changes the plain microstrip field geometry.",
+                                        "Measure the coplanar gap and use a validated CPW/coupled-line field model.", layer=layer, item_uuid=uid)
+                        elif outer or symmetric:
                             if symmetric and not outer:
                                 height = sum(r[0] for r in by_layer.values())
                                 result.dielectric_height_mm = height
                                 section["reference_layer"] = " + ".join(by_layer)
+                                section["reference_nets"] = {key: ref[3]["net"] for key, ref in by_layer.items()}
                                 section["dielectric_height_mm"] = height
                             try:
                                 model = _rlc.solve(width,height,copper,er,length,frequency,"microstrip" if outer else "stripline")
                                 section.update(inductance_nh=model["inductance_nh"],capacitance_pf=model["capacitance_pf"],
-                                               impedance_ohm=model["z0_ohm"],model=model["model"],status="ok")
+                                               impedance_ohm=model["z0_ohm"],propagation_delay_ns=model["propagation_delay_ns"],model=model["model"],status="ok")
                                 impedances.append((model["z0_ohm"],length))
                                 result.propagation_delay_ns += model["propagation_delay_ns"]
                                 result.width_to_height = model["width_to_height"]
@@ -576,6 +772,11 @@ class TraceMeasurementEngine:
                 if kind == "zone":
                     result.zone_area_mm2 = max(result.zone_area_mm2,edge["island"]["area_mm2"])
             result.resistance_ohm += section["resistance_ohm"]
+            if section.get('reference_net') and not re.search(r'(?:^|[/_+\-])(GND|AGND|DGND|PGND|SGND|VSS|GROUND)(?:$|[_\-\d])',section['reference_net'],re.I):
+                result.status = 'partial';section['status'] = 'partial'
+                self._block(result, 'REFERENCE_ELECTRICAL_ROLE_UNVERIFIED', 'The selected reference copper is not a verified electrical return.',
+                            'Verify AC return connectivity; a geometric reference layer alone is not proof.',item_uuid=uid)
+                result.notes.append(f"Reference {section['reference_net']} on {section['reference_layer']} has an unverified electrical-return role.")
             result.inductance_nh += section["inductance_nh"] or 0.
             result.capacitance_pf += section["capacitance_pf"] or 0.
             result.segments.append(section)
@@ -594,12 +795,22 @@ class TraceMeasurementEngine:
             else:
                 self._block(result, "NONUNIFORM_IMPEDANCE", "Modeled section impedances vary by more than 1%.",
                             "Inspect width, layer, and reference changes per section; no single Z0 is reported.")
+        if result.segments and all(s.get("screening_delay_ns") is not None for s in result.segments):
+            result.screening_delay_ns = sum(s["screening_delay_ns"] for s in result.segments)
+            result.screening_status = "APPROXIMATE"
+            result.screening_model = "Saved-stackup first-order travel time; ideal reference planes and dielectric via travel"
+            result.screening_notes = ["Adjacent copper is assumed to be an ideal continuous reference plane. Actual reference coverage, return paths, pad spreading, via discontinuities and coupled-line effects are not solved.",
+                                      "Screening timing is separate from verified section extraction; existing blockers remain applicable."]
+            screening_z = [s.get("screening_z0_ohm") for s in result.segments]
+            if all(z is not None for z in screening_z) and max(screening_z) - min(screening_z) <= .01 * max(screening_z):
+                result.screening_z0_ohm = sum(s["screening_z0_ohm"] * s["length_mm"] for s in result.segments) / result.length_mm
         result.impedance_model = "Per-section geometry; see segments"
         if result.status != "ok":
             result.notes.append("R/L/C totals include modeled sections only; unresolved terms are null in the section report. They are not a complete equivalent-circuit extraction.")
         if result.via_count:
             result.notes.append("Via capacitance needs antipad/reference geometry and is unknown. Barrel plating is assumed 25 um; inductance is isolated partial L, not return-loop L.")
         result.notes.append("Routing follows existing layer transitions without moving copper. Zone corridors include connected thermal copper at the stated width; general pad spreading impedance remains unmodeled.")
+        result.notes.extend(note for note in getattr(geometry, 'notes', ()) if note not in result.notes)
 
     def _layer_name(self, layer: Any) -> str:
         try:
@@ -612,3 +823,7 @@ class TraceMeasurementEngine:
     def _natural_key(text: str) -> List[Any]:
         import re
         return [int(item) if item.isdigit() else item.lower() for item in re.split(r"(\d+)", str(text))]
+
+
+# Retain the previous wildcard-import surface, including lazy public constants.
+__all__ = [name for name in globals() if not name.startswith("_")] + list(_CONSTANTS)
