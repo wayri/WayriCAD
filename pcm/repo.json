@@ -9,13 +9,13 @@
         }
     },
     "packages": {
-        "sha256": "a399b17308ef203833ee774f2bfc40b7bd133732058aae518b1b9546e71cd5eb",
-        "url": "https://raw.githubusercontent.com/wayri/WayriCAD/develop/pcm/pkgs.json?t=1796369237",
-        "update_timestamp": 1796369237
+        "sha256": "4a227f92d155f93c3744cc8711f2fa8b8a51e8fb27fe269c03ae4ee93efc0984",
+        "url": "https://raw.githubusercontent.com/wayri/WayriCAD/develop/pcm/pkgs.json?t=1796416625",
+        "update_timestamp": 1796416625
     },
     "resources": {
-        "url": "https://github.com/wayri/WayriCAD/releases/download/v5.1.1/resources.zip",
+        "url": "https://github.com/wayri/WayriCAD/releases/download/v5.1.2/resources.zip",
         "sha256": "2f031e6363487c6f32b1168a6205178a8b47a98326a9236982bc340676b3ce21",
-        "update_timestamp": 1796369237
+        "update_timestamp": 1796416625
     }
 }
