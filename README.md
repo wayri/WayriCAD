@@ -9,7 +9,7 @@
 
 **Open-source KiCad plugins for PCB design and simulation.** Find voltage drop and copper loss, screen signal integrity and return paths, and inspect steady-state or transient board temperatures. WayriCAD also covers trace impedance, BGA fanout, via stitching, BOMs and manufacturing review. Each plugin installs independently. KiCad 10 is the native validation target.
 
-[Install in KiCad](#install-and-open) · [Try the interactive PCB results demo](https://wayri.github.io/assets/demos/wayricad-results.html) · [Find a plugin](#all-27-plugins) · [Download the latest release](https://github.com/wayri/WayriCAD/releases/latest)
+[Install in KiCad](#install-and-open) · [Try the interactive PCB results demo](https://wayri.github.io/assets/demos/wayricad-results.html) · [Find a plugin](#all-27-plugins) · [What’s new in 5.1.2](#whats-new-in-512) · [Download the latest release](https://github.com/wayri/WayriCAD/releases/latest)
 
 | Start with | Use |
 | --- | --- |
@@ -48,6 +48,26 @@
 
 ---
 
+<a id="whats-new-in-512"></a>
+
+## What’s new in 5.1.2
+
+**Portable Web Export** bundles KiCad WebView 1.2.6. Use the schematic tree and
+**Find a sheet** to navigate a bundled project. PCB cross-selection can follow
+the saved occurrence into a reused schematic sheet. [Portable Web Export guide](portable_web_export_plugin/README.md)
+
+[![KiCad WebView 1.2.6 showing the Encoder schematic, sheet tree, and Find a sheet field](docs/images/wayricad-5.1.2-webview-schematic.png)](docs/images/wayricad-5.1.2-webview-schematic.png)
+
+**Pin Extractor** builds interface diagrams for selected components. Each
+colored link represents a shared exact net between selected pins. Export and
+filter the map in offline HTML. [Pin-to-pin interface diagram guide](extract_pins_plugin/ReadMe.md#pin-to-pin-interface-diagram)
+
+[![Pin Extractor interface map showing exact shared nets between U1, BT1, and timing capacitors](docs/images/wayricad-5.1.2-pin-to-pin.png)](docs/images/wayricad-5.1.2-pin-to-pin.png)
+
+Both captures use the public KERO Encoder project. [Screenshot sources](docs/images/SHOWCASE_SOURCES.md#512-release-captures) · [Layer-routing guide](docs/guides/WAYRICAD_LAYER_CHANGE_GUIDE.html) · [5.1.2 downloads](https://github.com/wayri/WayriCAD/releases/tag/v5.1.2)
+
+---
+
 <a id="all-27-plugins"></a>
 
 ## All 27 plugins
@@ -74,7 +94,7 @@ Click any plugin for its user guide, setup steps, CLI usage, and model limits. *
 | <img src="mechanical_check_plugin/icon.png" width="24" height="24" alt="Mechanical Check icon"> [Mechanical Check](mechanical_check_plugin/README.md) | Verification | Inspect 3D STEP collisions, height envelopes, clearances, and board assemblies. | [![5.1.2 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.2/WayriCAD-mechanical-check-5.1.2-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.2) |
 | <img src="protocol_constraint_composer_plugin/icon.png" width="24" height="24" alt="Constraint Studio icon"> [Constraint Studio](protocol_constraint_composer_plugin/ReadMe.md) | Verification | Protocol rule presets, clearance matrices, scoped layer profiles, and reviewed rule export. | [![5.1.2 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.2/WayriCAD-protocol-constraint-composer-5.1.2-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.2) |
 | <img src="bom_studio_plugin/icon.png" width="24" height="24" alt="Analytics Studio icon"> [Analytics Studio](bom_studio_plugin/README.md) | BOM & Export | BOM editing, purchasing exports, and board/copper/component cost, mass, and power analytics. | [![5.1.2 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.2/WayriCAD-bom-studio-5.1.2-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.2) |
-| <img src="portable_web_export_plugin/icon.png" width="24" height="24" alt="Portable Web Export icon"> [Portable Web Export](portable_web_export_plugin/README.md) | BOM & Export | Export schematic, PCB, BoM, and 3D views into a single self-contained offline HTML review (KiCad WebView 1.2.2). | [![5.1.2 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.2/WayriCAD-portable-web-export-5.1.2-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.2) |
+| <img src="portable_web_export_plugin/icon.png" width="24" height="24" alt="Portable Web Export icon"> [Portable Web Export](portable_web_export_plugin/README.md) | BOM & Export | Export schematic, PCB, BoM, and 3D views into a single self-contained offline HTML review (KiCad WebView 1.2.6). | [![5.1.2 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.2/WayriCAD-portable-web-export-5.1.2-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.2) |
 | <img src="embed_3d_plugin/icon.png" width="24" height="24" alt="Embed3D icon"> [Embed3D](embed_3d_plugin/README.md) | BOM & Export | Collect and localize project symbol/footprint libraries and 3D models for portable archives. | [![5.1.2 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.2/WayriCAD-embed-3d-5.1.2-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.2) |
 | <img src="extract_pins_plugin/icon.png" width="24" height="24" alt="Pin Extractor icon"> [Pin Extractor](extract_pins_plugin/ReadMe.md) | BOM & Export | Export pin tables, exact-net pin-to-pin interface maps, mating connector diagrams, physical pin grids, and CSV-to-schematic labels. | [![5.1.2 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.2/WayriCAD-extract-pins-5.1.2-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.2) |
 | <img src="harness_workbench_plugin/icon.png" width="24" height="24" alt="Harness Workbench icon"> [Harness Workbench](harness_workbench_plugin/ReadMe.md) | BOM & Export | Map connectors, cables, bundles, and wire/harness documentation from KiCad projects. | [![5.1.2 PCM](https://img.shields.io/github/downloads/wayri/WayriCAD/v5.1.2/WayriCAD-harness-workbench-5.1.2-PCM.zip?label=downloads&color=168b78)](https://github.com/wayri/WayriCAD/releases/tag/v5.1.2) |
