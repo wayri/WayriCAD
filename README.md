@@ -7,13 +7,22 @@
 [![Tools](https://img.shields.io/badge/Tools-27-168b78)](#all-27-plugins)
 [![Licenses](https://img.shields.io/badge/License-GPL--3.0%20%2F%20MIT-64748b)](#acknowledgements-and-ai-disclosure)
 
+**Open-source KiCad plugins for PCB design and simulation.** Find voltage drop and copper loss, screen signal integrity and return paths, and inspect steady-state or transient board temperatures. WayriCAD also covers trace impedance, BGA fanout, via stitching, BOMs and manufacturing review. Each plugin installs independently. KiCad 10 is the native validation target.
+
+[Install in KiCad](#install-and-open) · [Try the interactive PCB results demo](https://wayri.github.io/assets/demos/wayricad-results.html) · [Find a plugin](#all-27-plugins) · [Download the latest release](https://github.com/wayri/WayriCAD/releases/latest)
+
+| Start with | Use |
+| --- | --- |
+| Check voltage drop on a power rail | [Quick PI getting started](quick_pi_plugin/README.md) |
+| Review a signal while routing in KiCad 10 | [Quick SI Native Live](signal_integrity_advisor_plugin/USER_GUIDE.md) |
+| Inspect PCB hotspots or thermal transients | [QuickTherm getting started](quick_therm_plugin/QUICK_THERM_USER_GUIDE.md) |
+| Generate a BGA or connector escape | [Fanout styles and examples](fanout_generator_plugin/ReadMe.md) |
+
 [![WayriCAD in action: board-level power integrity, 3D thermal analysis, AESA beam steering, antenna fields, magnetic modelling and signal eye diagrams](docs/images/wayricad-showcase.png)](docs/images/wayricad-showcase.png)
 
 <sub>Actual plugin captures and computed examples, not measured hardware. [Showcase](#showcase) · [Image sources and model limits](docs/images/SHOWCASE_SOURCES.md)</sub>
 
-**27 KiCad plugins for PCB layout, PI/SI/thermal/EM analysis, BOM & copper analytics, manufacturing checks, and design review.** Every plugin installs independently through KiCad's Plugin and Content Manager (PCM) and runs locally after setup. KiCad 10 is the native validation target; KiCad 11 support remains experimental.
-
-[Install](#install-and-open) · [All 27 plugins](#all-27-plugins) · [Benchmarks](#measured-local-benchmarks) · [Showcase](#showcase) · [Guides](#documentation-and-guides) · [CLI & development](#automation-and-development) · [Releases](#release-history) · [Website](https://wayri.github.io/wayricad/)
+[Guides](#documentation-and-guides) · [Benchmarks](#measured-local-benchmarks) · [CLI and development](#automation-and-development) · [Release history](#release-history) · [Project website](https://wayri.github.io/wayricad/)
 
 ---
 
