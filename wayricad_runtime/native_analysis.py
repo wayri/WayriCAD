@@ -97,7 +97,7 @@ def active_saved_board():
     return saved_board()
 
 
-def run_cli(root, argv):
+def run_cli(root, argv, *, stream=False):
     """Run an independently installed electrical CLI with native KiCad geometry."""
     script = (
         "import importlib,sys,types;from pathlib import Path;"

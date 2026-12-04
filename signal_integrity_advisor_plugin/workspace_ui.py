@@ -33,7 +33,7 @@ class Workspace:
         self.follow = wx.CheckBox(header,label='Follow PCB')
         from wayricad_runtime.context import LaunchContext
         self.origin=LaunchContext.capture()
-        self.can_navigate=bool(self.origin.socket and self.origin.token)
+        self.can_navigate=panel.native_editor or bool(self.origin.socket and self.origin.token)
         self.follow.Enable(self.can_navigate and panel.saved_board)
         self.follow.SetValue(self.follow.IsEnabled())
         self.use_selection.Enable(self.can_navigate)
@@ -43,6 +43,9 @@ class Workspace:
         row.Add(self.follow,0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT|wx.BOTTOM,5)
         self.files = self._button(header, row, 'Files', self.show_files,
                                   tip='Save/load setup or results; export reports, Blender or a KiCad circuit')
+        self.channel = self._button(header, row, 'Lossy channel…', panel.open_channel,
+                                    tip='Model a saved copper channel with explicit series component pads.')
+        self.channel.Enable(panel.saved_board)
         self._button(header, row, 'Help', self.show_help)
         header.SetSizer(row)
         layout.Add(header, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
@@ -51,11 +54,24 @@ class Workspace:
         self.summary.SetMinSize((1,-1))
         summary_row.Add(self.summary,1,wx.ALIGN_CENTER_VERTICAL)
         self.live_analysis=wx.CheckBox(panel,label='Live net analysis')
-        self.live_analysis.Show(self.can_navigate and panel.saved_board)
-        self.live_analysis.SetToolTip('Run SI once, then rerun this path when its signal or selected return copper changes in the originating PCB Editor.')
+        self.live_analysis.Show(panel.native_editor or (self.can_navigate and panel.saved_board))
+        self.live_analysis.SetToolTip(
+            'Run SI once, then refresh the electrical screen after an edit in this PCB Editor.'
+            if panel.native_editor else
+            'Run SI once, then rerun this path after a change to signal or return copper in the originating PCB Editor.')
         self.live_analysis.Bind(wx.EVT_CHECKBOX,panel.toggle_live_analysis)
         summary_row.Add(self.live_analysis,0,wx.ALIGN_CENTER_VERTICAL|wx.LEFT,12)
+        self.live_geometry = wx.CheckBox(panel, label='Geometry only')
+        self.live_geometry.Hide()
+        self.live_geometry.SetToolTip('Watch track length, width and vias without taking electrical snapshots.')
+        self.live_geometry.Bind(wx.EVT_CHECKBOX, panel.toggle_live_analysis)
+        summary_row.Add(self.live_geometry, 0, wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 8)
         layout.Add(summary_row,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,10)
+        from .live_feedback_ui import LiveFeedbackBar
+        self.live_feedback = LiveFeedbackBar(panel, self.show_live_findings)
+        layout.Add(self.live_feedback, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
+        panel.results.Bind(wx.EVT_LIST_ITEM_SELECTED, self.select_live_finding)
+        panel.results.Bind(wx.EVT_LIST_ITEM_ACTIVATED, self.locate_live_finding)
         # These existing controllers own enable/disable and error handling.
         # Their commands stay visible in Files instead of consuming the sidebar.
         for control in (panel.export, panel.blender, panel.export_circuit_button, panel.copy_circuit_button,
@@ -135,6 +151,50 @@ class Workspace:
             message+=' · Live editor preview'
             tooltip+='\nLive editor preview. Turn off Live net analysis and run against the saved PCB to export.'
         self.summary.SetLabel(message);self.summary.SetToolTip(tooltip)
+
+    def live_state(self, state, explanation=None, *, clear=False):
+        enabled = self.live_analysis.IsShown() and self.live_analysis.GetValue()
+        if clear:
+            self.live_feedback.clear()
+        self.live_feedback.set_state(state, explanation)
+        self.live_feedback.Show(enabled)
+        if state != "current":
+            self._mark_finding(None)
+        self.panel.Layout()
+
+    def _mark_finding(self, finding):
+        mark = getattr(self.panel.preview, "set_finding", None)
+        if mark is not None:
+            mark(finding)
+
+    def show_live_findings(self, event=None):
+        if not self.live_feedback.findings or not self.live_feedback.is_current:
+            return
+        self.toggle_details(show=True)
+        table = self.panel.results
+        table.Select(0)
+        table.Focus(0)
+        table.EnsureVisible(0)
+        self._mark_finding(self.live_feedback.findings[0])
+        table.SetFocus()
+
+    def select_live_finding(self, event):
+        finding = self.live_feedback.finding(event.GetIndex())
+        self._mark_finding(finding)
+        table = self.panel.results
+        if finding:
+            message = table.GetItemText(event.GetIndex(), 1)
+            hint = "\nDouble-click to select the finding copper in PCB Editor." if finding.get("item_uuid") else ""
+            table.SetToolTip(message + hint)
+        else:
+            table.SetToolTip("")
+        event.Skip()
+
+    def locate_live_finding(self, event):
+        finding = self.live_feedback.finding(event.GetIndex())
+        if finding and finding.get("item_uuid"):
+            self.panel._navigate_route_items([finding["item_uuid"]])
+        event.Skip()
 
     def setup_limit(self):
         width=self.panel.workspace_splitter.GetClientSize().width

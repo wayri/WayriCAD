@@ -1,8 +1,7 @@
 """Native resize and independent form-scroll regression."""
-from pathlib import Path
-import tempfile
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock
 try:
     import wx,pcbnew
     from signal_integrity_advisor_plugin.quick_ui import QuickSIPanel
@@ -21,6 +20,11 @@ class ResizableWorkspaceTests(unittest.TestCase):
         layout=wx.BoxSizer(wx.VERTICAL);layout.Add(panel,1,wx.EXPAND);frame.SetSizer(layout)
         try:
             frame.Maximize(False);frame.SetSize((1000,740));frame.Show();frame.Layout();_app.Yield()
+            self.assertFalse(panel.workspace_splitter.IsSplit())
+            self.assertFalse(panel.results_splitter.IsSplit())
+            panel.workspace.toggle_setup(show=True)
+            panel.workspace.toggle_details(show=True)
+            frame.Layout();_app.Yield()
             for splitter in (panel.workspace_splitter,panel.results_splitter):
                 before=splitter.GetSashPosition();splitter.SetSashPosition(before+25)
                 self.assertNotEqual(splitter.GetSashPosition(),before)
@@ -33,5 +37,32 @@ class ResizableWorkspaceTests(unittest.TestCase):
             self.assertGreaterEqual(form.GetVirtualSize().height,form.GetClientSize().height)
             if form.GetVirtualSize().height>form.GetClientSize().height:
                 form.Scroll(0,9999);self.assertGreater(form.GetViewStart()[1],0)
+            panel.workspace.toggle_details(show=False)
+            panel.workspace.toggle_setup(show=False)
+            self.assertFalse(panel.workspace_splitter.IsSplit())
+            self.assertFalse(panel.results_splitter.IsSplit())
         finally:
             frame.Destroy();_app.Yield()
+
+
+    def test_native_manual_edit_invalidates_result_without_rerunning(self):
+        for continuous in (False, True):
+            with self.subTest(continuous=continuous):
+                panel = Mock(
+                    native_editor=True,
+                    workspace=SimpleNamespace(
+                        live_analysis=SimpleNamespace(GetValue=lambda: continuous),
+                        live_geometry=SimpleNamespace(GetValue=lambda: False),
+                        live_state=Mock(),
+                    ),
+                )
+                panel._live_ready.return_value = True
+                QuickSIPanel._live_net_changed(panel, 42)
+                if continuous:
+                    panel.run.assert_called_once_with(live_update=True)
+                    panel.changed.assert_not_called()
+                else:
+                    panel.changed.assert_called_once_with(None)
+                    panel.workspace.live_state.assert_called_once_with(
+                        'paused', 'Board edited since the last screen.')
+                    panel.run.assert_not_called()

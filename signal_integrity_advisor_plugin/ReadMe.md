@@ -57,20 +57,130 @@ run. The original PCB, project and rules stay unchanged; converted results retai
 their source and converter provenance. This does not establish editing or DRC
 equivalence. Reopen and rerun after source, rules or converter changes.
 
+### Lossy channel
+
+Open **Lossy channel…** from Quick SI using a saved PCB. Choose the source
+and receiver. **Pad from PCB…** assigns one selected pad to an explicit port.
+In **Series components…**, map each part's two saved pads in
+traversal order and enter an R, C or L value and any series resistance.
+Copper legs preserve their saved nets. Excluding a part removes that mapping
+from the cascade, so the neighboring pads still need a supported copper path.
+
+Set the sweep, common real port reference and reviewed effective dielectric
+loss tangent under **Frequency / models…**. Enter both source and load
+resistances to calculate the loaded receiver/open-circuit-source voltage ratio.
+The frequency response uses Trace RLC microstrip or centered stripline L/C,
+frequency-dependent signal-copper resistance and the entered dielectric loss.
+Its ideal reference copper and omitted launch, roughness, proximity and coupling
+effects remain documented model assumptions.
+
+Use the stage picker or click the **Board** view to inspect saved net, layer,
+reference coverage and item UUIDs. Layer, model coverage or modeled section
+copper resistance can color the board view. The **Frequency response** shows
+insertion loss, return loss, S21 phase, group delay and optional loaded
+transfer. Hover or pin a frequency to inspect its sampled S parameters and
+the selected line's R/L/G/C. Right-click the plot or select **Clear pins** to
+remove pins. **Select stage in PCB** uses the authenticated originating editor.
+
+**Save channel…** writes the numerical samples, setup, assumptions, stage order,
+coverage and saved-board fingerprints to JSON. **Open channel…** restores a
+matching result. Component, sweep or assumption edits clear the previous
+network. Model-only edits reuse the extracted geometry. Saved PCB, project or
+custom rule changes clear the geometry and require review before rerunning.
+
+A blocked channel preserves its available evidence. Unresolved via or zone
+transitions, branches, gaps and missing line inputs block the S-parameter result.
+A modeled channel has no protocol verdict. The existing same-net timing screen
+and illustrative eye remain separate workflows.
+
+On public Marble, the saved `/FMC2_PRSNT_Override` route from `R152.1` to
+`D17.2` modeled three straight copper sections at 100 MHz on KiCad 10.0.6.
+The example used 50 Ω port references and terminations and an assumed
+effective loss tangent of 0.02. The same board's `/ETH_PHY/MII_MDC` path
+from `U6.8` to `U54.16` stayed blocked on via and reference coverage.
+The `/Power/FMC1_P` path from `Q16.5` to `Q16.6` stayed blocked at a filled
+B.Cu zone corridor with additional loads. The tested board SHA-256 was
+`3304ba37c2bd891849fc36b500cd940934aaf1f2013a95639c03564fb925c512`.
+[Public board preparation and provenance](../docs/QUICK_TOOL_EXAMPLE_BOARDS.md).
+
+Run the same operation from the CLI using
+`wayricad-si channel board.kicad_pcb --config channel.json --output result.json`.
+Provide `source`, `receiver`, `frequencies_hz` and a reviewed `loss_tangent`.
+An ordered `components` entry contains `input_pad`, `output_pad`, `kind`
+(`R`, `C` or `L`), `value_si` (Ω, F or H), optional `esr_ohm` and optional
+`enabled`. `reference_ohm` supplies the common reference, and `source_ohm`
+and `load_ohm` together enable loaded voltage transfer. Use `reference`
+to review a specific saved copper reference layer. The native window opens
+the result JSON for the same saved board.
+
 ### Live net analysis
 
-Launch Quick SI from the PCB Editor. Choose a signal, source and receiver,
-enable **Live net analysis**, and click **Run SI** once. Quick SI reruns the
-same setup in the background after routing edits settle on the signal or an
-explicitly selected return net. Edits may be unsaved. Results from a route
-that changed during the run are discarded before display. Cancel or change
-the setup to stop monitoring, then run again to start a new watch.
+In KiCad 10, open **Tools → External Plugins → WayriCAD Quick SI — Native Live**
+for fast electrical refresh in PCB Editor. Choose the net, source and receiver,
+enable **Live net analysis**, then click **Run SI**. The native action captures
+the current stackup, filled copper, relevant pads and routing in the editor.
+It solves the detached in-memory snapshot on a worker and drops any result
+whose editor revision changed. Live results are read-only. The standard
+Quick SI IPC toolbar action also remains available.
 
-The live result is a single-path preview, including its configured eye model.
-Multi-net studies and the protocol suite use the saved board. Save the board,
-turn off **Live net analysis**, and rerun for report or circuit export.
-Watching uses KiCad’s net-item API. Unselected reference nets, project settings
-and custom rules are observed through the saved-source refresh.
+From the standard IPC toolbar action, choose a signal, source and receiver,
+enable **Live net analysis**, then click **Run SI** once. Quick SI checks the
+signal and explicitly selected return nets in the background. After a routing
+change settles, it screens a private copy of the editor, including unsaved
+copper. The status strip marks prior numbers stale as soon as a scoped change
+is detected. Current net track length, narrowest width and via count appear while
+the electrical screen catches up. **Review findings** locates unresolved or out-of-limit sections
+when native item evidence is available. The viewport keeps its inspection
+position during a refresh.
+
+The IPC live electrical monitor reuses native footprints, stackup, reference
+copper, and unchanged routing records after verifying the captured board
+context. It still recalculates the current route and checks reference coverage.
+A changed footprint, fill, stackup, project, or custom rule rebuilds the
+context. Quick SI verifies the unchanged region of the native capture before
+rescanning its routing records. Unsupported snapshot formats use a full native
+load. The authenticated copy is still required because KiCad's scoped net
+read does not cover every change to reference copper and other electrical
+inputs.
+Use **Geometry only** next to **Live net analysis** for a fast signal-copper
+watch on dense boards. Choose a net and run once to see current track length,
+width and via counts without taking electrical snapshots.
+
+For an ordered cross-net lossy analysis, open **Lossy channel…**, review the
+parts and model inputs, enable **Live routing**, and click **Run channel**.
+The channel watches the mapped signal nets, known named grounds from the
+saved PCB, and selected return nets. Run one live analysis at a time. Use
+**Cancel** or turn off live analysis to stop. Save the PCB and rerun in saved
+mode for a source-bound channel export. Live results are scoped to the
+captured nets and saved project rules.
+
+#### Machine-readable routing feedback
+
+Use a saved route to obtain endpoint UUIDs and a revision-bound screening
+baseline:
+
+```text
+wayricad-si route-feedback board.kicad_pcb --net DATA --start U1.1 --end J1.1 --return-net GND --target-ohm 50 --tolerance-percent 10 --output feedback.json
+```
+
+For unsaved copper, invoke the same command from the authenticated originating
+editor context with `--live --source-uuid SOURCE_UUID --receiver-uuid RECEIVER_UUID`.
+Pass `--expect-stamp ROUTE_STAMP` from a prior live result to reject a
+different scoped revision. Add `--geometry-only` for current whole-net copper
+length, widths, layers and item IDs from a scoped IPC query. This mode reports
+geometry coverage and leaves electrical budgets unevaluated. The full
+feedback carries board and rule digests,
+the live snapshot and net-scope stamp, pad UUIDs, measured coverage,
+findings and locations. Impedance budgets apply to modeled sections. An
+optional `--max-delay-ns` applies to fully modeled delay. Use
+`coverage_status`, `budgets.status` and the individual findings together.
+For repeated electrical requests, add **--session** to the live command.
+Keep the process open and send one JSON object per line, such as
+`{"id":"edit-1"}` or `{"id":"edit-2","expect_stamp":"ROUTE_STAMP"}`.
+Each line receives a reply with the same ID and a result or error. The process
+reuses the verified context and exits at end of input.
+See the [CLI reference](USER_GUIDE.md#command-route-feedback) for exit codes.
+
 
 ## Viewport-first workspace
 
@@ -138,7 +248,7 @@ Saved public-example data in the native read-only viewer; [capture details and l
 
 ## Worked board tutorials and complete controls
 
-Follow [Marble](USER_GUIDE.md#marble-worked-example) or [White Rabbit](USER_GUIDE.md#white-rabbit-worked-example), then use the [control-by-control reference](USER_GUIDE.md#control-reference) and [all 13 CLI command tables](USER_GUIDE.md#complete-cli-parameter-reference). Each tutorial states the exact net, pads, input assumptions, expected values and unresolved coverage.
+Follow [Marble](USER_GUIDE.md#marble-worked-example) or [White Rabbit](USER_GUIDE.md#white-rabbit-worked-example), then use the [control-by-control reference](USER_GUIDE.md#control-reference) and [CLI command tables](USER_GUIDE.md#complete-cli-parameter-reference). Each tutorial states the exact net, pads, input assumptions, expected values and unresolved coverage.
 
 | Marble route screen | White Rabbit imported-board screen |
 |---|---|

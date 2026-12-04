@@ -40,8 +40,8 @@ def test_rearm_discards_pending_sample_and_waits_for_ready(monkeypatch):
         def Stop(self):
             self.active = False
 
-    callbacks, changes, errors = [], [], []
-    samples = iter(("obsolete", "routed", "routed"))
+    callbacks, changes, errors, observed = [], [], [], []
+    samples = iter(("obsolete", "routed", "second", "routed", "routed"))
     ready = True
     fake_wx = SimpleNamespace(
         Timer=Timer, EVT_TIMER=object(),
@@ -52,7 +52,7 @@ def test_rearm_discards_pending_sample_and_waits_for_ready(monkeypatch):
                         SimpleNamespace(start=lambda: target(*args)))
     owner = SimpleNamespace(Bind=lambda *args: None)
     watch = net_watch.NetWatch(owner, lambda: next(samples), lambda: ready,
-                               changes.append, errors.append)
+                               changes.append, errors.append, observed=observed.append)
 
     def deliver():
         callback, args = callbacks.pop(0)
@@ -68,10 +68,11 @@ def test_rearm_discards_pending_sample_and_waits_for_ready(monkeypatch):
     watch.poll()
     assert not callbacks
     ready = True
-    for _ in range(2):
+    for _ in range(4):
         watch.poll()
         deliver()
     assert changes == ["routed"]
+    assert observed == [True, False, True]
     assert not errors
     watch.stop()
     watch.poll()

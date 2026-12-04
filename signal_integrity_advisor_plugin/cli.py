@@ -16,6 +16,28 @@ def protocol_budgets(command):
 def parser():
     root=argparse.ArgumentParser(description=__doc__)
     subs=root.add_subparsers(dest='command',required=True)
+    feedback=subs.add_parser('route-feedback',help='Read-only, versioned routing findings for a saved or authenticated active PCB.')
+    feedback.add_argument('board',type=Path)
+    for flag in ('net','start','end'):
+        feedback.add_argument('--'+flag,required=True)
+    feedback.add_argument('--reference',default='Auto')
+    feedback.add_argument('--return-net',action='append',default=[],help='Explicit return net to assess and watch. Repeatable.')
+    feedback.add_argument('--rise-ns',type=float,default=1.)
+    feedback.add_argument('--frequency-mhz',type=float,default=100.)
+    feedback.add_argument('--target-ohm',type=float,help='Explicit target for resolved section impedance.')
+    feedback.add_argument('--tolerance-percent',type=float,default=10.)
+    feedback.add_argument('--max-delay-ns',type=float,help='Explicit limit applied only to a fully modeled route delay.')
+    feedback.add_argument('--live',action='store_true',help='Capture unsaved copper from the authenticated originating editor.')
+    feedback.add_argument('--geometry-only',action='store_true',help='Read live scoped copper measurements without capturing or electrically screening the whole PCB.')
+    feedback.add_argument('--session',action='store_true',help='Read JSON requests on stdin and reuse the electrical context across replies.')
+    feedback.add_argument('--source-uuid',help='Reviewed saved pad UUID, required for --live.')
+    feedback.add_argument('--receiver-uuid',help='Reviewed saved pad UUID, required for --live.')
+    feedback.add_argument('--expect-stamp',help='Reject any live revision other than this previously observed route digest.')
+    feedback.add_argument('--output',type=Path,help='Write the same feedback to a separate JSON file atomically.')
+    channel=subs.add_parser('channel',help='Solve a saved-board lossy two-port with reviewed series parts.')
+    channel.add_argument('board',type=Path)
+    channel.add_argument('--config',type=Path,required=True,help='JSON with source, receiver, components, frequencies_hz and model assumptions.')
+    channel.add_argument('--output',type=Path,help='Separate Quick SI channel JSON, reopenable in the plugin.')
     thermal=subs.add_parser('thermal-3d',help='Explicit shared 3D current/heat study; not a high-frequency EM solution.')
     thermal.add_argument('study',type=Path);thermal.add_argument('--output',type=Path);thermal.add_argument('--html',type=Path)
     feedback=subs.add_parser('thermal-feedback',help='Review explicit 3D temperature samples against original route section DC resistances.')
@@ -131,6 +153,33 @@ def write_report(destination,payload,source,extension):
 
 
 def execute(args):
+    if args.command=='route-feedback':
+        from .routing_feedback import command
+        if args.output and args.output.suffix.lower() != '.json':
+            raise ValueError('Choose a separate .json routing feedback file.')
+        report=command(args)
+        if args.output:
+            from wayricad_runtime.thermoelectric_study import save_document
+            save_document(args.output,json.dumps(report,indent=2,allow_nan=False)+'\n',
+                          sources=[args.board,args.board.with_suffix('.kicad_pro'),args.board.with_suffix('.kicad_dru')])
+        return report
+    if args.command=='channel':
+        from .channel_study import extract, save, solve
+        if args.config.stat().st_size > 1024 * 1024:
+            raise ValueError('Channel configuration exceeds 1 MiB.')
+        config=json.loads(args.config.read_text(encoding='utf-8-sig'))
+        required={'source','receiver','frequencies_hz'}
+        allowed=required|{'components','reference','reference_ohm','source_ohm','load_ohm','loss_tangent'}
+        if not isinstance(config,dict) or set(config)-allowed or required-set(config):
+            raise ValueError('Provide source, receiver and frequencies_hz with supported channel options.')
+        source,receiver,frequencies=(config.pop(key) for key in ('source','receiver','frequencies_hz'))
+        components=config.pop('components',[])
+        reference=config.pop('reference','Auto')
+        extraction=extract(args.board,source,receiver,components,reference)
+        result=solve(extraction,components,frequencies,**config)
+        if args.output:
+            save(args.output,result,protected=[args.config])
+        return result
     if args.command=='thermal-feedback':
         from wayricad_runtime.thermoelectric_study import parse_study,save_document,load_report
         from .thermal_feedback import mapping_template,apply_temperature
@@ -301,6 +350,36 @@ def execute(args):
     return report
 
 
+def _feedback_session(args):
+    from .live_screen import LiveElectricalSession
+    from .routing_feedback import command
+
+    if not args.live or args.geometry_only or args.output or args.expect_stamp:
+        raise ValueError('--session requires electrical --live and accepts per-request stamps on standard input.')
+    session = LiveElectricalSession()
+    while line := sys.stdin.readline(4097):
+        if len(line) > 4096:
+            raise ValueError('Routing feedback session request exceeds 4096 characters.')
+        request_id = None
+        try:
+            request = json.loads(line)
+            if not isinstance(request, dict) or set(request) - {'id', 'expect_stamp'}:
+                raise ValueError('Provide a JSON object with optional id and expect_stamp.')
+            if request.get('id') is not None and type(request['id']) not in (str, int):
+                raise ValueError('id must be a string, integer or null.')
+            request_id = request.get('id')
+            stamp = request.get('expect_stamp')
+            if stamp is not None and not isinstance(stamp, str):
+                raise ValueError('expect_stamp must be a string or null.')
+            job = argparse.Namespace(**vars(args))
+            job.expect_stamp = stamp
+            response = {'id': request_id, 'result': command(job, session=session)}
+        except (ValueError, RuntimeError, OSError) as error:
+            response = {'id': request_id, 'error': str(error)}
+        print(json.dumps(response, allow_nan=False), flush=True)
+    return 0
+
+
 def main(argv=None):
     args=parser().parse_args(argv)
     if args.command=='thermal-3d':
@@ -310,14 +389,25 @@ def main(argv=None):
         if args.html:command+=['--html',str(args.html)]
         return cli(command)
     try:
-        if args.command in ('inspect','screen','study','neighbours'):
+        if args.command in ('inspect','screen','study','neighbours','channel','route-feedback'):
             try:import pcbnew
             except ImportError:
                 from wayricad_runtime.native_analysis import run_cli
-                return run_cli(Path(__file__).resolve().parent,list(sys.argv[1:] if argv is None else argv))
+                root = Path(__file__).resolve().parent
+                command_line = list(sys.argv[1:] if argv is None else argv)
+                if args.command=='route-feedback' and args.session:
+                    return run_cli(root, command_line, stream=True)
+                return run_cli(root, command_line)
+        if args.command=='route-feedback' and args.session:
+            return _feedback_session(args)
         report=execute(args)
         print(json.dumps(report,indent=2,allow_nan=False))
-        return 2 if report.get('status') in ('UNRESOLVED','BLOCKED') else 3 if report.get('status') in ('INCOMPLETE','REVIEW') or report.get('eye',{}).get('status')=='UNAVAILABLE' else 0
+        if args.command=='route-feedback':
+            state=report['analysis_status']
+            return 4 if state=='SUPERSEDED' else 2 if state=='UNRESOLVED' else 3 if (
+                state in ('INCOMPLETE','APPROXIMATE') or report['coverage_status']=='incomplete'
+                or report['budgets']['status'] in ('outside','undetermined')) else 0
+        return 2 if report.get('status') in ('UNRESOLVED','BLOCKED','blocked') else 3 if report.get('status') in ('INCOMPLETE','REVIEW') or report.get('eye',{}).get('status')=='UNAVAILABLE' else 0
     except (ValueError,RuntimeError,OSError) as exc:
         print(json.dumps({'error':str(exc)}),file=sys.stderr);return 1
 

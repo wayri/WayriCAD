@@ -26,6 +26,7 @@ class RoutePreview(PanZoomCanvas):
         self.result: Optional[ImpedanceResult] = None
         self.tracks = []
         self._editor_overlay=()
+        self._finding_overlay=()
 
     def set_editor_selection(self, identifiers):
         wanted=set(identifiers)
@@ -38,9 +39,27 @@ class RoutePreview(PanZoomCanvas):
             self._editor_overlay=lines
             self.Refresh()
 
+    def set_finding(self, finding):
+        line = ()
+        if finding:
+            start, end = finding.get("start_mm"), finding.get("end_mm")
+            if start is not None and end is not None:
+                line = ((tuple(start), tuple(end)),)
+            else:
+                identifier = finding.get("item_uuid")
+                path = getattr(self.result, "primary", None)
+                line = tuple((tuple(section["start_mm"]), tuple(section["end_mm"]))
+                             for section in getattr(path, "segments", ())
+                             if identifier and identifier == section.get("item_uuid")
+                             and "start_mm" in section and "end_mm" in section)
+        if line != self._finding_overlay:
+            self._finding_overlay = line
+            self.Refresh()
+
     def show_result(self, result: ImpedanceResult) -> None:
         self.result = result
         self._editor_overlay=()
+        self._finding_overlay=()
         self.route_endpoints = None
         self.tracks = []
         paths = [result.primary] + ([result.mate] if result.mate else [])
@@ -107,6 +126,11 @@ class RoutePreview(PanZoomCanvas):
             if _item is not None and 'VIA' in str(getattr(_item,'GetClass',lambda:'')()):
                 sx,sy=project((x1,y1));diameter=max(6,float(_item.GetWidth(_item.TopLayer()))/1e6*self.scale)
                 gc.SetBrush(wx.Brush(wx.Colour('#f8fafc')));gc.DrawEllipse(sx-diameter/2,sy-diameter/2,diameter,diameter);gc.SetBrush(wx.TRANSPARENT_BRUSH)
+        gc.SetPen(wx.Pen(wx.Colour('#fac04c'), 7))
+        for a,b in self._finding_overlay:
+            start,end=project(a),project(b)
+            if start==end:gc.DrawEllipse(start[0]-8,start[1]-8,16,16)
+            else:gc.StrokeLine(*start,*end)
         gc.SetPen(wx.Pen(wx.Colour('#13c7ef'),2))
         for a,b in self._editor_overlay:
             start,end=project(a),project(b)
@@ -135,10 +159,10 @@ TEXT_COLOUR = "#aab7c4"
 
 class SignalIntegrityAdvisorPlugin(pcbnew.ActionPlugin):
     def defaults(self) -> None:
-        self.name = "WayriCAD Quick SI"
+        self.name = "WayriCAD Quick SI — Native Live"
         self.category = "Analysis"
         self.description = "Routed signal timing, reflections and termination screening with impedance and I2C checks."
-        self.show_toolbar_button = True
+        self.show_toolbar_button = False
         self.icon_file_name = os.path.join(os.path.dirname(__file__), "resources", "icon-24.png")
         self.dark_icon_file_name = self.icon_file_name.replace("icon-24.png", "icon-dark-24.png")
         self.version = "4.8.5"
@@ -147,7 +171,9 @@ class SignalIntegrityAdvisorPlugin(pcbnew.ActionPlugin):
         board = pcbnew.GetBoard()
         if board is None or not hasattr(board, "GetFootprints"):
             wx.MessageBox("Open a PCB in PCB Editor first.", self.name, wx.OK | wx.ICON_ERROR); return
-        SignalIntegrityFrame(None, board).Show()
+        from .native_live_ui import open_native_quick_si
+
+        self._frame = open_native_quick_si(board)
 
 
 class SignalIntegrityFrame(wx.Frame):

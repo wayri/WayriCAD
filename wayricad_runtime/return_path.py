@@ -245,6 +245,7 @@ def audit_return_path(evidence: dict, *, sample_pitch_mm: float = 0.25,
                 "No filled selected return-net zone was found on an adjacent copper layer; unfilled zones need refill before review."
                 if level == "unknown" else "No filled selected return-net zone was found on an adjacent copper layer.",
                 layer=layer, position=[(a[0]+b[0])/2, (a[1]+b[1])/2]))
+            findings[-1]['signal_item_id'] = segment.get('id')
             coverage.append({'signal_layer':layer,'start_mm':list(a),'end_mm':list(b),'length_mm':length,'sample_count':0,'covered_sample_count':0,'status':'NO_REFERENCE_EVIDENCE','references':[]})
             continue
         uncovered = None;covered=0;references=set()
@@ -264,6 +265,7 @@ def audit_return_path(evidence: dict, *, sample_pitch_mm: float = 0.25,
             findings.append(_finding("warning", "REFERENCE_GAP_SAMPLED",
                 f"A sampled point lacks filled return copper on either adjacent layer (sample pitch {sample_pitch_mm:g} mm).",
                 layer=layer, position=uncovered))
+            findings[-1]['signal_item_id'] = segment.get('id')
     for arc in evidence.get("unsupported_geometry", []):
         findings.append(_finding("unknown", "UNSUPPORTED_GEOMETRY",
             "Coverage for " + str(arc) + " was not checked."))

@@ -57,6 +57,13 @@ def execute(request):
     def guard():
         require_source(request)
         assert_current(board)
+    if request.get('mode')=='channel-extract':
+        from .channel_study import extract_board, require_pad_bindings
+        if 'live_channel_endpoints' in request:
+            require_pad_bindings(board, request['live_channel_endpoints'],
+                                 request.get('live_channel_endpoint_nets'), request['channel'])
+        result=extract_board(board,request['board_path'],before,**request['channel'])
+        return {'extraction':result,'source_fingerprints':before}
     if request.get('mode')=='neighbours':
         from .neighbours import map_board
         report=map_board(board,request.get('settings'),guard=guard)
@@ -69,6 +76,9 @@ def execute(request):
         guard()
         report=bind_saved_result(report,request['board_path'],before,board=board)
         return {'study':report,'source_fingerprints':before}
+    if 'live_screen_endpoints' in request:
+        from .live_screen import require_endpoints
+        require_endpoints(board, request['net'], request['live_screen_endpoints'])
     from .quick_si import analyze
     report,path=analyze(board,request['net'],request['start'],request['end'],request.get('reference','Auto'),**request.get('inputs',{}))
     guard()
@@ -76,8 +86,12 @@ def execute(request):
     report=bind_saved_result(report,request['board_path'],before,board=board)
     report['board_item_ids']=identifiers
     report['endpoint_bindings']={'net_name':request['net'],'source':request['start'],'sink':request['end']}
-    return {'report':report,'path_data':{key:value for key,value in vars(path).items() if key!='board_items'},
-            'board_item_ids':identifiers,'source_fingerprints':before}
+    result = {'report':report,'path_data':{key:value for key,value in vars(path).items() if key!='board_items'},
+              'board_item_ids':identifiers,'source_fingerprints':before}
+    if request.get('mode') == 'route-feedback':
+        from .live_screen import endpoint_ids
+        result['endpoint_uuids'] = endpoint_ids(board, request['net'], (request['start'], request['end']))
+    return result
 
 
 def restore_path(payload,board):

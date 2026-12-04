@@ -312,6 +312,9 @@ class TraceMeasurementEngine:
                 text = handle.read()
         except OSError:
             return []
+        return self._stackup_from_text(text)
+
+    def _stackup_from_text(self, text: str) -> List[StackupLayer]:
         start = text.find("(stackup")
         if start < 0:
             return []
@@ -552,10 +555,11 @@ class TraceMeasurementEngine:
                         "No field solve: skin loss excludes roughness; return-current distribution, coupling and via antipad capacitance are unresolved."]
         return result
 
-    def measure(self, net_name: str, start_pad: str, end_pad: str, frequency_mhz: float = 100.0, reference_layer: str = "Auto") -> PathMeasurement:
+    def measure(self, net_name: str, start_pad: str, end_pad: str, frequency_mhz: float = 100.0, reference_layer: str = "Auto", *, saved_snapshot: bool = False) -> PathMeasurement:
         if not math.isfinite(frequency_mhz) or frequency_mhz < 0:
             raise ValueError("Frequency must be finite and non-negative.")
-        self._geometry_cache = None  # live board edits must not reuse stale copper
+        if not saved_snapshot:
+            self._geometry_cache = None  # live board edits must not reuse stale copper
         result = self._new_result(net_name, start_pad, end_pad, reference_layer)
         edges, notes = self._geometry().path(net_name, start_pad, end_pad)
         result.notes.extend(notes)
@@ -706,6 +710,7 @@ class TraceMeasurementEngine:
                         result.resistance_ohm += section["resistance_ohm"]
                         continue
                     section.update(reference_layer=name,reference_net=island["net"],dielectric_height_mm=height,relative_permittivity=er)
+                    section["reference_nets"] = {name: island["net"]}
                     result.dielectric_height_mm = height
                     result.relative_permittivity = er
                     result.reference_layer = name if result.reference_layer in ("Auto",name) else "Multiple (see sections)"
@@ -740,6 +745,7 @@ class TraceMeasurementEngine:
                                 height = sum(r[0] for r in by_layer.values())
                                 result.dielectric_height_mm = height
                                 section["reference_layer"] = " + ".join(by_layer)
+                                section["reference_nets"] = {key: ref[3]["net"] for key, ref in by_layer.items()}
                                 section["dielectric_height_mm"] = height
                             try:
                                 model = _rlc.solve(width,height,copper,er,length,frequency,"microstrip" if outer else "stripline")

@@ -471,6 +471,8 @@ python -m wayricad_runtime.tool_cli report-pdf marble-mdc.html --output marble-m
 <li>For pair timing, confirm P/N/group identity and explicit phase frequency. Device/package/skew terms absent from the model remain absent.</li>
 <li>Retain explicit inputs, full reports and source hashes. Recreate exports after any change. A favorable number alone is not acceptance evidence.</li>
 </ol>
+<h2 id="native-live-electrical-refresh">Native Live electrical refresh</h2>
+<p>In KiCad 10 PCB Editor, choose <strong>Tools → External Plugins → WayriCAD Quick SI — Native Live</strong>. Select a signal and two reviewed endpoints, enable <strong>Live net analysis</strong>, then click <strong>Run SI</strong>. The editor captures the current electrical objects and a worker recomputes the complete route screen. Quick SI checks the editor revision again before showing the result. Use the standard Quick SI action for saved-board exports and the IPC workflow.</p>
 <h2 id="complete-cli-parameter-reference">Complete CLI parameter reference</h2>
 <p>The tables below are generated from the current source parser. Units and output custody are explained in the workflows above. Optional values marked “not supplied” are not automatically measured. A parser accepting a command does not establish that a requested physical model is supported.</p>
 <h3 id="command-neighbours">Command <code>neighbours</code></h3>
@@ -584,6 +586,20 @@ python -m wayricad_runtime.tool_cli report-pdf marble-mdc.html --output marble-m
 <tr><td><code>--net</code></td><td>not supplied</td><td>See workflow model contract.</td></tr>
 <tr><td><code>--output</code></td><td>not supplied</td><td>Separate JSON report; replaces an existing report atomically.</td></tr>
 </table></div>
+<h3 id="command-route-feedback">Command <code>route-feedback</code></h3>
+<p>Give the saved PCB and exact <code>--net</code>, <code>--start</code> and <code>--end</code>. Use <code>--reference</code> and repeat <code>--return-net</code> to specify return scope. <code>--rise-ns</code> and <code>--frequency-mhz</code> default to 1 ns and 100 MHz. An explicit <code>--target-ohm</code> and <code>--tolerance-percent</code> check modeled sections. <code>--max-delay-ns</code> requires fully modeled delay.</p>
+<p>Use <code>--live</code> with reviewed <code>--source-uuid</code> and <code>--receiver-uuid</code> from the authenticated PCB Editor context. <code>--expect-stamp</code> requires the exact previously observed scoped revision. Use <code>--geometry-only</code> with live mode to read measured net copper without a whole-board snapshot or electrical budget evaluation. <code>--output</code> also saves the JSON to a separate file.</p>
+<p>Add <code>--session</code> to the electrical live command to reuse the verified native context for repeated requests. Send one JSON object per line with an optional <code>id</code> and <code>expect_stamp</code>. Each reply contains the ID and a <code>result</code> or <code>error</code>. Close standard input to end the session.</p>
+<p>Exit codes are 0 for a completed screen or geometry query, 1 for input or runtime errors, 2 for an unresolved route, 3 for incomplete coverage, approximate analysis or budget review, and 4 for a superseded capture. Review the coverage and budget fields independently.</p>
+<h3 id="command-channel">Command <code>channel</code></h3>
+<div class="table-scroll"><table>
+<tr><th>Argument or option</th><th>Default</th><th>Accepted values and purpose</th></tr>
+<tr><td><code>-h, --help</code></td><td>available</td><td>Show this help message and exit.</td></tr>
+<tr><td><code>board</code></td><td>required</td><td>Saved KiCad PCB opened read-only.</td></tr>
+<tr><td><code>--config</code></td><td>required</td><td>Input JSON with explicit endpoint pads, frequency grid and model settings.</td></tr>
+<tr><td><code>--output</code></td><td>not supplied</td><td>Separate structured channel JSON, reopenable in Quick SI.</td></tr>
+</table></div>
+<p>Use <code>source</code> and <code>receiver</code> with exact <code>REF.PAD</code> identities and list increasing <code>frequencies_hz</code>. Provide a reviewed <code>loss_tangent</code> (0–1). Optional ordered <code>components</code> rows map <code>input_pad</code> to <code>output_pad</code> on a physical footprint. Enter <code>kind</code> (<code>R</code>, <code>C</code> or <code>L</code>), <code>value_si</code> (Ω, F or H), optional <code>esr_ohm</code> and optional <code>enabled</code>. <code>reference</code> defaults to Auto for saved geometry. <code>reference_ohm</code> defaults to 50 Ω at both ports. Set both <code>source_ohm</code> and <code>load_ohm</code> to calculate loaded transfer. Review coverage and engineering status separately from numerical success. A blocked channel returns exit status 2 and may still write its available evidence.</p>
 <h3 id="command-screen">Command <code>screen</code></h3>
 <div class="table-scroll"><table>
 <tr><th>Argument or option</th><th>Default</th><th>Accepted values and purpose</th></tr>
