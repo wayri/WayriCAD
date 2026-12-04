@@ -11,9 +11,9 @@
     "matplotlib": "3.10.8"
   },
   "producer_versions": {
-    "Quick PI": "5.0.1",
-    "Quick SI": "5.0.1",
-    "QuickTherm": "5.0.1"
+    "Quick PI": "5.1.1",
+    "Quick SI": "5.1.1",
+    "QuickTherm": "5.1.1"
   },
   "source_files": {
     "example.kicad_pcb": "8d60e824376418fa4cad65d37c9d8c8dd5da60c5538b9bf0a11976dbb98f1e7e",
@@ -33,9 +33,9 @@
     "quick_pi_plugin/board_geometry.py": "f696610674653a3416aa54157cb6c5590726da156002178379770af850de6e97",
     "quick_pi_plugin/mesh.py": "1bd771ef77857b6ff9e021ac17f702f8f30eed69ed1c5da8c5b6796f7b0c660b",
     "quick_pi_plugin/solver.py": "08e75010dfb8dc1f6a8e9d06a764fdf30e0d8527b5d7af0292f19e4fd799ad8c",
-    "signal_integrity_advisor_plugin/service.py": "dbecf1e3c340ecde19874d07d8241975357b24b759d9b1883629dce5159b8686",
-    "signal_integrity_advisor_plugin/quick_si.py": "ce584a4fcac861245518eb17504b43a8201a46c53dd812878a69ee5a80ac76b7",
-    "signal_integrity_advisor_plugin/measurement.py": "39636e2c83709b05912a2e38d1b6c18fe020c725c95a2da44cd8dc3ec8ace32a",
+    "signal_integrity_advisor_plugin/service.py": "e8135308834368aa793c8ce3b21763500e93ae05625f87be4930289f2203b94f",
+    "signal_integrity_advisor_plugin/quick_si.py": "08fbf727697fc75109338256fd77e07b61cd5a510fb9c9f328916b66adb07dca",
+    "signal_integrity_advisor_plugin/measurement.py": "813e340f51a1d0111656678d4e44ad80aa391c4e4e92f27b9ea08bad0e54709d",
     "signal_integrity_advisor_plugin/eye_model.py": "12b4fac21e58ca98d0a7c2b8764c1f8dd972359ce7401662b56bc550a2ac5da6",
     "signal_integrity_advisor_plugin/board_eye.py": "62221a030a3ea856000296bece0f8fa0eb9f4352a9ff856e6860cfcf7655fc80",
     "signal_integrity_advisor_plugin/rlc_model.py": "56b2e20c1439dfeab5cdd0f1feb1f798829420dbcbdc569e8f9d088af3fec740",
@@ -48,14 +48,14 @@
   },
   "producer_source_normalization": "CRLF to LF only",
   "files": {
-    "quick-pi.pocket-kivi.json": "3372da974a8955673c476a219fb9950a785da76c2f422fe9e55cda7b90dd678f",
-    "quick-si.pocket-kivi.json": "b47e1daa168959dbfac934097276405a18515aa7fac2035c167600c10e8373cc",
-    "quick-therm.pocket-kivi.json": "2a84875320e1ca4e8f43f849415c979a8a0d66d01e1c16feda78495fb136d521",
-    "quick-therm-transient.pocket-kivi.json": "bb081a9adab3fcdcb204135bd9abb990160b60e554863c6218c09a1325cbf0c2",
+    "quick-pi.pocket-kivi.json": "03dc00c29416cc89874d846c63c2af6e8bae6991da46d6a8debfa8f249145ac5",
+    "quick-si.pocket-kivi.json": "e72c61dd509b05896b4822bfa729fa3b63c874a80316fd8545d565f9580ea627",
+    "quick-therm.pocket-kivi.json": "c7a44815290eff203db1b81fb5ba3ab9fc52e060fdf7856bd1d18942da71fe3b",
+    "quick-therm-transient.pocket-kivi.json": "97c568c812e77eb3f3421e6e83d291f6e3578a0d0bc80c31abecdf8f2a3161f8",
+    "viewer-probes.json": "2a55c165e2ad6c6f504bb6fd1ce0060d8a6bfb0bb5388c292d90b48664579ca5",
     "si-channel.kicad_pcb": "17dbb52487a54b9b94a0f322cabf23f1c519d3aec8a54367fb6472d77f069995",
     "example.kicad_pro": "4d8e3d77d218508d649a0103f5028a06aec19b8eece3bfa3f51eeb65051eeca4",
-    "si-channel.kicad_pro": "187b74f74cdbcfee43af428d2af7ddf3c73edad7e5f539403a5adc66bb43bdfe",
-    "viewer-probes.json": "2a55c165e2ad6c6f504bb6fd1ce0060d8a6bfb0bb5388c292d90b48664579ca5"
+    "si-channel.kicad_pro": "187b74f74cdbcfee43af428d2af7ddf3c73edad7e5f539403a5adc66bb43bdfe"
   },
   "request_inputs": {
     "pi": {

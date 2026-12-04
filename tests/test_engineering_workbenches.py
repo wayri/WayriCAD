@@ -98,7 +98,8 @@ class EngineeringWorkbenchTests(unittest.TestCase):
                 self.assertTrue((root / "help-workflow.png").is_file())
                 source = (root / f"{folder.removesuffix('_plugin')}_plugin.py").read_text(encoding="utf-8")
                 self.assertIn("pcbnew.ActionPlugin", source)
-                self.assertIn("show_toolbar_button=True", source.replace(" ", ""))
+                native_menu_only = folder == "signal_integrity_advisor_plugin"
+                self.assertIn(f"show_toolbar_button={not native_menu_only}", source.replace(" ", ""))
 
 
 if __name__ == "__main__":
