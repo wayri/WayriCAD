@@ -22,15 +22,29 @@ def test_linux_process_state_preserves_dead_vs_running_with_complex_names():
     assert linux_process_state('missing status') is None
 
 
+def posix_alive(pid):
+    try:
+        os.kill(pid, 0)
+        # Linux zombies no longer execute or hold snapshot files.
+        status = Path(f'/proc/{pid}/stat')
+        return not (status.is_file() and linux_process_state(status.read_text()) == 'Z')
+    except (ProcessLookupError, FileNotFoundError):
+        return False
+
+
+def test_posix_alive_handles_reaping_between_probe_and_status_read(monkeypatch):
+    def reaped(_path):
+        raise FileNotFoundError()
+
+    monkeypatch.setattr(os, 'kill', lambda pid, signal: None)
+    monkeypatch.setattr(Path, 'is_file', lambda path: True)
+    monkeypatch.setattr(Path, 'read_text', reaped)
+    assert not posix_alive(123)
+
+
 def alive(pid):
     if os.name != 'nt':
-        try:
-            os.kill(pid, 0)
-            # Linux zombies no longer execute or hold snapshot files.
-            status = Path(f'/proc/{pid}/stat')
-            return not (status.is_file() and linux_process_state(status.read_text()) == 'Z')
-        except ProcessLookupError:
-            return False
+        return posix_alive(pid)
     api = ctypes.WinDLL('kernel32', use_last_error=True)
     api.OpenProcess.argtypes = (ctypes.c_ulong, ctypes.c_int, ctypes.c_ulong)
     api.OpenProcess.restype = ctypes.c_void_p
