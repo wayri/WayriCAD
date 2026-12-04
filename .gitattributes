@@ -1,2 +1,22 @@
 # Upstream artwork is verified against its original Git blob identity.
 bom_studio_plugin/resources/sources/*.svg -text
+
+# PCM checksums must match the bytes served by GitHub.
+pcm/*.json text eol=lf
+
+# Saved simulation fixtures and receipts are bound to their exact file bytes.
+docs/examples/pocket-kivi/* -text whitespace=cr-at-eol
+docs/examples/public-boards/*.json -text whitespace=cr-at-eol
+
+# Research numerical evidence and capture receipts retain their recorded bytes.
+examples/quick_emerge/research_antennas/images/*.json -text whitespace=cr-at-eol
+examples/quick_emerge/research_antennas/images/**/*.json -text whitespace=cr-at-eol
+# Generated offline viewers embed upstream Plotly/shader text verbatim.
+# Preserve capture bytes; trailing shader whitespace is not hand-authored code.
+examples/quick_emerge/research_antennas/images/*.html -text whitespace=cr-at-eol,-blank-at-eol
+examples/quick_emerge/research_antennas/images/**/*.html -text whitespace=cr-at-eol,-blank-at-eol
+
+# The pinned WebView release is verified by byte hash; never rewrite line endings.
+portable_web_export_plugin/vendor/kicad-webview/* -text whitespace=cr-at-eol,-blank-at-eol
+portable_web_export_plugin/vendor/kicad-webview/licenses/* -text whitespace=cr-at-eol,-blank-at-eol
+review_comments_plugin/vendor/kicad-webview/* -text whitespace=cr-at-eol,-blank-at-eol

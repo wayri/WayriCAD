@@ -1,0 +1,49 @@
+{
+  "schema": "wayricad.review-viewer-pin/v1",
+  "version": "1.1.1",
+  "license": "MPL-2.0",
+  "source_archive_url": "https://github.com/wayri/kicad-webview/releases/download/v1.1.1/kicad-webview-1.1.1.zip",
+  "source_archive_sha256": "c8bd0355cb39a2b22adbe963ed1da2138916438c0993d7aaf4b605f562d23661",
+  "source_url": "https://github.com/wayri/kicad-webview/tree/498790f9280d284ea44d6f3e75f87a696f20193f",
+  "source_commit": "498790f9280d284ea44d6f3e75f87a696f20193f",
+  "distribution_kind": "release",
+  "note": "Unmodified full ESM and notices from the verified official release archive.",
+  "files": {
+    "kivi-viewer.js": {
+      "bytes": 1817838,
+      "sha256": "7c15027d6082619cd57a7a887c839ccf13ee24cf4b0f22ee072f256eccfd9c34"
+    },
+    "LICENSE": {
+      "bytes": 16726,
+      "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+    },
+    "LICENSING.md": {
+      "bytes": 3404,
+      "sha256": "11b307a38dcbc120585950cf15dbb86b764c86ea38ab4487ff5121b582629403"
+    },
+    "THIRD-PARTY-NOTICES.md": {
+      "bytes": 2111,
+      "sha256": "81a2a534e7b4ed3b32aa0a32c674d321aaa516f22c56e1e18283b2c17c35f5ca"
+    },
+    "THREE-LICENSE": {
+      "bytes": 1081,
+      "sha256": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454"
+    },
+    "FZSTD-LICENSE": {
+      "bytes": 1069,
+      "sha256": "62249119bb7df6e54300f37a37145c26a6d4420410aac8881a119c5b427cf751"
+    },
+    "SPIKE-ENGINE-NOTICE.md": {
+      "bytes": 956,
+      "sha256": "bbbb818ca43478fb1100b703c49ef353bab3f19f835156042bcc125bb1e8cedc"
+    },
+    "SOURCE-PROVENANCE.json": {
+      "bytes": 28419,
+      "sha256": "a70b3e4212c556f7147f3008a0d2f9a94208dd4aee142d2e5c9223e03b749285"
+    },
+    "API-STABILITY.md": {
+      "bytes": 4219,
+      "sha256": "96771fdb92d0c3dd4d56a93bb200397335b07daf1e31d99b812c093b7b13d4d9"
+    }
+  }
+}

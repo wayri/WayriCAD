@@ -10,6 +10,43 @@ from wayricad_runtime import runtime_setup as runtime
 
 
 class RuntimeSetupTests(unittest.TestCase):
+    def test_bom_probe_rejects_root_only_shapely(self):
+        # Model a damaged/native-library-incomplete install: importing the
+        # package root works while its first real geometry operation cannot.
+        import contextlib
+        import io
+        from types import SimpleNamespace
+        def import_module(name):
+            if name == 'shapely.geometry':
+                raise ImportError('GEOS unavailable')
+            return SimpleNamespace(Version=lambda: '10.0', LoadBoard=object())
+        def run_probe(command):
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    exec(command[-1], {})
+            except ImportError as exc:
+                return subprocess.CompletedProcess(command, 1, str(exc))
+            return subprocess.CompletedProcess(command, 0, 'native identity')
+        with patch('importlib.import_module', side_effect=import_module), \
+             patch.object(runtime, '_run', side_effect=run_probe):
+            self.assertIsNotNone(runtime._probe(Path('native-python'), {'shapely': 'shapely>=2,<3'}))
+            self.assertIsNone(runtime._probe(Path('native-python'), runtime.REQUIREMENTS_BOM))
+
+    def test_native_python_never_probes_kicad_gui_host(self):
+        with tempfile.TemporaryDirectory() as directory:
+            python = Path(directory) / 'KiCad' / '10.0' / 'bin' / 'python.exe'
+            python.parent.mkdir(parents=True)
+            python.touch()
+            with patch.object(runtime.sys, 'platform', 'win32'), \
+                 patch.object(runtime.sys, 'executable', 'C:/Program Files/KiCad/10.0/bin/pcbnew.exe'), \
+                 patch.dict(runtime.os.environ, {'ProgramFiles': directory,
+                                                 'ProgramW6432': directory}, clear=True), \
+                 patch.object(runtime, '_probe', return_value='KiCad Python') as probe:
+                chosen = runtime.native_python()
+            self.assertEqual(chosen, python)
+            self.assertTrue(all(Path(call.args[0]).name.lower() != 'pcbnew.exe'
+                                for call in probe.call_args_list))
+
     def test_ipc_launch_only_installs_tool_specific_dependencies(self):
         from wayricad_runtime import bootstrap, launcher
 
@@ -20,9 +57,26 @@ class RuntimeSetupTests(unittest.TestCase):
             bootstrap.relaunch(Path('plugin'), 'ipc_entrypoint.py', profile='extract')
             self.assertEqual(ensure.call_args.args[0],
                              {**runtime.REQUIREMENTS_IPC, **runtime.REQUIREMENTS_EXTRACT})
+            bootstrap.relaunch(Path('plugin'), 'ipc_entrypoint.py', profile='quick-si')
+            self.assertEqual(ensure.call_args.args[0],
+                             {**runtime.REQUIREMENTS_IPC, **runtime.REQUIREMENTS_QUICK_THERM})
+            bootstrap.relaunch(Path('plugin'), 'ipc_entrypoint.py', profile='heater')
+            self.assertEqual(ensure.call_args.args[0],
+                             {**runtime.REQUIREMENTS_IPC, **runtime.REQUIREMENTS_QUICK_THERM})
             bootstrap.relaunch(Path('plugin'), 'desktop_entrypoint.py', profile='bom')
             self.assertEqual(ensure.call_args.args[0],
                              {**runtime.REQUIREMENTS_IPC, **runtime.REQUIREMENTS_BOM})
+            bootstrap.relaunch(Path('plugin'), 'desktop_entrypoint.py', profile='quick-therm')
+            self.assertEqual(ensure.call_args.args[0],
+                             {**runtime.REQUIREMENTS_IPC, **runtime.REQUIREMENTS_QUICK_THERM})
+            bootstrap.relaunch(Path('plugin'), 'desktop_entrypoint.py', profile='quick-pi-board')
+            self.assertEqual(ensure.call_args.args[0],
+                             {key: value for key, value in runtime.REQUIREMENTS_QUICK_PI.items()
+                              if key != 'kipy'})
+            bootstrap.relaunch(Path('plugin'), 'desktop_entrypoint.py', profile='quick-therm-board')
+            self.assertEqual(ensure.call_args.args[0],
+                             {key: value for key, value in runtime.REQUIREMENTS_QUICK_THERM.items()
+                              if key != 'kipy'})
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -44,6 +98,29 @@ class RuntimeSetupTests(unittest.TestCase):
         with patch.object(runtime, 'ensure_runtime', return_value=Path('fake-python')) as ensure, patch.object(bootstrap.subprocess, 'call', return_value=0):
             bootstrap.relaunch(Path('plugin'), 'ipc_entrypoint.py', profile='magnetics')
         self.assertEqual(ensure.call_args.args[0], {**runtime.REQUIREMENTS_IPC, **runtime.REQUIREMENTS_MAGNETICS})
+
+    def test_heater_and_si_launch_select_independent_scientific_profiles(self):
+        from wayricad_runtime import launcher, bootstrap
+        for tool, profile in (('heater_designer_plugin', 'heater'),
+                              ('signal_integrity_advisor_plugin', 'quick-si')):
+            with self.subTest(tool=tool), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root/'wayricad-tool.json').write_text(json.dumps(dict(
+                    tool=tool, module='plugin', **{'class': 'Plugin'}, name='Scientific tool')))
+                with patch.dict(launcher.os.environ, {'WAYRICAD_SPLASH_READY': 'test'}), \
+                     patch.object(bootstrap, 'relaunch', return_value=0) as launch:
+                    self.assertEqual(launcher.main(root), 0)
+                self.assertEqual(launch.call_args.kwargs['profile'], profile)
+                with patch.object(runtime, 'ensure_runtime', return_value=Path('fake-python')) as ensure, \
+                     patch.object(bootstrap.subprocess, 'call', return_value=0):
+                    bootstrap.relaunch(root, 'ipc_entrypoint.py', profile=profile)
+                requested = ensure.call_args.args[0]
+                self.assertEqual(requested, {**runtime.REQUIREMENTS_IPC, **runtime.REQUIREMENTS_QUICK_THERM})
+                self.assertTrue({'numpy', 'scipy', 'matplotlib', 'reportlab', 'kipy'} <= requested.keys())
+                self.assertFalse(any(module.startswith('vtk') for module in requested))
+                # Keep PCM requirements and managed runtime declarations aligned.
+                requirements_file = Path(__file__).parents[1]/tool/'requirements.txt'
+                self.assertEqual(set(requirements_file.read_text().splitlines()), set(requested.values()))
 
     def test_relaunch_preserves_editor_socket_and_argument_boundaries(self):
         from wayricad_runtime import bootstrap
@@ -83,6 +160,35 @@ class RuntimeSetupTests(unittest.TestCase):
                  patch.object(runtime, '_run') as run:
                 self.assertEqual(runtime.ensure_runtime(cache_dir=cache), Path('native'))
             self.assertFalse(cache.exists())
+            run.assert_not_called()
+
+    def test_native_only_reuses_discovery_health_check(self):
+        with patch.dict(runtime.os.environ, {'WAYRICAD_KICAD_PYTHON': 'native/python.exe'}), \
+             patch.object(Path, 'is_file', return_value=True), \
+             patch.object(runtime, '_probe', return_value='identity') as probe:
+            executable = runtime.ensure_runtime()
+            self.assertEqual(executable, Path('native/python.exe').absolute())
+        probe.assert_called_once_with('native/python.exe')
+
+    def test_cached_runtime_reuses_only_same_call_native_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            native = Path('native/python.exe').absolute()
+            requirements = {'numpy': 'numpy>=1.24,<3'}
+            key = runtime.hashlib.sha256(runtime.json.dumps(
+                [str(native), 'identity', sorted(requirements.items())]).encode()).hexdigest()[:20]
+            executable = Path(directory) / key / ('Scripts/python.exe' if runtime.os.name == 'nt' else 'bin/python')
+            executable.parent.mkdir(parents=True)
+            executable.touch()
+            def probe(python, modules=()):
+                return None if Path(python) == native and modules else 'identity'
+            with patch.dict(runtime.os.environ, {'WAYRICAD_KICAD_PYTHON': str(native)}), \
+                 patch.object(Path, 'is_file', return_value=True), \
+                 patch.object(runtime, '_probe', side_effect=probe) as check, \
+                 patch.object(runtime, '_run') as run:
+                for _ in range(2):
+                    self.assertEqual(runtime.ensure_runtime(requirements, cache_dir=directory), executable)
+            self.assertEqual(check.call_count, 6)
+            self.assertEqual(sum(call.args == (executable, requirements) for call in check.call_args_list), 2)
             run.assert_not_called()
 
     def test_failed_install_is_actionable_and_never_targets_native(self):

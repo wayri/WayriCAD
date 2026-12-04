@@ -4,6 +4,13 @@ This guide provides project context for contributors and coding assistants.
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for contribution requirements and the
 affected plugin's README for its workflow, supported inputs and limitations.
 
+## Public naming and attribution
+
+Use descriptive, task-based branch names. Do not include coding-assistant
+product names in branch names, commit messages, pull-request text, release notes
+or other public project content. When AI-assistance disclosure is required,
+use generic, accurate wording and retain the actual validation scope.
+
 ## Project structure
 
 WayriCAD is a suite of independently installable KiCad plugins. The default
@@ -24,8 +31,24 @@ branch is `develop`; open contribution branches and pull requests against it.
 | `releases/` | Locally built release assets |
 
 Constraint Studio retains the `protocol-constraints` package identifier.
-Use active metadata and the [plugin catalogue](README.md#all-16-plugins) when
+Use active metadata and the [plugin catalogue](README.md#all-27-plugins) when
 changing names or inventory; directory names do not always match product names.
+
+## Website and discoverability
+
+- The canonical landing page is <https://wayri.github.io/wayricad/> in the
+  separate `wayri/wayri.github.io` Jekyll repository. Its source is
+  `wayricad.html`; its curated directory lives in `_data/wayricad.json`.
+- Read [discoverability maintenance](docs/DISCOVERABILITY.md) before changing
+  public descriptions, catalogue links, search metadata or product naming.
+  Keep WayriCAD canonical; mention the former KiWay name only for recognition.
+- Recheck the actual checkout, dirty work and public release before making
+  inventory/version claims. Source changes are not installed/released changes.
+- Use descriptive task links and real sanitized screenshots; never fabricate
+  ratings, benchmarks, compatibility or search-ranking claims. Preserve model
+  limitations and distinguish preview, simulation and measurement.
+- Preserve unrelated site/layout edits. Record source checks, browser checks,
+  commits and deployment separately; local changes are not a live-site update.
 
 ## Local development
 
@@ -104,6 +127,8 @@ results, and record any redaction in screenshot provenance where provided.
 ## Packaging and maintainer releases
 
 1. Align active package versions and release notes for a new software release.
+   Include declared nested runtime versions and the standalone BOM PCM metadata;
+   run `python -m pytest tests/test_runtime_versions.py -q` before packaging.
    Build with `python build_pcm.py --clean-feed` and `python -m build`.
 2. Run `python tools/validate_packages.py`, `python tools/validate_docs.py` and
    `python tools/smoke_imported_packages.py dist/<built-wheel>.whl`.

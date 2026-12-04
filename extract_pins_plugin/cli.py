@@ -32,7 +32,7 @@ from .core.controller_connector_mapper import (
     parse_traversal_rules,
 )
 
-VERSION = "3.4.0"
+VERSION = "4.8.5"
 EXIT_OK = 0
 EXIT_USAGE = 2
 EXIT_VALIDATION = 3
@@ -50,6 +50,9 @@ class CliError(Exception):
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     raw = list(sys.argv[1:] if argv is None else argv)
+    if raw and raw[0] == "tools":
+        from wayricad_runtime.tool_cli import main as tools_main
+        return tools_main(raw[1:])
     if raw and raw[0] == "jobs":
         from wayricad_runtime.jobs import main as jobs_main
         return jobs_main(raw[1:])
@@ -87,12 +90,15 @@ def build_parser() -> argparse.ArgumentParser:
     add_validate(sub)
     add_report(sub)
     add_jobset_run(sub)
+    sub.add_parser("tools", help="Discover all23tool CLIs: list, show, doctor, run.")
     add_jobs(sub)
     add_benchmark(sub)
     add_dependencies(sub)
     add_test(sub)
     add_automation_commands(sub)
     add_legacy_board_commands(sub)
+    from .connector_cli import register_commands
+    register_commands(sub)
     return parser
 
 
@@ -602,10 +608,21 @@ def cmd_board_interface_diagram(args: argparse.Namespace) -> int:
 
 
 def cmd_board_list(args: argparse.Namespace) -> int:
+    from .core.board_extract import _matches
+
     board = load_board(args.pcb)
     rows = []
     for fp in board.GetFootprints():
-        rows.append({"Reference": fp.GetReference(), "Value": fp.GetValue(), "Footprint": str(fp.GetFPID()), "Layer": fp.GetLayerName()})
+        reference = str(fp.GetReference())
+        if not _matches(reference, args.refs):
+            continue
+        footprint_id = fp.GetFPID()
+        rows.append({
+            "Reference": reference,
+            "Value": str(fp.GetValue()),
+            "Footprint": footprint_id.GetUniStringLibId(),
+            "Layer": str(fp.GetLayerName()),
+        })
     return write_rows(sorted(rows, key=lambda r: SchematicGraphParser.natural_sort_key(r["Reference"])), args.format, args.output, title="WayriCAD Board Components")
 
 

@@ -7,6 +7,7 @@ from typing import Any, Optional
 
 import pcbnew
 import wx
+from wayricad_runtime.readable_choice import ReadableComboBox
 
 from .analysis import ImpedanceResult, PROTOCOL_PRESETS, SignalIntegrityEngine
 from .help_utils import open_help
@@ -24,9 +25,41 @@ class RoutePreview(PanZoomCanvas):
         super().__init__(parent, empty_text="Analyze a routed path to review its layer sequence, vias, and endpoints.")
         self.result: Optional[ImpedanceResult] = None
         self.tracks = []
+        self._editor_overlay=()
+        self._finding_overlay=()
+
+    def set_editor_selection(self, identifiers):
+        wanted=set(identifiers)
+        path=getattr(self.result,'primary',None)
+        lines=tuple((tuple(section['start_mm']),tuple(section['end_mm']))
+                    for section in getattr(path,'segments',())
+                    if str(section.get('item_uuid','')).casefold() in wanted
+                    and 'start_mm' in section and 'end_mm' in section)
+        if lines!=self._editor_overlay:
+            self._editor_overlay=lines
+            self.Refresh()
+
+    def set_finding(self, finding):
+        line = ()
+        if finding:
+            start, end = finding.get("start_mm"), finding.get("end_mm")
+            if start is not None and end is not None:
+                line = ((tuple(start), tuple(end)),)
+            else:
+                identifier = finding.get("item_uuid")
+                path = getattr(self.result, "primary", None)
+                line = tuple((tuple(section["start_mm"]), tuple(section["end_mm"]))
+                             for section in getattr(path, "segments", ())
+                             if identifier and identifier == section.get("item_uuid")
+                             and "start_mm" in section and "end_mm" in section)
+        if line != self._finding_overlay:
+            self._finding_overlay = line
+            self.Refresh()
 
     def show_result(self, result: ImpedanceResult) -> None:
         self.result = result
+        self._editor_overlay=()
+        self._finding_overlay=()
         self.route_endpoints = None
         self.tracks = []
         paths = [result.primary] + ([result.mate] if result.mate else [])
@@ -93,6 +126,16 @@ class RoutePreview(PanZoomCanvas):
             if _item is not None and 'VIA' in str(getattr(_item,'GetClass',lambda:'')()):
                 sx,sy=project((x1,y1));diameter=max(6,float(_item.GetWidth(_item.TopLayer()))/1e6*self.scale)
                 gc.SetBrush(wx.Brush(wx.Colour('#f8fafc')));gc.DrawEllipse(sx-diameter/2,sy-diameter/2,diameter,diameter);gc.SetBrush(wx.TRANSPARENT_BRUSH)
+        gc.SetPen(wx.Pen(wx.Colour('#fac04c'), 7))
+        for a,b in self._finding_overlay:
+            start,end=project(a),project(b)
+            if start==end:gc.DrawEllipse(start[0]-8,start[1]-8,16,16)
+            else:gc.StrokeLine(*start,*end)
+        gc.SetPen(wx.Pen(wx.Colour('#13c7ef'),2))
+        for a,b in self._editor_overlay:
+            start,end=project(a),project(b)
+            if start==end:gc.DrawEllipse(start[0]-7,start[1]-7,14,14)
+            else:gc.StrokeLine(*start,*end)
         gc.SetFont(wx.Font(8, wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL), TEXT_COLOUR)
         endpoints = getattr(self,"route_endpoints",None) or ((self.tracks[0][0], self.tracks[0][1]), (self.tracks[-1][2], self.tracks[-1][3]))
         path=getattr(self.result,'primary',None)
@@ -103,7 +146,11 @@ class RoutePreview(PanZoomCanvas):
             if index==0:gc.DrawEllipse(sx-6,sy-6,12,12)
             else:gc.DrawRectangle(sx-6,sy-6,12,12)
             gc.SetFont(wx.Font(9,wx.FONTFAMILY_DEFAULT,wx.FONTSTYLE_NORMAL,wx.FONTWEIGHT_BOLD),colour)
-            gc.DrawText(labels[min(index,1)],sx+9,sy-20 if index==0 else sy+8)
+            text=labels[min(index,1)];text_width,text_height=gc.GetTextExtent(text)[:2]
+            size=self.GetClientSize()
+            x=max(4,min(sx+9,size.width-text_width-4))
+            y=max(4,min(sy-20 if index==0 else sy+8,size.height-text_height-4))
+            gc.DrawText(text,x,y)
 
 
 
@@ -112,24 +159,27 @@ TEXT_COLOUR = "#aab7c4"
 
 class SignalIntegrityAdvisorPlugin(pcbnew.ActionPlugin):
     def defaults(self) -> None:
-        self.name = "WayriCAD Quick SI"
+        self.name = "WayriCAD Quick SI — Native Live"
         self.category = "Analysis"
         self.description = "Routed signal timing, reflections and termination screening with impedance and I2C checks."
-        self.show_toolbar_button = True
+        self.show_toolbar_button = False
         self.icon_file_name = os.path.join(os.path.dirname(__file__), "resources", "icon-24.png")
         self.dark_icon_file_name = self.icon_file_name.replace("icon-24.png", "icon-dark-24.png")
-        self.version = "3.4.0"
+        self.version = "4.8.5"
 
     def Run(self) -> None:
         board = pcbnew.GetBoard()
         if board is None or not hasattr(board, "GetFootprints"):
             wx.MessageBox("Open a PCB in PCB Editor first.", self.name, wx.OK | wx.ICON_ERROR); return
-        SignalIntegrityFrame(None, board).Show()
+        from .native_live_ui import open_native_quick_si
+
+        self._frame = open_native_quick_si(board)
 
 
 class SignalIntegrityFrame(wx.Frame):
     def __init__(self, parent: Any, board: Any, saved_board: bool = False) -> None:
         super().__init__(parent, title="WayriCAD Quick SI", size=(1220, 820), style=wx.DEFAULT_FRAME_STYLE | wx.RESIZE_BORDER)
+        self.SetIcon(wx.Icon(os.path.join(os.path.dirname(__file__), "resources", "icon-48.png"),wx.BITMAP_TYPE_PNG))
         self.SetMinSize((980, 700)); self.board = board; self.saved_board = saved_board; self.engine = SignalIntegrityEngine(board)
         self._build(); self._load_board(); self.Centre()
 
@@ -137,16 +187,19 @@ class SignalIntegrityFrame(wx.Frame):
         panel = wx.Panel(self); root = wx.BoxSizer(wx.VERTICAL)
         header = wx.BoxSizer(wx.HORIZONTAL)
         title = wx.StaticText(panel, label="Quick SI"); title.SetFont(title.GetFont().Bold().Larger())
-        header.Add(title, 1, wx.ALIGN_CENTER_VERTICAL); help_btn = wx.Button(panel, label="Help"); help_btn.Bind(wx.EVT_BUTTON, open_help); header.Add(help_btn)
-        root.Add(header, 0, wx.EXPAND | wx.ALL, 12)
-        if self.saved_board:
-            root.Add(wx.StaticText(panel, label="Electrical checks use saved copper. Test point labels connect separately to this originating editor."), 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
-        intro = wx.StaticText(panel, label="1  Choose a check    2  Define electrical limits and routed endpoints    3  Review evidence and disposition")
-        root.Add(intro, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
+        header.Add(title, 0, wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,12)
+        from pathlib import Path
+        source = wx.StaticText(panel,label=Path(self.board.GetFileName()).name or 'Unsaved PCB',style=wx.ST_ELLIPSIZE_MIDDLE)
+        source.SetMinSize((1,-1));source.SetToolTip('Electrical checks use this saved copper snapshot; live editor operations require their own current-source check.')
+        header.Add(source,1,wx.ALIGN_CENTER_VERTICAL)
+        root.Add(header, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP | wx.BOTTOM, 8)
         self.tabs = wx.Notebook(panel)
         from .quick_ui import QuickSIPanel
         self.quick_si=QuickSIPanel(self.tabs,self.board,RoutePreview,self.saved_board)
         self.tabs.AddPage(self.quick_si,"Quick SI")
+        from .neighbour_ui import NeighbourPanel
+        self.neighbours=NeighbourPanel(self.tabs,self.board,self.saved_board,self.quick_si)
+        self.tabs.AddPage(self.neighbours,"Neighbour traces")
         self.tabs.AddPage(self._impedance_page(self.tabs),"Impedance & pairs")
         self.tabs.AddPage(self._i2c_page(self.tabs),"I2C pull-ups")
         from .return_path.return_path_auditor_plugin import ReturnPathFrame
@@ -177,8 +230,8 @@ class SignalIntegrityFrame(wx.Frame):
         page=wx.Panel(parent); root=wx.BoxSizer(wx.VERTICAL); split=wx.BoxSizer(wx.HORIZONTAL); config=wx.BoxSizer(wx.VERTICAL)
         config_title=wx.StaticText(page,label="Constraint and route"); config_title.SetFont(config_title.GetFont().Bold()); config.Add(config_title,0,wx.BOTTOM,6)
         grid=wx.FlexGridSizer(0,2,6,8); grid.AddGrowableCol(1,1)
-        self.protocol=wx.ComboBox(page,choices=list(PROTOCOL_PRESETS),style=wx.CB_READONLY); self.protocol.SetSelection(0); self.protocol.Bind(wx.EVT_COMBOBOX,self._preset)
-        self.net=wx.ComboBox(page,style=wx.CB_READONLY); self.start=wx.ComboBox(page,style=wx.CB_READONLY); self.end=wx.ComboBox(page,style=wx.CB_READONLY); self.mate=wx.ComboBox(page,style=wx.CB_READONLY); self.mate_start=wx.ComboBox(page,style=wx.CB_READONLY); self.mate_end=wx.ComboBox(page,style=wx.CB_READONLY); self.reference=wx.ComboBox(page,style=wx.CB_READONLY)
+        self.protocol=ReadableComboBox(page,choices=list(PROTOCOL_PRESETS),style=wx.CB_READONLY); self.protocol.SetSelection(0); self.protocol.Bind(wx.EVT_COMBOBOX,self._preset)
+        self.net=ReadableComboBox(page,style=wx.CB_READONLY); self.start=ReadableComboBox(page,style=wx.CB_READONLY); self.end=ReadableComboBox(page,style=wx.CB_READONLY); self.mate=ReadableComboBox(page,style=wx.CB_READONLY); self.mate_start=ReadableComboBox(page,style=wx.CB_READONLY); self.mate_end=ReadableComboBox(page,style=wx.CB_READONLY); self.reference=ReadableComboBox(page,style=wx.CB_READONLY)
         self.target=wx.TextCtrl(page,value="50"); self.tolerance=wx.TextCtrl(page,value="10"); self.frequency=wx.TextCtrl(page,value="100")
         for label,control in (("Protocol / constraint",self.protocol),("Target impedance (ohm)",self.target),("Tolerance (%)",self.tolerance),("Frequency (MHz)",self.frequency),("Primary net",self.net),("Start pad",self.start),("End pad",self.end),("Differential mate",self.mate),("Mate start pad",self.mate_start),("Mate end pad",self.mate_end),("Reference layer",self.reference)):
             grid.Add(wx.StaticText(page,label=label),0,wx.ALIGN_CENTER_VERTICAL); grid.Add(control,1,wx.EXPAND)
@@ -186,7 +239,7 @@ class SignalIntegrityFrame(wx.Frame):
         actions=wx.BoxSizer(wx.HORIZONTAL); use_selection=wx.Button(page,label="Use PCB selection"); use_selection.Bind(wx.EVT_BUTTON,self._use_selection); use_selection.Enable(not self.saved_board); actions.Add(use_selection,0,wx.RIGHT,6); run=wx.Button(page,label="Analyze and validate path"); run.Bind(wx.EVT_BUTTON,self._analyze); actions.Add(run,1); config.Add(actions,0,wx.EXPAND|wx.ALL,8); split.Add(config,0,wx.EXPAND|wx.ALL,8)
         preview_host=wx.Panel(page); preview_column=wx.BoxSizer(wx.VERTICAL); self.preview=RoutePreview(preview_host); self.preview.on_pick=self._on_route_pick; preview_column.Add(self.preview,1,wx.EXPAND); add_zoom_toolbar(preview_host,self.preview,preview_column); preview_host.SetSizer(preview_column); split.Add(preview_host,1,wx.EXPAND|wx.ALL,8); root.Add(split,1,wx.EXPAND)
         self.status_pair=wx.StaticText(page,label=""); root.Add(self.status_pair,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,10)
-        self.results=wx.ListCtrl(page,style=wx.LC_REPORT); self.results.InsertColumn(0,"Check",width=230); self.results.InsertColumn(1,"Value",width=330); self.results.InsertColumn(2,"Disposition",width=520); root.Add(self.results,1,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,10)
+        self.results=wx.ListCtrl(page,style=wx.LC_REPORT); self.results.InsertColumn(0,"Check",width=230); self.results.InsertColumn(1,"Value",width=330); self.results.InsertColumn(2,"Disposition",width=520); self.results.SetMinSize((-1,175)); root.Add(self.results,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,10)
         page.SetSizer(root); self.net.Bind(wx.EVT_COMBOBOX,lambda e:(self._pads(self.net,self.start,self.end),self._auto_mate())); self.mate.Bind(wx.EVT_COMBOBOX,lambda e:self._pads(self.mate,self.mate_start,self.mate_end)); return page
 
     def _load_board(self) -> None:

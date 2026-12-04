@@ -17,6 +17,8 @@ THIS PLUGIN IS PROVIDED AS IS WITHOUT ANY GUARANTEE OR WARRANTY.
 """
 
 import wx
+from wayricad_runtime.readable_choice import ReadableComboBox
+from wayricad_runtime.ipc import selected_footprints
 import wx.html as wxhtml
 import pcbnew
 import csv
@@ -82,6 +84,9 @@ class PluginDialogV2(wx.Frame):
         self.SetIcon(wx.Icon(os.path.join(os.path.dirname(__file__), "resources", "icon-48.png"), wx.BITMAP_TYPE_PNG))
         
         self.board = pcbnew.GetBoard()
+        from wayricad_runtime.context import LaunchContext
+        self._origin_context = LaunchContext.capture()
+        self._connector_initial_refs = [str(fp.GetReference()) for fp in initial_selected_footprints]
         self.extractor = DataExtractor(self.board)
         self.analyzer = SignalFlowAnalyzer(self.extractor)
         self.diagram_gen = SVGDiagramGenerator()
@@ -109,7 +114,11 @@ class PluginDialogV2(wx.Frame):
         self.Bind(wx.EVT_TIMER, self.OnAutoRefreshTimer, self.auto_refresh_timer)
         self.last_known_selection = set()  # Track what we've already added
         
+        self._pin_review = None
         self.InitUI()
+        if getattr(pcbnew, "_wayricad_ipc", False):
+            from .pin_review_sync import PinReviewSync
+            self._pin_review = PinReviewSync(self, self.board.GetFileName(), self._origin_context)
         self._update_footprint_list_display(initial_selected_footprints)
         self.auto_refresh_timer.Start(500)
         
@@ -133,6 +142,13 @@ class PluginDialogV2(wx.Frame):
 
         self.connector_panel = self._create_connector_tab()
         self.notebook.AddPage(self.connector_panel, "Connector Preview")
+
+        try:
+            from .connector_tools_ui import ConnectorToolsPanel
+        except ImportError:
+            from connector_tools_ui import ConnectorToolsPanel
+        self.connector_tools = ConnectorToolsPanel(self.notebook, self.board, self._connector_initial_refs)
+        self.notebook.AddPage(self.connector_tools, "Connector tools")
 
         self.endpoint_trace_panel = self._create_endpoint_trace_tab()
         self.notebook.AddPage(self.endpoint_trace_panel, "2  Endpoint Trace")
@@ -293,12 +309,15 @@ class PluginDialogV2(wx.Frame):
 
         selection_buttons = wx.BoxSizer(wx.HORIZONTAL)
         refresh_btn = wx.Button(source_box.GetStaticBox(), label="Refresh from PCB")
+        refresh_btn.SetMinSize(self.FromDIP((160,30)))
         refresh_btn.Bind(wx.EVT_BUTTON, self.OnRefreshSelection)
         selection_buttons.Add(refresh_btn, 0, wx.RIGHT, 6)
         remove_btn = wx.Button(source_box.GetStaticBox(), label="Remove")
+        remove_btn.SetMinSize(self.FromDIP((110,30)))
         remove_btn.Bind(wx.EVT_BUTTON, self.OnRemoveSelectedFromList)
         selection_buttons.Add(remove_btn, 0, wx.RIGHT, 6)
         clear_btn = wx.Button(source_box.GetStaticBox(), label="Clear")
+        clear_btn.SetMinSize(self.FromDIP((100,30)))
         clear_btn.Bind(wx.EVT_BUTTON, self.OnClearList)
         selection_buttons.Add(clear_btn, 0)
         selection_box.Add(selection_buttons, 0)
@@ -306,7 +325,7 @@ class PluginDialogV2(wx.Frame):
         source_box.Add(source_row, 0, wx.EXPAND | wx.ALL, 6)
 
         content_row = wx.BoxSizer(wx.HORIZONTAL)
-        selected_box = wx.StaticBoxSizer(wx.StaticBox(panel, label="Selection basket"), wx.VERTICAL)
+        selected_box = wx.StaticBoxSizer(wx.StaticBox(source_box.GetStaticBox(), label="Selection basket"), wx.VERTICAL)
         self.footprint_list_ctrl = wx.ListCtrl(selected_box.GetStaticBox(), size=(310, 145), style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
         self.footprint_list_ctrl.InsertColumn(0, "Reference", width=90)
         self.footprint_list_ctrl.InsertColumn(1, "Value", width=190)
@@ -317,7 +336,7 @@ class PluginDialogV2(wx.Frame):
         selected_box.Add(self.details_text, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 4)
         content_row.Add(selected_box, 1, wx.EXPAND | wx.RIGHT, 8)
 
-        filter_box = wx.StaticBoxSizer(wx.StaticBox(panel, label="Wildcard filters (* and ?)"), wx.VERTICAL)
+        filter_box = wx.StaticBoxSizer(wx.StaticBox(source_box.GetStaticBox(), label="Wildcard filters (* and ?)"), wx.VERTICAL)
         grid = wx.FlexGridSizer(3, 2, 5, 8)
         grid.AddGrowableCol(1)
         grid.Add(wx.StaticText(filter_box.GetStaticBox(), label="References"), 0, wx.ALIGN_CENTER_VERTICAL)
@@ -327,12 +346,12 @@ class PluginDialogV2(wx.Frame):
         self.ref_filter.Bind(wx.EVT_TEXT, self.InvalidatePreview)
         grid.Add(self.ref_filter, 1, wx.EXPAND)
         grid.Add(wx.StaticText(filter_box.GetStaticBox(), label="Net names"), 0, wx.ALIGN_CENTER_VERTICAL)
-        self.net_filter_ctrl = wx.ComboBox(filter_box.GetStaticBox(), choices=sorted(self.extractor.all_nets)[:100])
+        self.net_filter_ctrl = ReadableComboBox(filter_box.GetStaticBox(), choices=sorted(self.extractor.all_nets)[:100])
         self.net_filter_ctrl.SetToolTip("Optional. Comma-separated wildcard patterns, for example CAN_*, 28V*.")
         self.net_filter_ctrl.Bind(wx.EVT_TEXT, self.InvalidatePreview)
         grid.Add(self.net_filter_ctrl, 1, wx.EXPAND)
         grid.Add(wx.StaticText(filter_box.GetStaticBox(), label="Component value"), 0, wx.ALIGN_CENTER_VERTICAL)
-        self.value_filter_ctrl = wx.ComboBox(filter_box.GetStaticBox(), choices=sorted(set(fp.GetValue() for fp in self.extractor.footprints)))
+        self.value_filter_ctrl = ReadableComboBox(filter_box.GetStaticBox(), choices=sorted(set(fp.GetValue() for fp in self.extractor.footprints)))
         self.value_filter_ctrl.SetToolTip("Optional wildcard filter for component values.")
         self.value_filter_ctrl.Bind(wx.EVT_TEXT, self.InvalidatePreview)
         grid.Add(self.value_filter_ctrl, 1, wx.EXPAND)
@@ -345,7 +364,7 @@ class PluginDialogV2(wx.Frame):
         sizer.Add(source_box, 0, wx.EXPAND | wx.ALL, 8)
 
         preview_box = wx.StaticBoxSizer(wx.StaticBox(panel, label="2. Review extracted pins"), wx.VERTICAL)
-        options_sizer = wx.WrapSizer(wx.HORIZONTAL)
+        options_sizer = wx.FlexGridSizer(cols=3, vgap=6, hgap=10)
         self.ignore_unconnected_cb = wx.CheckBox(preview_box.GetStaticBox(), label="Hide unconnected")
         self.ignore_power_cb = wx.CheckBox(preview_box.GetStaticBox(), label="Hide power and ground")
         self.sort_by_type_cb = wx.CheckBox(preview_box.GetStaticBox(), label="Group by net type")
@@ -354,13 +373,14 @@ class PluginDialogV2(wx.Frame):
             options_sizer.Add(control, 0, wx.RIGHT, 14)
             control.Bind(wx.EVT_CHECKBOX, self.InvalidatePreview)
         preview_button = wx.Button(preview_box.GetStaticBox(), label="Preview Extraction")
+        preview_button.SetMinSize(self.FromDIP((190,32)))
         preview_button.Bind(wx.EVT_BUTTON, self.OnPreviewExtraction)
         options_sizer.Add(preview_button, 0)
         preview_box.Add(options_sizer, 0, wx.EXPAND | wx.ALL, 5)
 
         net_action_sizer = wx.WrapSizer(wx.HORIZONTAL)
         net_action_sizer.Add(wx.StaticText(preview_box.GetStaticBox(), label="PCB net:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
-        self.net_action_combo = wx.ComboBox(
+        self.net_action_combo = ReadableComboBox(
             preview_box.GetStaticBox(),
             choices=sorted(self.extractor.all_nets, key=DataExtractor.natural_sort_key),
             style=wx.CB_DROPDOWN,
@@ -691,7 +711,7 @@ class PluginDialogV2(wx.Frame):
         sel_sizer = wx.BoxSizer(wx.HORIZONTAL)
         sel_sizer.Add(wx.StaticText(panel, label="Select IC:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 5)
         
-        self.ic_combo = wx.ComboBox(panel, choices=self.all_ics, style=wx.CB_DROPDOWN)
+        self.ic_combo = ReadableComboBox(panel, choices=self.all_ics, style=wx.CB_DROPDOWN)
         if self.all_ics:
             self.ic_combo.SetValue(self.all_ics[0])
         sel_sizer.Add(self.ic_combo, 1, wx.ALL, 5)
@@ -886,7 +906,8 @@ class PluginDialogV2(wx.Frame):
     # ==================== Event Handlers ====================
     
     def OnClose(self, event):
-        # Stop timer before closing
+        if self._pin_review:
+            self._pin_review.stop()
         if self.auto_refresh_timer.IsRunning():
             self.auto_refresh_timer.Stop()
         self.Destroy()
@@ -925,6 +946,17 @@ class PluginDialogV2(wx.Frame):
         return None
 
     def _highlight_net(self, net_name):
+        if getattr(pcbnew, "_wayricad_ipc", False):
+            from wayricad_runtime.analysis_selection import select_origin
+            from wayricad_runtime.context import redact_error
+            try:
+                count = select_origin(self.board.GetFileName(), net=net_name, launch_context=self._origin_context)
+            except Exception as exc:
+                self.status_text.SetLabel("Cannot highlight this net: " + redact_error(exc))
+                return False
+            self.net_action_combo.SetValue(net_name)
+            self.status_text.SetLabel(f"Highlighted {count} items on {net_name} in PCB Editor.")
+            return True
         code = self._find_net_code(net_name)
         if code is None:
             self.status_text.SetLabel(f"Net not found on the PCB: {net_name}")
@@ -1145,8 +1177,7 @@ setTimeout(fitView,50);
         """Timer callback - check for newly selected components."""
         try:
             # Get currently selected footprints from PCB
-            currently_selected = {fp.GetReference(): fp 
-                                  for fp in self.board.GetFootprints() if fp.IsSelected()}
+            currently_selected = {fp.GetReference(): fp for fp in selected_footprints(self.board)}
             
             # Find new selections (not already in our list)
             existing_refs = {fp.GetReference() for fp in self.current_display_footprints}
@@ -1189,6 +1220,8 @@ setTimeout(fitView,50);
 
     def InvalidatePreview(self, event):
         """Make reviewed exports unavailable as soon as their inputs change."""
+        if self._pin_review:
+            self._pin_review.clear()
         self.preview_data = {}
         self.preview_footprints = []
         self.preview_rows = []
@@ -1205,7 +1238,7 @@ setTimeout(fitView,50);
             event.Skip()
 
     def OnRefreshSelection(self, event):
-        newly_selected = [f for f in self.board.GetFootprints() if f.IsSelected()]
+        newly_selected = selected_footprints(self.board)
         self._update_footprint_list_display(newly_selected)
         self.status_text.SetLabel(f"Found {len(self.current_display_footprints)} components.")
 
@@ -1262,6 +1295,9 @@ setTimeout(fitView,50);
 
     def OnPreviewExtraction(self, event):
         self._invalidate_diagram()
+        selected_ids = {fp.m_Uuid.AsString() for fp in self.current_display_footprints}
+        current = self.extractor.refresh_footprints()
+        self._update_footprint_list_display([fp for fp in current if fp.m_Uuid.AsString() in selected_ids])
         footprints = self._resolve_extract_scope()
         self.pin_preview.DeleteAllItems()
         self.preview_rows = []
@@ -1273,6 +1309,7 @@ setTimeout(fitView,50);
             value_filter=self.value_filter_ctrl.GetValue().strip() or None,
             net_filter=self.net_filter_ctrl.GetValue().strip() or None,
             sort_pins_by_net_type=self.sort_by_type_cb.IsChecked(),
+            include_pad_uuids=True,
         )
         for ref, component in self.preview_data.items():
             value = component.get("general_properties", {}).get("Value", "")
@@ -1281,6 +1318,7 @@ setTimeout(fitView,50);
                     "Reference": ref,
                     "Value": value,
                     "Pad": pin.get("Pad Name/Number", ""),
+                    "pad_uuid": pin.pop("pad_uuid", ""),
                     "Function": pin.get("Pin Function", ""),
                     "Net": pin.get("Net Name", ""),
                     "Type": pin.get("Net Type", ""),
@@ -1304,10 +1342,12 @@ setTimeout(fitView,50);
         self.export_selected_btn.Enable(count > 0)
         self.preview_summary.SetLabel(
             f"Preview: {count} pin rows from {len(self.preview_data)} components; {shared_count} common nets. "
-            "Double-click a row to select its footprint and highlight its net on the PCB."
+            "Double-click a row to select its exact pad in PCB Editor."
             if count else
             "No rows match this scope. Adjust the source or filters and preview again."
         )
+        if self._pin_review:
+            self._pin_review.review(footprints)
         self.status_text.SetLabel(f"Previewed {count} pin rows; the PCB was not changed.")
 
     def OnViewConnectorTables(self, event):
@@ -1320,18 +1360,22 @@ setTimeout(fitView,50);
         if index < 0 or index >= len(self.preview_rows):
             return
         row = self.preview_rows[index]
-        footprint = self.extractor.get_footprint_by_reference(row["Reference"])
         try:
-            for fp in self.board.GetFootprints():
-                if hasattr(fp, "ClearSelected"):
-                    fp.ClearSelected()
-            if footprint is not None:
-                footprint.SetSelected()
-            net = row.get("Net", "")
-            if net:
-                self.net_action_combo.SetValue(net)
-                self._highlight_net(net)
-            pcbnew.Refresh()
+            pad_id = row.get("pad_uuid")
+            if not pad_id:
+                raise ValueError("This row has no pad UUID. Preview the current PCB again.")
+            if getattr(pcbnew, "_wayricad_ipc", False):
+                from wayricad_runtime.analysis_selection import select_origin
+                select_origin(self.board.GetFileName(), [pad_id], focus=True, launch_context=self._origin_context)
+            else:
+                pad = self.board.ResolveItem(pcbnew.KIID(pad_id), True)
+                if pad is None or pad.GetClass() != "PAD":
+                    raise ValueError("The previewed pad was removed. Preview the current PCB again.")
+                for item in pcbnew.GetCurrentSelection():
+                    item.ClearSelected()
+                pad.SetSelected()
+                pcbnew.Refresh()
+            self.net_action_combo.SetValue(row.get("Net", ""))
             self.status_text.SetLabel(f"PCB selection: {row['Reference']} pad {row['Pad']} on {row['Net'] or 'no net'}.")
         except Exception as exc:
             self.status_text.SetLabel(f"Could not update PCB selection: {exc}")
@@ -1559,8 +1603,7 @@ setTimeout(fitView,50);
         selected = sorted(
             (
                 fp.GetReference()
-                for fp in self.board.GetFootprints()
-                if fp.IsSelected()
+                for fp in selected_footprints(self.board)
             ),
             key=DataExtractor.natural_sort_key,
         )

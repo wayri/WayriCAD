@@ -48,15 +48,50 @@ def _pip_source_options(python):
 
 REQUIREMENTS_IPC = {'kipy': 'kicad-python>=0.8.0,<0.9'}
 REQUIREMENTS_EXTRACT = {'networkx': 'networkx>=2.8,<4'}
-REQUIREMENTS_BOM = {'zstandard': 'zstandard>=0.25,<1'}
+REQUIREMENTS_REPORTS = {'reportlab': 'reportlab>=4,<5'}
+REQUIREMENTS_BOM = {
+    'zstandard': 'zstandard>=0.25,<1',
+    # Loading geometry also loads GEOS; the lightweight root alone can pass
+    # even when board copper analysis cannot load its native dependency.
+    'shapely.geometry': 'shapely>=2,<3',
+}
 REQUIREMENTS_QUICK_PI = {
+    'reportlab': 'reportlab>=4,<5',
+    # Post-solve same-layer insulation screening uses validated polygon gaps.
+    'shapely.geometry': 'shapely>=2,<3',
     'numpy': 'numpy>=1.24,<3', 'scipy': 'scipy>=1.10,<2',
-    'matplotlib': 'matplotlib>=3.7,<4', 'vtk': 'vtk>=9.3,<10',
+    'matplotlib': 'matplotlib>=3.7,<4',
+    # Probe the same native geometry modules used by the mesher. Importing
+    # vtk eagerly loads unrelated renderers/readers before starting the worker.
+    'vtkmodules.vtkFiltersCore': 'vtk>=9.3,<10',
+    'vtkmodules.vtkFiltersGeneral': 'vtk>=9.3,<10',
+    'vtkmodules.vtkFiltersModeling': 'vtk>=9.3,<10',
     'kipy': 'kicad-python>=0.8.0,<0.9',
+}
+# Complete non-VTK scientific profile, also used by Heater and Quick SI.
+REQUIREMENTS_QUICK_THERM = {
+    'reportlab': 'reportlab>=4,<5',
+    'numpy': 'numpy>=1.24,<3', 'scipy': 'scipy>=1.10,<2',
+    'matplotlib': 'matplotlib>=3.7,<4',
+    'kipy': 'kicad-python>=0.8.0,<0.9',
+}
+REQUIREMENTS_QUICK_EMERGE = {
+    'numpy': 'numpy>=2.2,<2.5',
+    'matplotlib': 'matplotlib>=3.8,<4',
+    'packaging': 'packaging>=23',
+    'kipy': 'kicad-python>=0.8.0,<0.9',
+    'vtk': 'vtk>=9.3,<10',
+    'reportlab': 'reportlab>=4,<5',
+    'matplotlib.backends.backend_wxagg': 'wxPython>=4.2.3,<5',
 }
 REQUIREMENTS_MAGNETICS = {
     'numpy': 'numpy>=1.26,<3', 'scipy': 'scipy>=1.11,<2',
     'matplotlib': 'matplotlib>=3.8,<4',
+}
+REQUIREMENTS_MECHANICAL = {
+    # Probe the native viewer's imports, not only PyOpenGL's lightweight root.
+    'OpenGL.GL': 'PyOpenGL>=3.1,<4',
+    'OpenGL.GLU': 'PyOpenGL>=3.1,<4',
 }
 
 
@@ -105,9 +140,15 @@ def _probe(python, requirements=()):
         return None
 
 
-def native_python():
+def native_python(*, _probe_results=None):
     override = os.environ.get('WAYRICAD_KICAD_PYTHON')
-    candidates = [override] if override else [sys.executable]
+    candidates = [override] if override else []
+    python_names = {'python', 'python.exe', 'pythonw.exe'}
+    if not override and (sys.platform != 'win32' or
+                         Path(sys.executable).name.lower() in python_names):
+        # In PCB Editor, sys.executable can be pcbnew.exe. Probing it with
+        # Python's -I flag opens a second KiCad window and an option dialog.
+        candidates.append(sys.executable)
     if not override:
         for root in (os.environ.get('ProgramFiles', 'C:/Program Files'),
                      os.environ.get('ProgramW6432', 'C:/Program Files')):
@@ -118,9 +159,15 @@ def native_python():
             '/usr/bin/python3', '/usr/local/bin/python3',
         ])
     for candidate in dict.fromkeys(str(p) for p in candidates if p):
-        if Path(candidate).is_file() and _probe(candidate):
+        if sys.platform == 'win32' and Path(candidate).name.lower() not in python_names:
+            continue
+        identity = _probe(candidate) if Path(candidate).is_file() else None
+        if identity:
             # Resolving a POSIX venv executable symlink loses its site-packages.
-            return Path(os.path.abspath(candidate))
+            executable = Path(os.path.abspath(candidate))
+            if _probe_results is not None:
+                _probe_results[str(executable)] = identity
+            return executable
     raise RuntimeError('KiCad 10 Python with pcbnew and wx could not be loaded. '
                        'Install the complete KiCad 10 desktop package (including Python bindings), '
                        'or set WAYRICAD_KICAD_PYTHON to its Python executable. '
@@ -180,10 +227,15 @@ def ensure_runtime(requirements=(), *, cache_dir=None, timeout=300):
     Native-only callers pass nothing and never create an environment or use pip.
     """
     requirements = dict(requirements)
-    native = native_python()
-    identity = _probe(native)
-    if _probe(native, requirements):
+    # Discovery already imports pcbnew/wx in an isolated child. Reuse that
+    # identity only within this call; every new request still checks its host.
+    probe_results = {}
+    native = native_python(_probe_results=probe_results)
+    if not requirements or _probe(native, requirements):
         return native
+    # A cache identity is needed only when provisioning a private environment.
+    # Do not start another native Python merely to discard its identity.
+    identity = probe_results.get(str(native)) or _probe(native)
     root = Path(cache_dir) if cache_dir is not None else cache_root()
     root.mkdir(parents=True, exist_ok=True)
     key = hashlib.sha256(json.dumps([str(native), identity, sorted(requirements.items())]).encode()).hexdigest()[:20]

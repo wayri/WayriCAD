@@ -4,6 +4,7 @@ import argparse
 import importlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -26,6 +27,11 @@ def main(argv=None):
     parser.add_argument('--ui',action='store_true')
     args=parser.parse_args(argv);name=package()
     if args.worker:
+        if hasattr(os, 'nice'):
+            try:
+                os.nice(5)
+            except OSError:
+                pass
         request,response=map(Path,args.worker)
         if request.resolve()==response.resolve():
             print(json.dumps({'error':'Worker response must not overwrite the request file.'}));return 2
@@ -35,7 +41,21 @@ def main(argv=None):
                 print(json.dumps({'error':'Worker response must not overwrite the source PCB.'}));return 2
             result=importlib.import_module('.service',name).execute(payload)
             if payload.get('html_output'):
-                importlib.import_module('.report',name).write_report(payload['html_output'],result)
+                if payload.get('action')=='batch':
+                    importlib.import_module('.report',name).write_batch_report(payload['html_output'],result)
+                elif payload.get('action')=='electrothermal':
+                    importlib.import_module('.electrothermal_report',name).write_report(payload['html_output'],result)
+                elif payload.get('action')=='ac':
+                    importlib.import_module('.ac_report',name).write_report(payload['html_output'],result)
+                elif payload.get('action')=='transient':
+                    from wayricad_runtime.transient_study import write_study_report
+                    write_study_report(payload['html_output'],result)
+                else:
+                    report=importlib.import_module('.report',name)
+                    if result.get('sweep'):report.write_sweep_report(payload['html_output'],result)
+                    elif result.get('return_path'):
+                        report.write_diagnostic_report(payload['html_output'],result)
+                    else:report.write_report(payload['html_output'],result)
             status=0
         except Exception as exc:
             result={'error':str(exc),'error_type':type(exc).__name__};status=2
@@ -52,7 +72,10 @@ def main(argv=None):
     app=wx.App(False)
     try:
         frame=importlib.import_module('.ui',name).QuickPIFrame(None,args.board)
-        frame.Show();app.MainLoop();return 0
+        frame.Show()
+        ready = os.environ.get('WAYRICAD_SPLASH_READY')
+        if ready:Path(ready).touch()
+        app.MainLoop();return 0
     except Exception as exc:
         wx.MessageBox(str(exc),'WayriCAD Quick PI',wx.OK|wx.ICON_ERROR);return 2
 

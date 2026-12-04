@@ -93,11 +93,17 @@ def audit_metrics(metrics: BoardMetrics, profile: FabricatorProfile) -> list[Rea
 
 
 def save_profile(path: str | Path, profile: FabricatorProfile) -> None:
+    validate_profile(profile)
     Path(path).write_text(json.dumps(asdict(profile), indent=2) + "\n", encoding="utf-8")
 
 
 def load_profile(path: str | Path) -> FabricatorProfile:
-    profile=FabricatorProfile(**json.loads(Path(path).read_text(encoding="utf-8")))
+    path=Path(path)
+    if path.stat().st_size>2*1024*1024:raise ValueError('Fabricator profile exceeds the 2 MiB document limit.')
+    data=json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data,dict):raise ValueError('A fabricator profile must be a JSON object.')
+    try:profile=FabricatorProfile(**data)
+    except TypeError as exc:raise ValueError('Unrecognized fabricator profile fields. Vendor-process/checklist JSON belongs in DFM / DFA Studio.') from exc
     validate_profile(profile)
     return profile
 
@@ -115,6 +121,36 @@ def validate_profile(profile):
 def sexpr_tokens(text):
     """Whitespace-independent comparison preserving every serialized token."""
     return re.findall(r'"(?:\\.|[^"\\])*"|[()]|[^\s()]+',text)
+
+
+def comparable_board_tokens(text):
+    """Ignore only KiCad IPC's transient direct footprint header metadata.
+
+    ``get_as_string()`` adds these three clauses to every footprint even when
+    the saved PCB omits them; saving the board does not remove the IPC-only
+    additions. All geometry, references, pad data, and other tokens remain
+    exact. Saved source bytes are still hashed separately by the release gate.
+    """
+    tokens=sexpr_tokens(text)
+    result=[];parents=[];skip_depth=0
+    transient={'version','generator','generator_version'}
+    for index,token in enumerate(tokens):
+        if skip_depth:
+            if token=='(':skip_depth+=1
+            elif token==')':skip_depth-=1
+            continue
+        if token=='(':
+            head=tokens[index+1] if index+1<len(tokens) else ''
+            if parents and parents[-1]=='footprint' and head in transient:
+                skip_depth=1
+                continue
+            parents.append(head)
+        elif token==')':
+            if not parents:raise ValueError('Malformed serialized PCB.')
+            parents.pop()
+        result.append(token)
+    if parents or skip_depth:raise ValueError('Malformed serialized PCB.')
+    return result
 
 
 def _routed_edge_metric(root, children):
@@ -335,7 +371,7 @@ def gate_key(files,profile,jobset,live_text):
     validate_profile(profile)
     payload={'files':{str(name):hashlib.sha256(data).hexdigest() for name,data in files.items()},
              'profile':asdict(profile),'jobset':str(jobset),
-             'live':hashlib.sha256(json.dumps(sexpr_tokens(live_text)).encode()).hexdigest()}
+             'live':hashlib.sha256(json.dumps(comparable_board_tokens(live_text)).encode()).hexdigest()}
     return hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()
 
 
