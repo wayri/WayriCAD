@@ -20,3 +20,6 @@ examples/quick_emerge/research_antennas/images/**/*.html -text whitespace=cr-at-
 portable_web_export_plugin/vendor/kicad-webview/* -text whitespace=cr-at-eol,-blank-at-eol
 portable_web_export_plugin/vendor/kicad-webview/licenses/* -text whitespace=cr-at-eol,-blank-at-eol
 review_comments_plugin/vendor/kicad-webview/* -text whitespace=cr-at-eol,-blank-at-eol
+
+# Preserve the walkthrough's PDF offsets and bytes.
+output/pdf/WayriCAD_Constraint_Studio_Layer_Change_Guide.pdf binary

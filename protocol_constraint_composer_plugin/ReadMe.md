@@ -82,6 +82,8 @@ recognizes as a pair. Recheck profiles after changing the stackup or net members
 
 [Detailed layer-routing guide](docs/LAYER_ROUTING.md) · [Offline help](help.html)
 
+[Illustrated KiCad 10 walkthrough](../docs/guides/WAYRICAD_LAYER_CHANGE_GUIDE.html) · [PDF walkthrough](../output/pdf/WayriCAD_Constraint_Studio_Layer_Change_Guide.pdf)
+
 ## Save, refresh and recover
 
 Studio reads saved geometry, not unsaved editor changes. A clean workspace refreshes
