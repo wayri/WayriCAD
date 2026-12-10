@@ -10,7 +10,7 @@
 
 **What this plugin adds.** Review before/after geometry for jog refinement and same-net pad/via endpoint centering, then validate connectivity and DRC before applying.
 
-[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+[Full workflow parity checklist](../docs/KICAD11_FEATURE_PARITY.md) · [Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
 
 Use **Focus view** beside Compare to give Before, After or Side by side more space. **Exit focus** restores setup and proposals.
 

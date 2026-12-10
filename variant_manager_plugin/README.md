@@ -8,7 +8,7 @@
 
 **What this plugin adds.** Compare and merge variant definitions, recover saved states, and review changes with backups before applying them.
 
-[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+[Full workflow parity checklist](../docs/KICAD11_FEATURE_PARITY.md) · [Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
 
 | Start here | Link |
 |---|---|

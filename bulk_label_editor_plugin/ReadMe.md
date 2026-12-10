@@ -10,7 +10,7 @@
 
 **What this plugin adds.** Search PCB nets and preview wildcard or regex replacements for references, values, footprint fields and PCB text, then apply the reviewed rows.
 
-[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+[Full workflow parity checklist](../docs/KICAD11_FEATURE_PARITY.md) · [Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
 
 Browse PCB text and nets, preview bulk text changes, and apply the rows you reviewed.
 

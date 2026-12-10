@@ -10,7 +10,7 @@
 
 **What this plugin adds.** Generate reviewed protocol rule sets, clearance matrices and scoped layer profiles, then stage the rule changes for export.
 
-[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+[Full workflow parity checklist](../docs/KICAD11_FEATURE_PARITY.md) · [Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
 
 | Start here | Link |
 |---|---|

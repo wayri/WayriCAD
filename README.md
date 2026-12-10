@@ -132,7 +132,7 @@ Click any plugin for its user guide, setup steps, CLI usage, and model limits. *
 
 ### KiCad 11 native feature overlap
 
-Plugins marked **Under consideration** are candidates for reduced maintenance or eventual deprecation because KiCad 11 includes overlapping workflows. These are proposed maintenance changes. The marked plugins are available in WayriCAD 5.2.0. KiCad 11 is still in development, so any decision depends on checking the final release and the workflows listed below.
+Plugins marked **Under consideration** are candidates for reduced maintenance or eventual deprecation because KiCad 11 includes overlapping workflows. These are proposed maintenance changes. The marked plugins remain supported at their documented scope. Before reducing maintenance or deprecating a plugin, we require verified coverage of its complete supported workflow on a released KiCad 11 build, including automation and migration. All eight reviews remain open. [Full workflow parity checklist](docs/KICAD11_FEATURE_PARITY.md)
 
 | WayriCAD tool | Native workflow in KiCad 11 | What to check before changing maintenance |
 | --- | --- | --- |

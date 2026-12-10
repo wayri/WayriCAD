@@ -10,7 +10,7 @@
 
 **What this plugin adds.** Selectively localize symbols, footprints and models, unbundle or relink assets, and preview upgrades on a separate project copy.
 
-[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+[Full workflow parity checklist](../docs/KICAD11_FEATURE_PARITY.md) · [Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
 
 | Start here | Link |
 |---|---|

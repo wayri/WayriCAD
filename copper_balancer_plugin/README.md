@@ -10,7 +10,7 @@
 
 **What this plugin adds.** Inspect per-layer and per-tile density and deficits, compare pattern shapes and edge bands, and save a reviewed board copy with rejection diagnostics.
 
-[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+[Full workflow parity checklist](../docs/KICAD11_FEATURE_PARITY.md) · [Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
 
 | Start here | Link |
 |---|---|

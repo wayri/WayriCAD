@@ -10,7 +10,7 @@
 
 **What this plugin adds.** Preview candidate and rejected vias before applying a change, with explicit layer span, exclusions and per-candidate clearance feedback.
 
-[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+[Full workflow parity checklist](../docs/KICAD11_FEATURE_PARITY.md) · [Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
 
 Use **Focus view** above the board to hide setup and the candidate table temporarily. **Exit focus** restores their sizes and keeps the preview.
 

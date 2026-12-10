@@ -10,7 +10,7 @@
 
 **What this plugin adds.** Stage full-project composition, review source-to-target identity and hierarchy mappings, and review linked circuit updates with backups and native validation.
 
-[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+[Full workflow parity checklist](../docs/KICAD11_FEATURE_PARITY.md) · [Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
 
 | Start here | Link |
 |---|---|
