@@ -29,3 +29,11 @@ The source PCB SHA-256 is `08437dcfd8f304786d4f3444a26bd56c443661ea22bd25d69c390
 - [Pin-to-pin interface map](wayricad-5.1.2-pin-to-pin.png) shows the native KiCad 10 board data exported by WayriCAD 5.1.2 Pin Extractor. The selection is `U1,C1,C2,C3,BT1`, centered on `U1`. Timing and power labels are explicit display overrides. Links show shared nets between selected endpoints.
 
 The PNGs are browser captures of the generated offline HTML at 1440 × 920.
+
+## 5.2.0 release captures
+
+These are native Windows plugin screenshots from the 5.2.0 validation work. The PNGs are included at their original dimensions.
+
+- [QuickTherm top-side view](wayricad-5.2.0-marble-quicktherm-3d.png) and [bottom-side view](wayricad-5.2.0-marble-quicktherm-3d-bottom.png) use a model-path-adapted copy of the [public Berkeley Lab Marble design](https://github.com/BerkeleyLab/Marble/tree/a426777d92c0f22a546d4740b419a3937e0c1f90). KiCad 10.0.6 supplied the saved placements and FreeCAD 1.1 tessellated the placed STEP bodies. The steady-state study assigns 5.00 W to U1, 2.00 W to U35, 0.33 W to U36 and 0.60 W to U37, at 25 °C ambient. It models 676 solder-ball paths for U1 and exposed-pad solder paths for U36 and U37. The display omits the small ball solids. U35 uses board deposition with a footprint outline because its STEP model was unavailable. Probe labels show simulated package-body temperatures. The study uses assumed loads, cooling and effective package properties.
+- [Fanout Generator Focus view](wayricad-5.2.0-fanout-focus.png) uses a small validation fixture with an existing routed connection. The board canvas increased from 688 × 308 to 986 × 432 pixels when focused and returned to its original size on exit. The screenshot shows a preview with zero current candidates.
+- [Mechanical Check 2D workspace](wayricad-5.2.0-mechanical-2d.png) shows footprint envelopes, a measured gap and the findings panel on a validation fixture. This 2D check leaves component heights unchecked.

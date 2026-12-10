@@ -9,7 +9,7 @@
 
 **Open-source KiCad plugins for PCB design and simulation.** Find voltage drop and copper loss, screen signal integrity and return paths, and inspect steady-state or transient board temperatures. WayriCAD also covers trace impedance, BGA fanout, via stitching, BOMs and manufacturing review. Each plugin installs independently. KiCad 10 is the native validation target.
 
-[Install in KiCad](#install-and-open) · [Try the interactive PCB results demo](https://wayri.github.io/assets/demos/wayricad-results.html) · [Find a plugin](#all-27-plugins) · [What’s new in 5.2.0](#whats-new-in-520) · [Download the latest release](https://github.com/wayri/WayriCAD/releases/latest)
+[Install in KiCad](#install-and-open) · [Try the interactive PCB results demo](https://wayri.github.io/assets/demos/wayricad-results.html) · [Find a plugin](#all-27-plugins) · [What’s new in 5.2.0](#whats-new-in-520) · [Download 5.2.0](https://github.com/wayri/WayriCAD/releases/tag/v5.2.0)
 
 | Start with | Use |
 | --- | --- |
@@ -56,7 +56,25 @@
 - QuickTherm 3D STEP bodies, thermal contact modeling for leads and solder balls, and precise board and part probes.
 - Constraint-aware Quick SI and Trace RLC studies, and a local project MCP server.
 
-[Release 5.2.0 notes](docs/RELEASE_NOTES_5.2.0.md)
+[Download WayriCAD 5.2.0](https://github.com/wayri/WayriCAD/releases/tag/v5.2.0) · [Release notes](docs/RELEASE_NOTES_5.2.0.md) · [Screenshot sources](docs/images/SHOWCASE_SOURCES.md#520-release-captures)
+
+### QuickTherm interactive 3D on Marble
+
+Inspect the board from either side and probe board and component temperatures. The top-side view shows the FPGA STEP body and its simulated package temperature. The bottom-side view shows the U37 regulator probe. This steady-state example uses 7.93 W of assigned dissipation at 25 °C ambient.
+
+<a href="docs/images/wayricad-5.2.0-marble-quicktherm-3d.png"><img src="docs/images/wayricad-5.2.0-marble-quicktherm-3d.png" alt="QuickTherm interactive 3D top view of Marble with the U1 FPGA STEP body, a 50.6 °C package probe, and the temperature scale" width="1452"></a>
+
+[Open the bottom-side capture](docs/images/wayricad-5.2.0-marble-quicktherm-3d-bottom.png) · [QuickTherm user guide](quick_therm_plugin/QUICK_THERM_USER_GUIDE.md)
+
+### Larger layout viewports
+
+**Fanout Generator.** Focus view expands the board preview and keeps Fit, zoom and pan available. Candidate details and rejected items stay accessible below the preview.
+
+<a href="docs/images/wayricad-5.2.0-fanout-focus.png"><img src="docs/images/wayricad-5.2.0-fanout-focus.png" alt="Fanout Generator Focus view with the board preview expanded above the collapsed candidate details" width="1008"></a>
+
+**Mechanical Check.** The expanded 2D board view keeps the findings and measurements accessible next to the drawing.
+
+<a href="docs/images/wayricad-5.2.0-mechanical-2d.png"><img src="docs/images/wayricad-5.2.0-mechanical-2d.png" alt="Mechanical Check with an expanded 2D board view, a measured gap, and the findings panel" width="1184"></a>
 
 ## 5.1.2 showcase
 
