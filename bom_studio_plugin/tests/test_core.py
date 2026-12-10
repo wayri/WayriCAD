@@ -1,5 +1,6 @@
 from pathlib import Path
 from copy import deepcopy
+from datetime import datetime, timezone
 import csv
 import io
 import json
@@ -64,7 +65,15 @@ class ParserTests(unittest.TestCase):
  def test_leading_zero_ref_not_compressed(self):self.assertEqual(references(['R01','R02','R03'],True),'R01, R02, R03')
 
 class WorkspaceTests(Fixture):
- def test_fixture_complete(self):self.assertEqual(len(self.ws.rows()),11);self.assertEqual(self.ws.checks(),[])
+ def test_fixture_complete(self):
+  self.assertEqual(len(self.ws.rows()),11)
+  with patch('bomstudio.engine.datetime', wraps=datetime) as clock:
+   clock.now.return_value=datetime(2026,9,10,tzinfo=timezone.utc)
+   self.assertEqual(self.ws.checks(),[])
+   clock.now.return_value=datetime(2026,12,10,tzinfo=timezone.utc)
+   warnings=self.ws.checks()
+   self.assertTrue(warnings)
+   self.assertEqual({warning['code'] for warning in warnings},{'STALE_QUOTE'})
  def test_single_top_level_supported(self):self.assertTrue(self.ws.project.status()['native_write_supported'])
  def test_multiunit_counts_once(self):
   root=self.ws.project.root;doc=self.ws.project.documents[root];c=self.ws.project.components[5];m=c.members[0]
