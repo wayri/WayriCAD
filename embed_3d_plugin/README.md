@@ -2,6 +2,16 @@
 
 <img src="resources/icon-96.png" width="96" height="96" alt="WayriCAD Embed3D icon">
 
+## KiCad 11 overlap and maintenance
+
+**Under consideration for reduced maintenance or eventual deprecation.** KiCad 11 is still in development. This plugin is available in WayriCAD 5.2.0 while the native workflow and remaining differences are reviewed.
+
+**Native KiCad workflow.** PCB Editor’s Tools → Collect and Embed 3D Models collects external footprint model files into the board’s Embedded Files. [KiCad reference](https://docs.kicad.org/master/en/pcbnew/pcbnew.html)
+
+**What this plugin adds.** Selectively localize symbols, footprints and models, unbundle or relink assets, and preview upgrades on a separate project copy.
+
+[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+
 | Start here | Link |
 |---|---|
 | Download and install | [Latest release](https://github.com/wayri/WayriCAD/releases/latest) · [Installation guide](../docs/INSTALLATION.md) |

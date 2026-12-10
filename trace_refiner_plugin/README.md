@@ -2,6 +2,16 @@
 
 <img src="icon.png" width="64" height="64" alt="Trace Refiner icon">
 
+## KiCad 11 overlap and maintenance
+
+**Under consideration for reduced maintenance or eventual deprecation.** KiCad 11 is still in development. This plugin is available in WayriCAD 5.2.0 while the native workflow and remaining differences are reviewed.
+
+**Native KiCad workflow.** PCB Editor’s Tools → Cleanup Tracks & Vias merges collinear segments and removes redundant or dangling copper within its selected scope. [KiCad reference](https://docs.kicad.org/master/en/pcbnew/pcbnew.html#cleaning-up-tracks-and-vias)
+
+**What this plugin adds.** Review before/after geometry for jog refinement and same-net pad/via endpoint centering, then validate connectivity and DRC before applying.
+
+[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+
 Use **Focus view** beside Compare to give Before, After or Side by side more space. **Exit focus** restores setup and proposals.
 
 Remove small routing jogs or center off-center track contacts on an open KiCad 10 PCB. Choose **Routing jogs** or the separate **Pad / via centering** tab, preview the changes, validate them with native KiCad connectivity and DRC, then apply. This tool adjusts existing tracks; it does not route missing connections or tune signals.

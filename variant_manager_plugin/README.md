@@ -1,5 +1,15 @@
 # <img src="icon.png" width="48" height="48" alt="Variant Manager icon"> WayriCAD Variant Manager
 
+## KiCad 11 overlap and maintenance
+
+**Under consideration for reduced maintenance or eventual deprecation.** KiCad 11 is still in development. This plugin is available in WayriCAD 5.2.0 while the native workflow and remaining differences are reviewed.
+
+**Native KiCad workflow.** Schematic Editor’s Design Variants selector and Symbol Fields Table edit assembly overrides and export variant-aware BOMs. Native design variants were introduced in KiCad 10. [KiCad reference](https://docs.kicad.org/master/en/eeschema/eeschema.html)
+
+**What this plugin adds.** Compare and merge variant definitions, recover saved states, and review changes with backups before applying them.
+
+[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+
 | Start here | Link |
 |---|---|
 | Download and install | [Latest release](https://github.com/wayri/WayriCAD/releases/latest) · [Installation guide](../docs/INSTALLATION.md) |

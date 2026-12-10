@@ -2,6 +2,16 @@
 
 <img src="resources/icon-96.png" width="96" height="96" alt="Bulk Label Editor icon">
 
+## KiCad 11 overlap and maintenance
+
+**Under consideration for reduced maintenance or eventual deprecation.** KiCad 11 is still in development. This plugin is available in WayriCAD 5.2.0 while the native workflow and remaining differences are reviewed.
+
+**Native KiCad workflow.** Schematic Editor’s Bulk Edit Symbol Fields edits values and fields. PCB Editor’s Edit Text & Graphic Properties covers shared formatting and visibility of PCB text. [KiCad reference](https://docs.kicad.org/master/en/pcbnew/pcbnew.html#bulk-editing-text-and-graphics)
+
+**What this plugin adds.** Search PCB nets and preview wildcard or regex replacements for references, values, footprint fields and PCB text, then apply the reviewed rows.
+
+[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+
 Browse PCB text and nets, preview bulk text changes, and apply the rows you reviewed.
 
 | Start here | Link |

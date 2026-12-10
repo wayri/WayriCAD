@@ -2,6 +2,16 @@
 
 <img src="resources/icon-96.png" width="96" height="96" alt="WayriCAD Via Stitching icon">
 
+## KiCad 11 overlap and maintenance
+
+**Under consideration for reduced maintenance or eventual deprecation.** KiCad 11 is still in development. This plugin is available in WayriCAD 5.2.0 while the native workflow and remaining differences are reviewed.
+
+**Native KiCad workflow.** PCB Editor’s zone-based via stitching fills a region with vias. Guard zones place vias along the clearance envelope of a selected net. [KiCad reference](https://docs.kicad.org/kicad-python/board.html)
+
+**What this plugin adds.** Preview candidate and rejected vias before applying a change, with explicit layer span, exclusions and per-candidate clearance feedback.
+
+[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+
 Use **Focus view** above the board to hide setup and the candidate table temporarily. **Exit focus** restores their sizes and keeps the preview.
 
 Place reviewed through-via grids in filled copper, or add ground/guard vias

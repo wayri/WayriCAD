@@ -2,6 +2,16 @@
 
 <img src="resources/icon-96.png" width="96" height="96" alt="WayriCAD Copper Balancer icon">
 
+## KiCad 11 overlap and maintenance
+
+**Under consideration for reduced maintenance or eventual deprecation.** KiCad 11 is still in development. This plugin is available in WayriCAD 5.2.0 while the native workflow and remaining differences are reviewed.
+
+**Native KiCad workflow.** PCB Editor’s copper thieving zones generate isolated fill in a region to improve copper distribution while observing copper clearances. [KiCad reference](https://docs.kicad.org/doxygen/classZONE__FILLER.html)
+
+**What this plugin adds.** Inspect per-layer and per-tile density and deficits, compare pattern shapes and edge bands, and save a reviewed board copy with rejection diagnostics.
+
+[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+
 | Start here | Link |
 |---|---|
 | Download and install | [Latest release](https://github.com/wayri/WayriCAD/releases/latest) · [Installation guide](../docs/INSTALLATION.md) |

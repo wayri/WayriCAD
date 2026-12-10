@@ -2,6 +2,16 @@
 
 <img src="resources/icon-96.png" width="72" height="72" alt="Constraint Studio icon">
 
+## KiCad 11 overlap and maintenance
+
+**Under consideration for reduced maintenance or eventual deprecation.** KiCad 11 is still in development. This plugin is available in WayriCAD 5.2.0 while the native workflow and remaining differences are reviewed.
+
+**Native KiCad workflow.** PCB Editor’s Design Rule Editor handles individual rules. KiCad 11 net chains let rules and length tuning follow a signal through components. [KiCad reference](https://www.kicad.org/blog/2026/12/2026-End-of-Year-Fund-Drive-The-Year-Our-Contributors-Doubled/)
+
+**What this plugin adds.** Generate reviewed protocol rule sets, clearance matrices and scoped layer profiles, then stage the rule changes for export.
+
+[Suite maintenance review](../README.md#kicad-11-native-feature-overlap)
+
 | Start here | Link |
 |---|---|
 | Download and install | [Latest release](https://github.com/wayri/WayriCAD/releases/latest) · [Installation guide](../docs/INSTALLATION.md) |
