@@ -246,6 +246,9 @@ class PlotViewport(wx.Panel):
         if not self.camera.physical_aspect and self.name != '3D radiation':
             ranges[2] *= 4
         axes.set_box_aspect(ranges)
+        # A deliberate camera reset invalidates the fitted projection scale.
+        if hasattr(axes, '_fit_key'):
+            axes._fit_key = None
 
     def _style(self):
         background = '#111c28' if self.dark else '#f6f8fa'

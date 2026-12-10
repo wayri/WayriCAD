@@ -80,121 +80,255 @@ def evaluate_limits(board, thermal, field_map, manual_limits=None):
             "counts": counts, "rows": rows}
 
 
-def sample_probes(view, network, definitions):
-    """Sample nearest valid thermal cell; never extrapolate outside board/coverage."""
+def _field_at(view, network, side, layer, field_mode):
+    network = network or {}
+    layers = network.get("layers") or []
+    if layer is not None:
+        selected = next((field for field in layers if field.get("name") == layer), None)
+        field = selected or {"status": "unavailable", "reason": f"No modeled field on {layer}"}
+        return field, "layered_board_model", f"{layer} layer model"
+    if field_mode != "junction":
+        if layers:
+            field = layers[0 if side == "top" else -1]
+            return field, "layered_board_model", field["name"] + " layer model"
+        if network.get("board_field"):
+            return network["board_field"], "thin_sheet_board_model", "thin-sheet board model"
+    field = view.get("fields_by_side", {}).get(side) or view.get("field", {})
+    return field, "component_junction_interpolation", (
+        "steady screening junction interpolation" if network.get("display_time_s") is not None
+        else "junction interpolation")
+
+
+def _sample_field(field, x, y):
+    xs, ys, values = (field.get("x_centers_mm", []), field.get("y_centers_mm", []),
+                      field.get("values_c", []))
+    if field.get("status", "available") != "available" or not xs or not ys or not values:
+        return {"field_reason": field.get("reason") or "No supported thermal field at this position"}
+
+    def locate(axis, coordinate, centers):
+        edges = field.get(axis + "_edges_mm")
+        if edges and len(edges) == len(centers)+1:
+            index = len(centers)-1 if coordinate == edges[-1] else bisect_right(edges, coordinate)-1
+            return (index if 0 <= index < len(centers) else None), edges
+        return min(range(len(centers)), key=lambda i: abs(centers[i]-coordinate)), None
+
+    if field.get("support_hull_mm"):
+        from .thermal_board_view import _inside
+
+        if not _inside((x, y), field["support_hull_mm"]):
+            return {"field_reason": "Outside the junction interpolation support"}
+    i, xe = locate("x", x, xs)
+    j, ye = locate("y", y, ys)
+    if i is None or j is None or j >= len(values) or i >= len(values[j]):
+        return {"field_reason": "Outside modeled cell coverage"}
+    value = values[j][i]
+    if value is None or not math.isfinite(float(value)):
+        return {"field_reason": "Outside modeled or interpolated cell coverage"}
+    return {"temperature_c": float(value), "cell_center_mm": [xs[i], ys[j]],
+            "cell_bounds_mm": [xe[i], ye[j], xe[i+1], ye[j+1]] if xe is not None and ye is not None else None,
+            "field_method": "containing cell" if xe is not None and ye is not None else "nearest sample"}
+
+
+class ThermalProbeIndex:
+    """Index saved drill contours and component IDs for repeated hover queries."""
+
+    _bucket_mm = 2.
+
+    def __init__(self, view):
+        self.view = view
+        self.components = {part["id"]: part for part in view.get("components", [])}
+        self._drill_buckets = {}
+        self._large_drills = []
+        for drill in view.get("drills", []):
+            ring = drill["contour_mm"]
+            if not ring:
+                continue
+            xs, ys = zip(*ring)
+            left, top = self._bucket(min(xs), min(ys))
+            right, bottom = self._bucket(max(xs), max(ys))
+            if (right-left+1)*(bottom-top+1) > 64:
+                self._large_drills.append(drill)
+                continue
+            for i in range(left, right+1):
+                for j in range(top, bottom+1):
+                    self._drill_buckets.setdefault((i, j), []).append(drill)
+
+    def _bucket(self, x, y):
+        return math.floor(x / self._bucket_mm), math.floor(y / self._bucket_mm)
+
+    def nearby_drills(self, x, y):
+        from itertools import chain
+
+        return chain(self._drill_buckets.get(self._bucket(x, y), ()), self._large_drills)
+
+
+def _inside_board(view, x, y, index):
     from .thermal_board_view import _on_board, _inside
 
+    drills = index.nearby_drills(x, y) if index is not None and index.view is view else view.get("drills", [])
+    return (view.get("outline_status") == "valid"
+            and _on_board((x, y), view.get("outline", []))
+            and not any(_inside((x,y), drill["contour_mm"]) for drill in drills))
+
+
+def _board_readout(view, network, x, y, side, layer, field_mode, index=None):
+    x, y = float(x), float(y)
+    if side not in ("top", "bottom") or not all(map(math.isfinite, (x, y))):
+        raise ValueError("Probe needs finite coordinates and a top/bottom side.")
+    if layer is not None and (not isinstance(layer, str) or not layer.strip()):
+        raise ValueError("Probe layer must be a nonempty layer name.")
+    if field_mode not in ("auto", "junction") or (field_mode == "junction" and layer is not None):
+        raise ValueError("Probe field mode must be auto or junction, with layer selection in auto mode.")
+    on_board = _inside_board(view, x, y, index)
+    result = {"x_mm": x, "y_mm": y, "side": side, "on_board": on_board,
+              "temperature_c": None, "field_source": None, "field_layer": layer,
+              "field_z_mm": None, "field_method": None, "field_reason": None,
+              "field_kind": None, "cell_center_mm": None, "cell_bounds_mm": None,
+              "display_time_s": (network or {}).get("display_time_s")}
+    if not on_board:
+        result["field_reason"] = "Outside a verified board outline or inside a drilled void"
+        return result
+    field, source, label = _field_at(view, network, side, layer, field_mode)
+    result.update(field_source=label, field_kind=source,
+                  field_layer=field.get("name", layer), field_z_mm=field.get("z_mm"))
+    result.update(_sample_field(field, x, y))
+    return result
+
+
+def sample_probes(view, network, definitions, *, index=None):
+    """Sample the named or visible field and retain the original probe location."""
     definitions = list(definitions or [])
     if len(definitions) > 256:
         raise ValueError("At most 256 thermal probes are supported.")
     labels = set()
     rows = []
-    for index, probe in enumerate(definitions, 1):
+    for number, probe in enumerate(definitions, 1):
         if not isinstance(probe, dict):
             raise ValueError("Each probe must be an object with x_mm, y_mm and side.")
-        label = str(probe.get("label") or f"P{index}").strip()
+        label = str(probe.get("label") or f"P{number}").strip()
         side = str(probe.get("side", "top")).lower()
+        if not label or label in labels:
+            raise ValueError("Probe labels must be nonempty and unique.")
+        labels.add(label)
         try:
             x, y = float(probe["x_mm"]), float(probe["y_mm"])
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError("Probe x_mm and y_mm must be finite numbers.") from exc
-        if not label or label in labels or side not in ("top", "bottom") or not all(map(math.isfinite, (x, y))):
-            raise ValueError("Probe labels must be unique; side must be top/bottom and coordinates finite.")
-        labels.add(label)
-        row = {"label": label, "x_mm": x, "y_mm": y, "side": side,
-               "temperature_c": None, "status": "UNKNOWN", "source": None,
-               "method": "nearest cell center", "reason": None}
-        if view.get("outline_status") != "valid" or not _on_board((x, y), view.get("outline", [])) or any(_inside((x,y),drill["contour_mm"]) for drill in view.get("drills", [])):
-            row["reason"] = "Outside a verified board outline or inside a drilled void"
-            rows.append(row)
-            continue
-        if network and network.get("layers"):
-            field = network["layers"][0 if side == "top" else -1]
-            row["source"] = "layered_board_model"
-        elif network and network.get("board_field"):
-            field = network["board_field"]
-            row["source"] = "thin_sheet_board_model"
-        else:
-            field = view.get("fields_by_side", {}).get(side, {})
-            row["source"] = "component_junction_interpolation"
-        xs, ys, values = field.get("x_centers_mm", []), field.get("y_centers_mm", []), field.get("values_c", [])
-        if field.get("status", "available") != "available" or not xs or not ys or not values:
-            row["reason"] = field.get("reason") or "No supported thermal field at this position"
-        else:
-            column = min(range(len(xs)), key=lambda i: abs(xs[i] - x))
-            line = min(range(len(ys)), key=lambda i: abs(ys[i] - y))
-            value = values[line][column]
-            if value is None or not math.isfinite(float(value)):
-                row["reason"] = "Outside modeled or interpolated cell coverage"
-            else:
-                row.update(temperature_c=float(value), status="ESTIMATE")
-        rows.append(row)
+        layer, mode = probe.get("layer"), probe.get("field_mode", "auto")
+        field = _board_readout(view, network, x, y, side, layer, mode, index)
+        rows.append({"label": label, "x_mm": x, "y_mm": y, "side": side,
+                     "layer": layer, "field_mode": mode,
+                     "temperature_c": field["temperature_c"],
+                     "status": "ESTIMATE" if field["temperature_c"] is not None else "UNKNOWN",
+                     "source": field["field_kind"], "field_layer": field["field_layer"],
+                     "field_z_mm": field["field_z_mm"], "method": field["field_method"],
+                     "cell_center_mm": field["cell_center_mm"], "cell_bounds_mm": field["cell_bounds_mm"],
+                     "display_time_s": field["display_time_s"], "reason": field["field_reason"]})
     return rows
 
 
-def cursor_readout(view, network, x_mm, y_mm, side):
-    """Inspect one visible board cell and any footprint directly under the cursor.
+def _component_details(part, network, limits):
+    reference = part["reference"]
+    network = network or {}
+    model = next((row for row in network.get("components", []) if row["reference"] == reference), None)
+    results = model if model is not None else part
+    resistance = None if results.get("package_contacts") else results.get("resistance_k_per_w")
+    check = next((row for row in (limits or {}).get("rows", []) if row["reference"] == reference), None)
+    return {"reference": reference, "id": part["id"], "side": part.get("side"),
+            "value": part.get("value"), "position_mm": part.get("position_mm"),
+            "power_w": results.get("power_w"),
+            "junction_c": results.get("junction_c"),
+            "screening_junction_c": part.get("junction_c") if "display_time_s" not in network else None,
+            "model_junction_c": model.get("junction_c") if model is not None else None,
+            "body_c": results.get("body_c") if "body_c" in results else
+                results.get("component_temperature_c") if results.get("temperature_kind") == "body" else None,
+            "board_site_c": results.get("board_site_c"), "sink_c": results.get("sink_c"),
+            "step_face_c": (results.get("step_package") or {}).get("face_temperature_c"),
+            "source_peak_c": results.get("source_peak_c"), "heat_path": results.get("heat_path"),
+            "resistance_k_per_w": resistance,
+            "component_model": results.get("component_model") or results.get("junction_model"),
+            "temperature_kind": results.get("temperature_kind"),
+            "limit_status": frame_limit_status(check, results.get("junction_c")) if check else None,
+            "minimum_c": check.get("minimum_c") if check else None,
+            "maximum_c": check.get("maximum_c") if check else None,
+            "issues": list(part.get("issues", [])),
+            "display_time_s": network.get("display_time_s")}
 
-    The field source is explicit so an interpolated junction estimate cannot be
-    mistaken for a solved board-surface temperature.
-    """
-    from .thermal_board_view import _on_board, _inside
 
-    x, y = float(x_mm), float(y_mm)
-    if side not in ("top", "bottom") or not all(map(math.isfinite, (x, y))):
-        raise ValueError("Cursor needs finite coordinates and a top/bottom side.")
-    output = {"x_mm": x, "y_mm": y, "side": side, "on_board": False,
-              "temperature_c": None, "field_source": None,
-              "reference": None, "component_id": None, "junction_c": None,
-              "model_junction_c": None}
-    if view.get("outline_status") != "valid" or not _on_board((x, y), view.get("outline", [])) or any(_inside((x,y),drill["contour_mm"]) for drill in view.get("drills", [])):
-        return output
-    output["on_board"] = True
-    if network and network.get("layers"):
-        field = network["layers"][0 if side == "top" else -1]
-        output["field_source"] = field["name"] + " layer model"
-    elif network and network.get("board_field"):
-        field = network["board_field"]
-        output["field_source"] = "thin-sheet board model"
+def component_context(view, network, reference, *, limits=None):
+    """Return temperatures and setup evidence for an exact footprint reference."""
+    part = next((item for item in view.get("components", []) if item.get("reference") == reference), None)
+    return _component_details(part, network, limits) if part else None
+
+
+def cursor_readout(view, network, x_mm, y_mm, side, *,
+                   layer=None, component_id=None, limits=None, field_mode="auto", pick_component=True,
+                   index=None):
+    """Inspect the sampled board cell and optionally the exact rendered part."""
+    if index is not None and index.view is not view:
+        index = None
+    output = _board_readout(view, network, x_mm, y_mm, side, layer, field_mode, index)
+    output.update(reference=None, component_id=None, junction_c=None, model_junction_c=None, component=None)
+    if component_id is not None:
+        part = (index.components.get(component_id) if index is not None else
+                next((row for row in view.get("components", []) if row.get("id") == component_id), None))
     else:
-        field = view.get("fields_by_side", {}).get(side, {})
-        output["field_source"] = "junction interpolation"
-    xs, ys, values = (field.get("x_centers_mm", []),
-                      field.get("y_centers_mm", []), field.get("values_c", []))
-    if xs and ys and values and field.get("status", "available") == "available":
-        def cell_index(axis, coordinate, centers):
-            edges = field.get(axis + "_edges_mm")
-            if edges and len(edges) == len(centers)+1:
-                index = bisect_right(edges, coordinate)-1
-                return index if 0 <= index < len(centers) else None
-            return min(range(len(centers)), key=lambda i: abs(centers[i]-coordinate))
-
-        i, j = cell_index("x", x, xs), cell_index("y", y, ys)
-        if i is not None and j is not None and j < len(values) and i < len(values[j]):
-            value = values[j][i]
-            if value is not None and math.isfinite(float(value)):
-                output["temperature_c"] = float(value)
-    candidates = []
-    for part in view.get("components", []):
-        if part.get("side") != side or not part.get("position_mm"):
-            continue
-        bbox = part.get("bbox_mm")
-        if bbox and len(bbox) == 4:
-            hit = bbox[0] <= x <= bbox[2] and bbox[1] <= y <= bbox[3]
-        else:
-            px, py = part["position_mm"]
-            hit = math.hypot(x-px, y-py) <= 1.0
-        if hit:
-            px, py = part["position_mm"]
-            candidates.append(((x-px)**2+(y-py)**2, part))
-    if candidates:
-        part = min(candidates, key=lambda item: item[0])[1]
-        model = next((row for row in (network or {}).get("components", [])
-                      if row["reference"] == part["reference"]), {})
-        output.update(reference=part["reference"], component_id=part["id"],
-                      junction_c=part.get("junction_c"),
-                      model_junction_c=model.get("junction_c"))
+        part = None
+        if pick_component and output["on_board"]:
+            x, y = output["x_mm"], output["y_mm"]
+            nearest = math.inf
+            for candidate in view.get("components", []):
+                if candidate.get("side") != side or not candidate.get("position_mm"):
+                    continue
+                px, py = candidate["position_mm"]
+                distance = (x-px)**2+(y-py)**2
+                bbox = candidate.get("bbox_mm")
+                hit = (bbox[0] <= x <= bbox[2] and bbox[1] <= y <= bbox[3]) if bbox and len(bbox) == 4 else distance <= 1.
+                if hit and distance < nearest:
+                    nearest, part = distance, candidate
+    if part:
+        details = _component_details(part, network, limits)
+        output.update(reference=details["reference"], component_id=details["id"],
+                      junction_c=(details["junction_c"] if details["display_time_s"] is not None else part.get("junction_c")),
+                      model_junction_c=details["model_junction_c"],
+                      component=details)
     return output
+
+
+def cursor_text(info):
+    """Readable two-line hover status shared by the two native workspaces."""
+    side = info["side"].title()
+    if info.get("display_time_s") is not None:
+        side += f" · t {info['display_time_s']:.4g} s"
+    if info["temperature_c"] is None:
+        field = info["field_reason"]
+        if info.get("field_source"):
+            field = info["field_source"] + " · " + field
+    else:
+        field = f"{info['field_source']} {info['temperature_c']:.2f} °C · {info['field_method']}"
+        if info.get("cell_center_mm"):
+            x, y = info["cell_center_mm"]
+            field += f" ({x:.2f}, {y:.2f} mm)"
+    text = f"{side} · X {info['x_mm']:.2f} mm · Y {info['y_mm']:.2f} mm · {field}"
+    part = info.get("component")
+    if part is None:
+        return text
+    identity = part["reference"] + (" " + part["value"] if part.get("value") else "")
+    details = [identity, part["side"] or "side unknown"]
+    for name, label, unit in (("power_w","P","W"),("junction_c","Tj","°C"),("body_c","body","°C"),
+                              ("step_face_c","STEP face","°C"),("board_site_c","board contact","°C"),
+                              ("sink_c","sink","°C")):
+        if part.get(name) is not None:
+            details.append(f"{label} {part[name]:.3g} {unit}")
+    if part["junction_c"] is None:
+        details.append("Tj unknown")
+    if part.get("heat_path"):
+        details.append(str(part["heat_path"]))
+    if part.get("resistance_k_per_w") is not None:
+        details.append(f"Rθ {part['resistance_k_per_w']:.3g} K/W")
+    if part.get("limit_status"):
+        details.append("Tj limit " + part["limit_status"])
+    return text + "\n" + " · ".join(details)
 
 
 def board_point_from_3d(axes, pixel_x, pixel_y, board_z_mm):
@@ -259,7 +393,7 @@ def transient_frame_network(network, index):
                 scale=float(np.interp(frame['time_s'],[point[0] for point in points],[point[1] for point in points]))
         else:scale=1.
         power=definition['power_w']*scale;resistance=definition.get('junction_resistance_k_per_w')
-        row.update(board_site_c=contact,power_w=power)
+        row.update(board_site_c=None if row.get('heat_path') == 'heatsink' else contact,power_w=power)
         row['source_peak_c']=max(temperatures[node] for node,_ in definition['nodes'])
         row.pop('source_peak_cell',None)
         row['junction_peak_proxy_c']=None
@@ -293,8 +427,9 @@ def transient_frame_network(network, index):
                 row['radiation_w']=area*definition['emissivity']*5.670374419e-8*((value+273.15)**4-(ambient+273.15)**4)
         else:
             row.update(junction_c=None if resistance is None else contact+power*resistance,
+                       resistance_k_per_w=resistance,
                        junction_model='Massless package offset from transient contact; no die heat capacity')
-        row['sink_c']=contact if row.get('sink_c') is not None else None
+        row['sink_c']=contact if row.get('heat_path') == 'heatsink' or row.get('sink_c') is not None else None
         components.append(row)
     result['components']=components
     if result.get('package_conduction'):

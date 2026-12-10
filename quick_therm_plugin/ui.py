@@ -17,7 +17,7 @@ from .plot_canvas import FigureCanvasWxAgg, NavigationToolbar2WxAgg
 
 
 from .thermal_inputs import _parse_sink_areas
-from .thermal_plot import update_component_hover
+from .thermal_plot import component_at_event, update_component_hover
 from .thermal_review import parse_temperature
 from .screening_setup import STARTING_VALUES
 
@@ -230,6 +230,7 @@ class QuickThermFrame(wx.Frame):
         self.therm_sankey.Enable(not self._busy and bool(self.thermal_bundle.get("quick_therm")))
         self.therm_sink_button.Enable(not self._busy)
         self.therm_sync.Enable(not self._busy and bool(self.thermal_bundle))
+        self.therm_all_step.Enable(not self._busy and bool(self.thermal_bundle.get('source_sha256')))
         self.cancel.Enable(self._busy)
         self._therm_controls()
 
@@ -330,6 +331,12 @@ class QuickThermFrame(wx.Frame):
                     self._component_storage={}
                 if getattr(self,'_package_contacts_board_sha',None)!=source_hash:
                     self._package_contacts=[]
+                if getattr(self,'_fixed_boundaries_board_sha',None)!=source_hash:
+                    self._fixed_temperature_boundaries=[]
+                    self.therm_fixed_boundaries.SetLabel('Fixed-temperature edges / zones…')
+                if getattr(self,'_step_packages_board_sha',None)!=source_hash:
+                    self._step_packages={}
+                    self._update_step_package_button()
                 if self._copper_loss_import and self._copper_loss_import.get('source_sha256')!=source_hash:
                     self._copper_loss_import=None
                     self.therm_copper_loss_status.SetLabel('Copper losses: re-import a Quick PI result for the new PCB revision')
@@ -467,7 +474,7 @@ class QuickThermFrame(wx.Frame):
         setup=wx.FlexGridSizer(0,2,6,8);setup.AddGrowableCol(1)
         self.therm_input_mode=ReadableChoice(page,choices=['Scanned values + edits','Saved fields only'])
         self.therm_input_mode.SetSelection(0)
-        self.therm_env=ReadableChoice(page,choices=['Air','Vacuum','Forced air','Potting','Sealed enclosure']);self.therm_env.SetSelection(0)
+        self.therm_env=ReadableChoice(page,choices=['Air','Vacuum','Forced air','Potting','Sealed enclosure','Low pressure']);self.therm_env.SetSelection(0)
         self.therm_ambient=wx.TextCtrl(page,value='20',size=(80,-1))
         self.therm_manual_button=wx.Button(page,label='▦  Component inputs')
         self.therm_manual_button.Bind(wx.EVT_BUTTON,self.on_manual_setup)
@@ -496,17 +503,31 @@ class QuickThermFrame(wx.Frame):
         vacuum_row.Add(self.therm_board_r,0)
         layout.Add(vacuum_row,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,10)
         advanced=wx.CollapsiblePane(page,label='Environment boundaries',style=wx.CP_DEFAULT_STYLE|wx.CP_NO_TLW_RESIZE)
+        self.therm_environment_pane=advanced
         advanced_host=advanced.GetPane();advanced_form=wx.FlexGridSizer(0,2,6,8);advanced_form.AddGrowableCol(1)
         self.therm_explicit_h=wx.TextCtrl(advanced_host,value='20')
+        self.therm_pressure_pa=wx.TextCtrl(advanced_host)
+        self.therm_pressure_pa.SetHint('Reviewed absolute pressure')
+        self.therm_low_pressure_h=wx.TextCtrl(advanced_host)
+        self.therm_low_pressure_h.SetHint('Reviewed coefficient, or 0')
         self.therm_enclosure_c=wx.TextCtrl(advanced_host,value='20')
         self.therm_potting_k=wx.TextCtrl(advanced_host,value='1')
         self.therm_potting_thickness=wx.TextCtrl(advanced_host,value='2')
         self.therm_potting_outer_h=wx.TextCtrl(advanced_host,value='10')
-        for label,ctrl in [('Explicit convection h W/m²K',self.therm_explicit_h),('Fixed enclosure °C',self.therm_enclosure_c),('Potting conductivity W/mK',self.therm_potting_k),('Potting thickness mm',self.therm_potting_thickness),('Potting outer h W/m²K',self.therm_potting_outer_h)]:
+        for label,ctrl in [('Explicit convection h W/m²K',self.therm_explicit_h),('Fixed enclosure °C',self.therm_enclosure_c),('Absolute pressure Pa',self.therm_pressure_pa),('Low-pressure h W/m²K',self.therm_low_pressure_h),('Potting conductivity W/mK',self.therm_potting_k),('Potting thickness mm',self.therm_potting_thickness),('Potting outer h W/m²K',self.therm_potting_outer_h)]:
             caption=wx.StaticText(advanced_host,label=label);caption.Wrap(140)
             advanced_form.Add(caption,0,wx.ALIGN_CENTER_VERTICAL);advanced_form.Add(ctrl,1,wx.EXPAND)
             ctrl.Bind(wx.EVT_TEXT,self._invalidate_thermal)
-        advanced_box=wx.BoxSizer(wx.VERTICAL);advanced_box.Add(advanced_form,1,wx.EXPAND|wx.ALL,6)
+        advanced_box=wx.BoxSizer(wx.VERTICAL)
+        advanced_box.Add(advanced_form,1,wx.EXPAND|wx.ALL,6)
+        self.therm_convection_on=wx.CheckBox(advanced_host,label='Surface convection')
+        self.therm_radiation_on=wx.CheckBox(advanced_host,label='Surface radiation')
+        self.therm_fixtures_on=wx.CheckBox(advanced_host,label='Conduction through selected mounts')
+        for control in (self.therm_convection_on,self.therm_radiation_on,self.therm_fixtures_on):
+            control.SetValue(True)
+            control.SetToolTip('Applies to the multilayer model. Board and package conduction remain active.')
+            control.Bind(wx.EVT_CHECKBOX,self._invalidate_thermal)
+            advanced_box.Add(control,0,wx.LEFT|wx.RIGHT|wx.BOTTOM,6)
         advanced_host.SetSizer(advanced_box);layout.Add(advanced,0,wx.EXPAND|wx.LEFT|wx.RIGHT,10)
         self.therm_transient_pane=wx.CollapsiblePane(page,label='Transient setup',style=wx.CP_DEFAULT_STYLE|wx.CP_NO_TLW_RESIZE)
         transient_host=self.therm_transient_pane.GetPane();transient_box=wx.BoxSizer(wx.VERTICAL)
@@ -655,6 +676,14 @@ class QuickThermFrame(wx.Frame):
         model_layout.Add(contacts_note,0,wx.TOP|wx.BOTTOM,6)
         model_layout.Add(mount_row,0,wx.EXPAND)
         model_layout.Add(self.therm_mount_mechanical,0,wx.TOP,5)
+        self._fixed_temperature_boundaries=[]
+        self.therm_fixed_boundaries=wx.Button(model_pane,label='Fixed-temperature edges / zones…')
+        self.therm_fixed_boundaries.Bind(wx.EVT_BUTTON,self._edit_fixed_boundaries)
+        model_layout.Add(self.therm_fixed_boundaries,0,wx.EXPAND|wx.TOP,6)
+        self._step_packages={}
+        self.therm_step_packages=wx.Button(model_pane,label='STEP package conduction…')
+        self.therm_step_packages.Bind(wx.EVT_BUTTON,self._edit_step_packages)
+        model_layout.Add(self.therm_step_packages,0,wx.EXPAND|wx.TOP,6)
         losses=wx.Button(model_pane,label='Import PI copper losses…')
         losses.Bind(wx.EVT_BUTTON,self._import_copper_losses)
         model_layout.Add(losses,0,wx.EXPAND|wx.TOP,6)
@@ -727,9 +756,9 @@ class QuickThermFrame(wx.Frame):
             button.Bind(wx.EVT_BUTTON,lambda e,mode=mode:self._set_thermal_view(mode))
             switch.Add(button,0,wx.RIGHT,4)
             if mode=='3D overview':self.therm_3d_button=button
-        self.therm_step_models=wx.CheckBox(visual_host,label='STEP models')
-        self.therm_step_models.SetValue(False)
-        self.therm_step_models.SetToolTip('Load actual saved STEP models with KiCad and FreeCAD when running. Missing models remain footprint outlines.')
+        self.therm_step_models=wx.CheckBox(visual_host,label='STEP parts')
+        self.therm_step_models.SetValue(True)
+        self.therm_step_models.SetToolTip('Load saved STEP models for selected heat sources with KiCad and FreeCAD. Missing models use footprint outlines.')
         self.therm_step_models.Bind(wx.EVT_CHECKBOX,self._invalidate_thermal)
         switch.Add(self.therm_step_models,0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,5)
         self.therm_mode=ReadableChoice(visual_host,choices=['Top-side map','Bottom-side map','Top-side contour','Bottom-side contour',
@@ -771,7 +800,7 @@ class QuickThermFrame(wx.Frame):
         self.therm_navigation=NavigationToolbar2WxAgg(self.therm_canvas);self.therm_navigation.Realize()
         visual.Add(self.therm_navigation,0,wx.EXPAND)
         visual.Add(self.therm_canvas,1,wx.EXPAND)
-        self.therm_cursor=wx.StaticText(visual_host,label='Hover to inspect · drag to pan · wheel to zoom · 3D: drag to orbit')
+        self.therm_cursor=wx.StaticText(visual_host,label='Hover to inspect · drag to pan · wheel to zoom · 3D: drag to orbit\n ')
         visual.Add(self.therm_cursor,0,wx.EXPAND|wx.TOP,4)
         visual_host.SetSizer(visual)
 
@@ -792,6 +821,15 @@ class QuickThermFrame(wx.Frame):
         for label,ctrl in [('Azimuth',self.therm_azim),('Elevation',self.therm_elev)]:
             angles.Add(wx.StaticText(details,label=label),0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,4);angles.Add(ctrl,0,wx.RIGHT,5)
         detail_layout.Add(angles,0,wx.ALL,8)
+        self.therm_full_3d = wx.CheckBox(details, label='Full 3D detail')
+        self.therm_full_3d.SetToolTip('Show all modeled layers, saved drills and loaded STEP bodies. Dense boards may take time to draw.')
+        self.therm_full_3d.Disable()
+        self.therm_full_3d.Bind(wx.EVT_CHECKBOX, lambda e:self._draw_thermal(preserve_camera=True))
+        detail_layout.Add(self.therm_full_3d,0,wx.LEFT|wx.BOTTOM,8)
+        self.therm_all_step = wx.Button(details, label='Load all STEP parts')
+        self.therm_all_step.SetToolTip('Load available models for the whole saved PCB without rerunning the thermal solve.')
+        self.therm_all_step.Bind(wx.EVT_BUTTON, self._load_all_thermal_step)
+        detail_layout.Add(self.therm_all_step,0,wx.LEFT|wx.BOTTOM,8)
         self.therm_sync=wx.Button(details,label='Read PCB selection');self.therm_sync.Bind(wx.EVT_BUTTON,self._sync_thermal_selection)
         detail_layout.Add(self.therm_sync,0,wx.ALL,8)
         details.SetSizer(detail_layout);inspector.AddPage(details,'Details')
@@ -867,7 +905,8 @@ class QuickThermFrame(wx.Frame):
             'Vacuum: convection is zero. Review emissivity and fixture conduction; in-air RθJA is not used.' if vacuum else
             'Forced air: enter the effective convection coefficient.' if environment==2 else
             'Potting: declared coating resistance to external ambient.' if environment==3 else
-            'Sealed enclosure: fixed enclosure temperature boundary.'))
+            'Sealed enclosure: fixed enclosure temperature boundary.' if environment==4 else
+            'Low pressure: enter absolute pressure and effective gas heat transfer for the board and any exposed sink. Use 0 to disable gas heat transfer.'))
         # These are input mappings, not a statement of which heat path a run uses.
         for ctrl in (self.therm_ja,self.therm_jb,self.therm_jc,self.therm_model_jb):
             ctrl.Enable(not self._busy)
@@ -881,6 +920,13 @@ class QuickThermFrame(wx.Frame):
             ctrl.Enable(selected in (0,1) and environment==0 and not self._busy)
         self.therm_explicit_h.Enable(environment in (2,4) and not self._busy)
         self.therm_enclosure_c.Enable(environment==4 and not self._busy)
+        self.therm_convection_on.Enable(selected==1 and not vacuum and not self._busy)
+        self.therm_radiation_on.Enable(selected==1 and not self._busy)
+        self.therm_fixtures_on.Enable(selected==1 and not self._busy)
+        self.therm_fixed_boundaries.Enable(selected==1 and not self._busy)
+        self.therm_step_packages.Enable(selected==1 and not self._busy and bool(self.inventory.get('component_references')))
+        self.therm_pressure_pa.Enable(environment==5 and not self._busy)
+        self.therm_low_pressure_h.Enable(environment==5 and not self._busy)
         for ctrl in (self.therm_potting_k,self.therm_potting_thickness,self.therm_potting_outer_h):
             ctrl.Enable(environment==3 and not self._busy)
         if hasattr(self,'therm_sink_button'):
@@ -898,6 +944,8 @@ class QuickThermFrame(wx.Frame):
         self._update_thermal_timeline()
 
     def _thermal_environment_changed(self,event=None):
+        if self.therm_env.GetSelection()==5:
+            self.therm_environment_pane.Collapse(False)
         self._invalidate_thermal(event)
         self._therm_input_page.Layout();self._therm_input_page.FitInside()
 
@@ -1059,6 +1107,36 @@ class QuickThermFrame(wx.Frame):
         self._invalidate_thermal()
         self.status.SetLabel(f'{len(updated)} component RC definitions. Run to compute their heating.')
 
+    def _edit_fixed_boundaries(self,event=None):
+        from .fixed_boundary_ui import edit_boundaries
+        edited = edit_boundaries(self,self._fixed_temperature_boundaries,self.inventory)
+        if edited is None:
+            return
+        self._fixed_temperature_boundaries = edited
+        self._fixed_boundaries_board_sha = self.inventory.get('source_sha256')
+        self._update_fixed_boundary_button()
+        self._invalidate_thermal()
+
+    def _update_fixed_boundary_button(self):
+        count = len(self._fixed_temperature_boundaries)
+        self.therm_fixed_boundaries.SetLabel(
+            f'Fixed-temperature edges / zones ({count})…' if count else 'Fixed-temperature edges / zones…')
+
+    def _edit_step_packages(self,event=None):
+        from .step_package_ui import edit_step_packages
+        edited = edit_step_packages(self,self._step_packages,self.inventory.get('component_references',[]),self.board_path)
+        if edited is None:
+            return
+        self._step_packages = edited
+        self._step_packages_board_sha = self.inventory.get('source_sha256')
+        self._update_step_package_button()
+        self._invalidate_thermal()
+
+    def _update_step_package_button(self):
+        count = len(self._step_packages)
+        self.therm_step_packages.SetLabel(
+            f'STEP package conduction ({count})…' if count else 'STEP package conduction…')
+
     def _edit_package_contacts(self,event=None):
         from wayricad_runtime.package_contact_editor import edit_package_contacts
         if getattr(self,'_package_contacts_board_sha',None)!=self.inventory.get('source_sha256'):
@@ -1179,11 +1257,31 @@ class QuickThermFrame(wx.Frame):
         self._thermal_mode_changed()
         if not self.thermal_bundle:self.status.SetLabel('Run thermal first to inspect interactive board results.')
 
+    def _load_all_thermal_step(self, event=None):
+        fingerprint = self.thermal_bundle.get('source_sha256')
+        if self._busy or not fingerprint:
+            return
+        from .component_models import load_component_models
+        board_path = self.board_path
+
+        def apply_models(models):
+            self.thermal_bundle['board_thermal_view']['component_models'] = models
+            coverage = models['coverage']
+            _wrap_text(self.therm_status,
+                       f"STEP models · {len(coverage['loaded'])} loaded · {len(coverage['missing'])} gaps")
+            self._set_thermal_view('3D overview')
+
+        self._task(lambda: load_component_models(board_path, fingerprint, self._cancel.is_set),
+                   apply_models, 'Loading saved STEP geometry…')
+
     def _fit_thermal_view(self,event=None):
         if not self.therm_figure.axes:return
         if self.therm_mode.GetStringSelection()=='3D overview':
             from .thermal_plot import fit_thermal_3d
-            fit_thermal_3d(self.therm_figure.axes[0]);self.therm_canvas.draw_idle()
+            axes = self.therm_figure.axes[0]
+            axes._thermal_auto_fit = True
+            fit_thermal_3d(axes, reset_limits=True)
+            self.therm_canvas.draw_idle()
         else:self._draw_thermal()
 
     def _therm_model_changed(self,event):
@@ -1287,7 +1385,8 @@ class QuickThermFrame(wx.Frame):
 
     def on_quick_therm(self,event=None):
         if self._busy or self._source_dirty:return
-        environment=('air','vacuum','forced_air','potting','sealed')[self.therm_env.GetSelection()]
+        from .thermal_environments import ENVIRONMENTS
+        environment=ENVIRONMENTS[self.therm_env.GetSelection()]
         try:self._prepare_automatic_setup(environment)
         except ValueError as exc:
             self.therm_status.SetLabel(str(exc));self.status.SetLabel(str(exc));return
@@ -1346,6 +1445,8 @@ class QuickThermFrame(wx.Frame):
                          ('maximum_c',self.therm_limit_max.GetValue())) if name},
                      'probes':list(self.therm_probe_definitions)}
             request['load_step_models']=self.therm_step_models.GetValue()
+            if request['load_step_models']:
+                request['step_display_references']=references
             from wayricad_runtime.thermal_materials import matching_material_selections
             if self.therm_model_enabled.GetValue() and self.therm_model_kind.GetSelection() in (1,2):
                 request['material_library']=matching_material_selections(self._thermal_materials,self._thermal_material_values())
@@ -1408,6 +1509,14 @@ class QuickThermFrame(wx.Frame):
                 if environment in ('forced_air','sealed'):
                     settings['board_h_w_m2k']=float(self.therm_explicit_h.GetValue())
                 if environment=='sealed':settings['enclosure_temperature_c']=float(self.therm_enclosure_c.GetValue())
+                if environment=='low_pressure':
+                    try:
+                        pressure=float(self.therm_pressure_pa.GetValue())
+                        gas_h=float(self.therm_low_pressure_h.GetValue())
+                    except ValueError as exc:
+                        raise ValueError('Enter absolute pressure in Pa and a reviewed low-pressure h in W/m²K.') from exc
+                    settings.update(ambient_pressure_pa=pressure, board_h_w_m2k=gas_h,
+                                    board_airflow_m_s=0, sink_airflow_m_s=0)
                 if environment=='potting':
                     settings.update(potting_k_w_mk=float(self.therm_potting_k.GetValue()),potting_thickness_mm=float(self.therm_potting_thickness.GetValue()),potting_outer_h_w_m2k=float(self.therm_potting_outer_h.GetValue()))
                 if self.therm_time_enabled.GetValue():
@@ -1416,6 +1525,15 @@ class QuickThermFrame(wx.Frame):
                     settings['sink_exposed_area_mm2']=_parse_sink_areas(self.therm_sink_area.GetValue(),sinks)
                 if model_index==1:
                     request['thermal_model_kind']='multilayer'
+                    if self._fixed_temperature_boundaries:
+                        settings['fixed_temperature_boundaries']=self._fixed_temperature_boundaries
+                    if self._step_packages:
+                        settings['step_component_models']=self._step_packages
+                    settings['rejection_paths']={
+                        'convection':self.therm_convection_on.GetValue(),
+                        'radiation':self.therm_radiation_on.GetValue(),
+                        'fixtures':self.therm_fixtures_on.GetValue(),
+                    }
                     settings.update({'dielectric_k_w_mk':float(self.therm_dielectric_k.GetValue()),
                                      'copper_k_w_mk':float(self.therm_copper_k.GetValue()),
                                      'via_plating_mm':float(self.therm_plating.GetValue()),
@@ -1424,7 +1542,7 @@ class QuickThermFrame(wx.Frame):
                                          'temperature_c':float(self.therm_mount_temp.GetValue()),
                                          'contact_r_k_w':float(self.therm_mount_r.GetValue()),
                                          'mechanical_contact':self.therm_mount_mechanical.GetValue() and not self._therm_mount_candidates[i]['plated']}
-                                         for i in range(self.therm_mounts.GetCount()) if self.therm_mounts.IsChecked(i)]})
+                                         for i in range(self.therm_mounts.GetCount()) if self.therm_fixtures_on.GetValue() and self.therm_mounts.IsChecked(i)]})
                 elif model_index==2:
                     request['thermal_model_kind']='calculix'
                     request['calculix_settings']={
@@ -1509,7 +1627,9 @@ class QuickThermFrame(wx.Frame):
                 hi=max(row['sampled_max_c'] for row in layers)
                 board+=(f" · {len(layers)} copper layers {lo:.3g}–{hi:.3g} °C"
                         f" · fixture flux {balance.get('mount_flux_w',0):.3g} W"
-                        f" · heat residual {balance['residual_w']:.3g} W")
+                        + (f" · edge / zone flux {balance['prescribed_boundary_flux_w']:.3g} W"
+                           if 'prescribed_boundary_flux_w' in balance else '')
+                        + f" · heat residual {balance['residual_w']:.3g} W")
             else:
                 field=network['board_field']
                 board+=(f" · modeled board {field['sampled_min_c']:.3g}–{field['sampled_max_c']:.3g} °C"
@@ -1566,7 +1686,8 @@ class QuickThermFrame(wx.Frame):
                         item.get('side','—'),path,num(row.get('resistance_k_per_w') if row else None),
                         num(row.get('rise_above_ambient_k') if row else None),num(model.get('board_site_c')),
                         num(model.get('sink_c')),num(model.get('component_temperature_c',model.get('junction_c'))),num(xy[0]),num(xy[1]),
-                        (model.get('temperature_kind','junction').capitalize()+' RC' if model.get('storage_node') is not None else
+                        ('STEP peak body' if model.get('step_package') else
+                         model.get('temperature_kind','junction').capitalize()+' RC' if model.get('storage_node') is not None else
                          'Solved' if row.get('junction_c') is not None else 'Board solved; Tj unknown') if row else
                         '; '.join(item.get('issues',[])) or 'Excluded']
             values_by_id={item['id']:cells((item,row)) for item,row in self._thermal_rows}
@@ -1652,8 +1773,10 @@ class QuickThermFrame(wx.Frame):
     def _thermal_time_changed(self,stop=True):
         if stop:self._stop_thermal_playback()
         from .thermal_review import sample_probes
-        self.thermal_bundle['probes']=sample_probes(self._display_view(),self._display_network(),self.therm_probe_definitions)
-        self._populate_thermal_probes();self._draw_thermal(preserve_camera=True);self._populate_thermal_table()
+        view, index = self._thermal_probe_context()
+        self.thermal_bundle['probes'] = sample_probes(view, self._display_network(),
+                                                      self.therm_probe_definitions, index=index)
+        self._populate_thermal_probes();self._draw_thermal(preserve_camera=True, reuse_compact=True);self._populate_thermal_table()
         for index,(item,result) in enumerate(self._thermal_rows):
             if item['id']==self._thermal_selected:
                 self.therm_table.Select(index)
@@ -1687,13 +1810,21 @@ class QuickThermFrame(wx.Frame):
         self._draw_thermal()
         if event:event.Skip()
 
-    def _draw_thermal(self,preserve_camera=False):
+    def _draw_thermal(self,preserve_camera=False,reuse_compact=False):
         if not self.thermal_bundle:return
         from .thermal_plot import draw_thermal_view, field_available
         network=self._display_network();mode=self.therm_mode.GetStringSelection()
         if network and 'display_time_s' in network and mode in ('Top-side map','Bottom-side map','Top-side contour','Bottom-side contour'):
             mode='Bottom board model' if 'Bottom' in mode else 'Top board model'
         view=self._display_view(network)
+        limits = getattr(self,'_thermal_time_limits',None) if self.therm_result_time.GetSelection()>0 else None
+        probes = self.thermal_bundle.get('probes', [])
+        if (reuse_compact and mode == '3D overview' and network and 'display_time_s' in network
+                and self.therm_figure.axes and not self.therm_full_3d.GetValue()):
+            from .thermal_plot import update_compact_3d_frame
+            if update_compact_3d_frame(self.therm_figure.axes[0], view, network, limits, probes):
+                self.therm_canvas.draw_idle()
+                return
         side='bottom' if 'Bottom' in mode else 'top'
         partial=('board model' not in mode.lower() and not mode.startswith('Layer model: ') and
                  mode not in ('3D overview','Temperature chart') and
@@ -1706,18 +1837,20 @@ class QuickThermFrame(wx.Frame):
             self.therm_view_note.SetLabel('3D saved-board geometry · drag to orbit, Shift-drag to pan, wheel to zoom.\n'
                 f"STEP: {len(view.get('component_models',{}).get('components',{}))} real parts. Missing models remain footprint outlines.\n"
                 'Each RC part shows one uniform body/junction temperature; gray means unknown.')
+        self.therm_full_3d.Enable(mode == '3D overview')
         _wrap_text(self.therm_view_note,self.therm_view_note.GetLabel())
         self.therm_view_note.GetParent().Layout();self.therm_view_note.GetParent().FitInside()
         camera=None
         if preserve_camera and self.therm_figure.axes:
             old=self.therm_figure.axes[0]
             camera=(old.get_xlim(),old.get_ylim(),old.get_zlim3d() if hasattr(old,'get_zlim3d') else None,
-                    getattr(old,'elev',None),getattr(old,'azim',None))
+                    getattr(old,'elev',None),getattr(old,'azim',None),
+                    getattr(old,'roll',0.),getattr(old,'_thermal_auto_fit',True))
         axes=draw_thermal_view(self.therm_figure,view,
                           mode,(getattr(self,'_thermal_selected_ids',()) or self._thermal_selected) if mode=='Temperature chart' else None,
                           self._display_network(),self.therm_azim.GetValue(),self.therm_elev.GetValue(),
-                          probes=self.thermal_bundle.get('probes',[]),viewport=True,
-                          temperature_limits_c=getattr(self,'_thermal_time_limits',None) if self.therm_result_time.GetSelection()>0 else None)
+                          probes=probes,viewport=True, temperature_limits_c=limits,
+                          full_3d_detail=self.therm_full_3d.GetValue())
         if hasattr(axes,'_thermal_targets'):
             from .thermal_plot import update_component_selection
             update_component_selection(axes,getattr(self,'_thermal_selected_ids',()) or
@@ -1725,7 +1858,8 @@ class QuickThermFrame(wx.Frame):
         if camera:
             axes.set_xlim(camera[0]);axes.set_ylim(camera[1])
             if camera[2] is not None and hasattr(axes,'get_zlim3d'):
-                axes.set_zlim(camera[2]);axes.view_init(elev=camera[3],azim=camera[4])
+                axes.set_zlim(camera[2]);axes.view_init(elev=camera[3],azim=camera[4],roll=camera[5])
+                axes._thermal_auto_fit = camera[6]
         self.therm_canvas.draw_idle()
 
     def _populate_thermal_probes(self):
@@ -1733,7 +1867,7 @@ class QuickThermFrame(wx.Frame):
         for probe in self.thermal_bundle.get('probes', []):
             values=[probe['label'],probe['side'],f"{probe['x_mm']:.3f}",f"{probe['y_mm']:.3f}",
                     '—' if probe['temperature_c'] is None else f"{probe['temperature_c']:.3f}",
-                    probe.get('source') or '—',probe['status']]
+                    probe.get('field_layer') or probe.get('source') or '—',probe['status']]
             index=self.therm_probe_table.InsertItem(self.therm_probe_table.GetItemCount(),values[0])
             for column,value in enumerate(values[1:],1):self.therm_probe_table.SetItem(index,column,value)
 
@@ -1749,21 +1883,41 @@ class QuickThermFrame(wx.Frame):
             self._populate_thermal_probes()
             self._draw_thermal()
 
+    def _thermal_probe_context(self):
+        from .thermal_review import ThermalProbeIndex
+
+        view = self.thermal_bundle.get('board_thermal_view', {})
+        cached = getattr(self, '_thermal_probe_index', None)
+        if cached is None or cached.view is not view:
+            cached = self._thermal_probe_index = ThermalProbeIndex(view)
+        return view, cached
+
+    def _thermal_probe_scope(self, mode):
+        layer = mode.removeprefix('Layer model: ') if mode.startswith('Layer model: ') else None
+        if mode == '3D overview':
+            side = getattr(self, '_thermal_pick_side', 'top')
+            layer = getattr(self, '_thermal_pick_layer', None)
+        else:
+            side = 'bottom' if 'Bottom' in mode or (layer or '').startswith('B.') else 'top'
+        field_mode = 'auto' if mode == '3D overview' or layer or 'board model' in mode.lower() else 'junction'
+        return side, layer, field_mode
+
     def _add_thermal_probe(self,x,y,mode):
         from .thermal_review import sample_probes
         if not self.thermal_bundle.get('quick_therm'):
             return
-        side=getattr(self,'_thermal_pick_side','top') if mode=='3D overview' else 'bottom' if 'Bottom' in mode or mode.startswith('Layer model: B.') else 'top'
+        side, layer, field_mode = self._thermal_probe_scope(mode)
         definition={'label':f'P{len(self.therm_probe_definitions)+1}',
-                    'x_mm':float(x),'y_mm':float(y),'side':side}
+                    'x_mm':float(x),'y_mm':float(y),'side':side,
+                    'layer':layer,'field_mode':field_mode}
         self.therm_probe_definitions.append(definition)
-        sampled=sample_probes(self.thermal_bundle.get('board_thermal_view',{}),
-                              self._display_network(),[definition])[0]
+        view, index = self._thermal_probe_context()
+        sampled = sample_probes(view, self._display_network(), [definition], index=index)[0]
         self.thermal_bundle.setdefault('probes',[]).append(sampled)
         self._populate_thermal_probes()
         self._draw_thermal()
         self.therm_status.SetLabel(f"{sampled['label']}: "+
-            (f"{sampled['temperature_c']:.3f} °C ({sampled['source']}; nearest cell)" if sampled['status']=='ESTIMATE'
+            (f"{sampled['temperature_c']:.3f} °C ({sampled['field_layer'] or sampled['source']}; {sampled['method']})" if sampled['status']=='ESTIMATE'
              else sampled['reason']))
 
     def on_expand_thermal(self, event=None):
@@ -1771,7 +1925,7 @@ class QuickThermFrame(wx.Frame):
             self.therm_status.SetLabel('Run QuickTherm before opening the board workspace.')
             return
         from .thermal_plot import draw_thermal_view
-        from .thermal_review import cursor_readout
+        from .thermal_review import cursor_readout, cursor_text
 
         screen = wx.GetDisplaySize()
         dialog = wx.Dialog(self, title='QuickTherm · Top and bottom thermal workspace',
@@ -1810,7 +1964,7 @@ class QuickThermFrame(wx.Frame):
             plots.Add(panel, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
             figures[side], canvases[side] = figure, canvas
         layout.Add(plots, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
-        cursor = wx.StaticText(dialog, label='Move the cursor over either board to read temperature and part junction estimate.')
+        cursor = wx.StaticText(dialog, label='Move the cursor over either board to read the thermal field and part details.\n ')
         layout.Add(cursor, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 12)
         summary = wx.ListCtrl(dialog, style=wx.LC_REPORT | wx.LC_SINGLE_SEL, size=(-1, 190))
         columns = [('Reference', 110), ('Side', 70), ('Junction °C', 120),
@@ -1916,24 +2070,17 @@ class QuickThermFrame(wx.Frame):
                 select(info['component_id'])
 
         def hovered(point, side):
-            update_component_hover(figures[side].axes[0],point)
-            if not point.inaxes or point.xdata is None or point.ydata is None:
+            ax = figures[side].axes[0]
+            hit = component_at_event(ax, point)
+            update_component_hover(ax, point, hit=hit)
+            if point.inaxes is not ax or point.xdata is None or point.ydata is None:
                 return
-            info = cursor_readout(self.thermal_bundle.get('board_thermal_view', {}),
-                                  network if modes.GetSelection() == 0 else None,
-                                  point.xdata, point.ydata, side)
-            if not info['on_board']:
-                cursor.SetLabel(f'{side.title()} · outside verified board outline')
-                return
-            value = (f"{info['temperature_c']:.2f} °C" if info['temperature_c'] is not None
-                     else 'unknown')
-            part = (f" · {info['reference']} Tj≈{info['junction_c']:.2f} °C"
-                    if info['junction_c'] is not None else
-                    f" · {info['reference']} Tj unknown" if info['reference'] else '')
-            if info['model_junction_c'] is not None:
-                part += f" · model Tj≈{info['model_junction_c']:.2f} °C"
-            cursor.SetLabel(f"{side.title()} · X {info['x_mm']:.2f} mm · Y {info['y_mm']:.2f} mm · "
-                            f"{info['field_source']}: {value}{part}")
+            _, layer, field_mode = self._thermal_probe_scope(plot_mode(side))
+            view, index = self._thermal_probe_context()
+            info = cursor_readout(view, network, point.xdata, point.ydata, side, layer=layer, index=index,
+                                  field_mode=field_mode, component_id=hit['id'] if hit else None,
+                                  pick_component=False, limits=self.thermal_bundle.get('temperature_limits'))
+            cursor.SetLabel(cursor_text(info))
 
         modes.Bind(wx.EVT_CHOICE, draw)
         for side, canvas in canvases.items():
@@ -1974,14 +2121,25 @@ class QuickThermFrame(wx.Frame):
                 f"Junction {result['junction_c']:.5g} °C" if result.get('junction_c') is not None else 'Junction unknown',
                 f"Heat path: {result.get('heat_path','unknown')}"])
             model=next((row for row in (self._display_network() or {}).get('components',[]) if row['reference']==item['reference']),{})
-            if model.get('component_temperature_c') is not None:
+            step = model.get('step_package')
+            if step:
+                details.extend([f"STEP peak body {step['peak_body_temperature_c']:.5g} °C",
+                                f"STEP contact face {step['face_temperature_c']:.5g} °C"])
+            elif model.get('storage_node') is not None and model.get('component_temperature_c') is not None:
                 details.extend([f"{model['temperature_kind'].capitalize()} RC {model['component_temperature_c']:.5g} °C",
                                 f"R {model['resistance_k_per_w']:g} K/W · C {model['capacity_j_k']:g} J/K",
                                 f"Heat to contact {model.get('contact_heat_w',0):.5g} W"])
-            for path in model.get('package_contacts',[]):
+            paths = model.get('package_contacts', [])
+            if paths:
+                heat = sum(path['heat_flow_to_board_w'] for path in paths)
+                details.append(f'{len(paths)} contact paths · {heat:.5g} W to board')
+            for path in sorted(paths, key=lambda row: -abs(row['heat_flow_to_board_w']))[:8]:
                 definition=path['definition']
-                details.append(f"{definition['id']} · pad {definition['pad_number']} · layer {definition['layer_id']}: "
+                contact = f"pad {definition['pad_number']}" if definition.get('pad_number') else 'adhesive'
+                details.append(f"{definition['id']} · {contact} · layer {definition['layer_id']} · "
                     f"{path['thermal_resistance_k_per_w']:.5g} K/W · {path['heat_flow_to_board_w']:.5g} W to board")
+            if len(paths) > 8:
+                details.append('Largest heat flows shown. See the report for all contacts.')
         models=self.thermal_bundle.get('board_thermal_view',{}).get('component_models',{})
         for gap in models.get('coverage',{}).get('missing',[]):
             if gap['reference']==item['reference']:details.append('STEP: '+gap['reason'])
@@ -2058,6 +2216,8 @@ class QuickThermFrame(wx.Frame):
         if event.inaxes is None or not self.therm_figure.axes or event.inaxes is not self.therm_figure.axes[0]:return
         if self.therm_mode.GetStringSelection()=='3D overview':
             shift='shift' in str(event.key).lower() or bool(event.guiEvent and event.guiEvent.ShiftDown())
+            if shift or event.button in (2,3):
+                event.inaxes._thermal_auto_fit = False
             if shift:event.button=2
         elif event.button==1 and not hasattr(self.therm_canvas,'_drag') and not self.therm_navigation.mode:
             ax=event.inaxes
@@ -2067,6 +2227,7 @@ class QuickThermFrame(wx.Frame):
         if event.inaxes is None or not self.therm_figure.axes or event.inaxes is not self.therm_figure.axes[0]:return
         ax=event.inaxes;factor=.85**max(-10,min(10,event.step))
         if self.therm_mode.GetStringSelection()=='3D overview':
+            ax._thermal_auto_fit = False
             for getter,setter in ((ax.get_xlim3d,ax.set_xlim3d),(ax.get_ylim3d,ax.set_ylim3d),(ax.get_zlim3d,ax.set_zlim3d)):
                 limits=getter();center=sum(limits)/2;setter(*[center+(value-center)*factor for value in limits])
         elif event.xdata is not None and event.ydata is not None:
@@ -2085,18 +2246,22 @@ class QuickThermFrame(wx.Frame):
                 plane=next((plane for plane in available if plane['side']==side),available[0])
                 z=plane['z_mm']
                 self._thermal_pick_side=plane['side'] if plane['side'] in ('top','bottom') else side
-            else:self._thermal_pick_side='top' if event.inaxes.elev>=0 else 'bottom'
+                self._thermal_pick_layer=plane.get('name')
+            else:
+                self._thermal_pick_side='top' if event.inaxes.elev>=0 else 'bottom'
+                self._thermal_pick_layer=None
+                z=getattr(event.inaxes,'_thermal_board_z',{}).get(self._thermal_pick_side,z)
             return board_point_from_3d(event.inaxes,event.x,event.y,
                                       z)
         return (event.xdata,event.ydata)
 
     def _thermal_plot_clicked(self,event):
         self._thermal_pan=None
+        press, self._thermal_press = getattr(self,'_thermal_press',None), None
         mode=self.therm_mode.GetStringSelection()
         if not self.thermal_bundle or event.inaxes is None or event.inaxes is not self.therm_figure.axes[0] or event.xdata is None:return
         if mode=='3D overview':
             self.therm_azim.SetValue(round(event.inaxes.azim));self.therm_elev.SetValue(round(event.inaxes.elev))
-        press=getattr(self,'_thermal_press',None)
         if press and (event.x-press[0])**2+(event.y-press[1])**2>25:return
         if self.therm_probe_mode and mode=='Temperature chart':
             rows=sorted((item for item in self._display_view().get('components',[]) if item.get('solved')),key=lambda item:item['junction_c'])
@@ -2136,10 +2301,12 @@ class QuickThermFrame(wx.Frame):
             start=inverse.transform(self._thermal_press);current=inverse.transform((event.x,event.y))
             dx,dy=current-start;ax.set_xlim(xlim[0]-dx,xlim[1]-dx);ax.set_ylim(ylim[0]-dy,ylim[1]-dy)
             self.therm_canvas.draw_idle();return
-        if self.therm_figure.axes:update_component_hover(self.therm_figure.axes[0],event)
+        if getattr(self,'_thermal_press',None) and self.therm_mode.GetStringSelection() == '3D overview':
+            return  # Reproject hover probes after drag, not on every orbit event.
         if (not self.thermal_bundle or not self.therm_figure.axes or
                 event.inaxes is not self.therm_figure.axes[0] or
                 event.xdata is None or event.ydata is None):
+            self._clear_thermal_hover()
             return
         mode=self.therm_mode.GetStringSelection()
         if mode=='Temperature chart':
@@ -2149,30 +2316,28 @@ class QuickThermFrame(wx.Frame):
             if 0<=index<len(rows):
                 item=rows[index];self.therm_cursor.SetLabel(f"{item['reference']} · junction {item['junction_c']:.2f} °C")
             return
-        point=self._thermal_plot_point(event,mode)
-        if not point:return
-        from .thermal_review import cursor_readout
-
-        side=getattr(self,'_thermal_pick_side','top') if mode=='3D overview' else 'bottom' if 'Bottom' in mode else 'top'
-        model=self._display_network() if (self.therm_result_time.GetSelection()>0 or 'board model' in mode.lower() or mode=='3D overview' or mode.startswith('Layer model: ')) else None
-        info=cursor_readout(self._display_view(model),model,
-                            point[0],point[1],side)
-        if not info['on_board']:
-            self.therm_cursor.SetLabel(side.title()+' · outside verified board outline')
+        ax = self.therm_figure.axes[0]
+        hit = component_at_event(ax, event)
+        update_component_hover(ax, event, hit=hit)
+        point = self._thermal_plot_point(event, mode)
+        if point is None and hit is None:
             return
-        value=(f"{info['temperature_c']:.2f} °C" if info['temperature_c'] is not None
-               else 'unknown')
-        part=(f" · {info['reference']} Tj≈{info['junction_c']:.2f} °C"
-              if info['junction_c'] is not None else
-              f" · {info['reference']} Tj unknown" if info['reference'] else '')
-        if info['model_junction_c'] is not None:
-            part+=f" · model Tj≈{info['model_junction_c']:.2f} °C"
-        self.therm_cursor.SetLabel(f"{side.title()} · X {info['x_mm']:.2f} mm · "
-                                   f"Y {info['y_mm']:.2f} mm · "
-                                   f"{info['field_source']}: {value}{part}")
+        from .thermal_review import cursor_readout, cursor_text
+
+        side, layer, field_mode = self._thermal_probe_scope(mode)
+        x, y = point if point is not None else hit['position'][:2]
+        view, index = self._thermal_probe_context()
+        info = cursor_readout(view, self._display_network(), x, y, side, layer=layer,
+                              field_mode=field_mode, index=index,
+                              component_id=hit['id'] if hit else None, pick_component=False,
+                              limits=self.thermal_bundle.get('temperature_limits'))
+        label = cursor_text(info)
+        if self.therm_cursor.GetLabel() != label:
+            self.therm_cursor.SetLabel(label)
 
     def _clear_thermal_hover(self,event=None):
         if self.therm_figure.axes:update_component_hover(self.therm_figure.axes[0])
+        self.therm_cursor.SetLabel('Hover to inspect · drag to pan · wheel to zoom · 3D: drag to orbit\n ')
         if event:event.Skip()
 
 

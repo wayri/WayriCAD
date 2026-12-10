@@ -67,5 +67,6 @@ class PlaybackTests(unittest.TestCase):
         self.assertEqual(before['components'][0]['junction_c'],40)
         self.assertEqual(after['components'][0]['junction_c'],31)
         self.assertEqual(after['components'][0]['power_w'],0)
+        self.assertEqual(after['components'][0]['resistance_k_per_w'],5)
         self.assertEqual(after['layers'][0]['sampled_max_c'],31)
         self.assertEqual(network['layers'],[{}])

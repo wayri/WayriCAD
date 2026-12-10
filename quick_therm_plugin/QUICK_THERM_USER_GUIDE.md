@@ -369,7 +369,7 @@ the native spatial HTML playback report.
 | Read PCB selection | Bring originating editor selection back into the workspace |
 | Probe | Pin supported board-field samples; inspect or clear them in Probes |
 | Top + bottom | Simultaneous front/back comparison with linked selection |
-| STEP models | Load actual saved shapes using KiCad CLI/FreeCAD where available |
+| STEP parts | Load available STEP shapes for selected thermal sources. Details can load the remaining board models without a new solve. |
 
 The viewport shows Edge.Cuts, supported cutouts, holes, slots, pads and footprint
 bounds. Hover reads coordinate and supported temperature; only hovered/selected
@@ -628,7 +628,7 @@ operating data supplied by the board designers.
 3. For the reproducible baseline choose **manual 32 cells along the long axis**,
    source refinement factor 1 and no shifted grid. An automatic mesh will differ;
    use it for a new study rather than silently comparing it to this fixed baseline.
-4. Turn STEP models off for a faster first numerical review. This disables shape
+4. Turn STEP parts off for a faster first numerical review. This disables shape
    loading only; it does not delete components or change their powers.
 5. Run thermal. Inspect coverage, conservation, unresolved contact/annulus flags,
    source sizes and every relevant layer. Compare a finer spatial grid before
@@ -925,7 +925,7 @@ the solver. Controls can be disabled when their model does not use them.
 | View menu | Top-side map / Bottom-side map / Top-side contour / Bottom-side contour / Top board model / Bottom board model / 3D overview / Temperature chart / computed layers | Junction interpolation, thin-sheet fields and layer temperatures have different meanings. Read the view note. |
 | Fit / wheel / drag | Fit, zoom and pan/orbit | Camera changes are not board placement edits. |
 | Azimuth / Elevation | Degrees | Adjust 3D viewing direction only; these do not rotate the source PCB or alter gravity/cooling. |
-| STEP models | Load saved models during a run | Optional shape loading can be slow; missing files remain outlines. STEP supplies no power/Rθ/capacity. |
+| STEP parts | Load saved STEP shapes for selected sources during a run | Missing models remain footprint outlines. STEP display geometry supplies no power, material or thermal contact data. |
 | Probe toggle | Click a virtual location | Inspect supported board/part values; unavailable sites remain unknown. |
 | Probes table / Clear probes | Select, locate or remove virtual measurements | Does not create native test points. |
 | Temperature results table | Sort columns and select a component | Cross-highlights the board; distinguish board-site, stored body/junction and estimate columns. |

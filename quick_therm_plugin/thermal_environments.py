@@ -2,7 +2,10 @@
 import math
 from collections.abc import Mapping
 
-ENVIRONMENTS = ("air", "vacuum", "forced_air", "potting", "sealed")
+ENVIRONMENTS = ("air", "vacuum", "forced_air", "potting", "sealed", "low_pressure")
+SPATIAL_ONLY_ENVIRONMENTS = ENVIRONMENTS[2:]
+STANDARD_ATMOSPHERE_PA = 101325.0
+REJECTION_PATHS = ("convection", "radiation", "fixtures")
 
 def boundary_settings(environment, settings):
     """Return validated surface coefficients and their declared assumptions.
@@ -52,6 +55,21 @@ def boundary_settings(environment, settings):
             if float(values.get(key, 0)) != 0:
                 raise ValueError("Vacuum requires zero airflow and convection.")
         values.update(board_h_w_m2k=0, sink_h_w_m2k=0)
+    elif environment == "low_pressure":
+        pressure = positive("ambient_pressure_pa")
+        if pressure >= STANDARD_ATMOSPHERE_PA:
+            raise ValueError("Low-pressure mode needs an absolute pressure below 101325 Pa. Use Vacuum at zero pressure.")
+        for key in ("board_airflow_m_s", "sink_airflow_m_s"):
+            if values.get(key, 0):
+                raise ValueError("Low-pressure mode needs explicit gas heat-transfer coefficients; set airflow to zero.")
+        values["ambient_pressure_pa"] = pressure
+        values["board_h_w_m2k"] = positive("board_h_w_m2k", allow_zero=True)
+        values["sink_h_w_m2k"] = positive("sink_h_w_m2k", allow_zero=True) if "sink_h_w_m2k" in values else values["board_h_w_m2k"]
+        notes.append(
+            f"Low-pressure gas boundary at {pressure:g} Pa absolute uses entered effective coefficients for the board and "
+            "virtual sinks. Pressure is recorded; gas composition, flow and rarefaction do not determine h in this model. "
+            "Any package coefficients must also apply at the declared pressure."
+        )
     elif environment in ("forced_air", "sealed"):
         values["board_h_w_m2k"] = positive("board_h_w_m2k")
         values.setdefault("sink_h_w_m2k", values["board_h_w_m2k"])
@@ -79,4 +97,19 @@ def boundary_settings(environment, settings):
         values.setdefault("sink_h_w_m2k", values["board_h_w_m2k"])
         values["board_emissivity"] = 0
         notes.append("Potting is a uniform one-dimensional coating resistance in series with entered external convection; coating heat storage, lateral spreading and radiation are unresolved.")
+    if "rejection_paths" in values:
+        supplied = values["rejection_paths"]
+        if (not isinstance(supplied, Mapping) or set(supplied)-set(REJECTION_PATHS)
+                or any(type(enabled) is not bool for enabled in supplied.values())):
+            raise ValueError("rejection_paths accepts boolean convection, radiation and fixtures switches.")
+        rejection = {path: supplied.get(path, True) for path in REJECTION_PATHS}
+        values["rejection_paths"] = rejection
+        omitted = [path for path, enabled in rejection.items() if not enabled]
+        if omitted:
+            notes.append("Disabled external heat-rejection paths: " + ", ".join(omitted) +
+                         ". Conduction inside the board and through package contacts remains active.")
+        if not rejection["fixtures"]:
+            values["mount_boundaries"] = []
+            if "fixed_temperature_boundaries" in values:
+                values["fixed_temperature_boundaries"] = []
     return values, notes

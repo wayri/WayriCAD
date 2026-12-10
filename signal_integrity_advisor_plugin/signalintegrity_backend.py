@@ -1,7 +1,8 @@
 """Optional Nubis SignalIntegrity interoperability; no KiCad or GUI imports.
 
 The route exporter describes an explicitly idealized two-port. The importer
-delegates Touchstone decoding to the separately installed upstream library.
+delegates legacy Touchstone decoding to the separately installed upstream library.
+Full Touchstone 2.x S matrices use a bounded local reader.
 """
 from __future__ import annotations
 
@@ -135,24 +136,28 @@ def ideal_line_touchstone(report, *, stop_hz, points=1001, reference_ohm=50.):
 
 
 def analyze_touchstone(source, *, to_port=2, from_port=1):
-    """Read bounded Touchstone 1.0 S data via upstream; retain complex response.
-
-    Validate before upstream parsing because its parser accepts incomplete rows
-    and silently sorts/deduplicates frequencies. Never turn malformed input into
-    an apparently successful report. Noise sections and Touchstone 2 are outside
-    this initial adapter's contract.
-    """
+    """Read the selected S coefficient from a bounded Touchstone snapshot."""
     source = Path(source).resolve()
     match = re.fullmatch(r'\.s([1-9][0-9]*)p', source.suffix, re.IGNORECASE)
-    if not source.is_file() or not match:
-        raise ValueError('Choose an existing Touchstone .sNp file.')
-    ports = int(match.group(1))
-    if ports > 32 or source.stat().st_size > 16 * 1024 * 1024:
+    if not source.is_file() or not (match or source.suffix.lower() == '.ts'):
+        raise ValueError('Choose an existing Touchstone .sNp or .ts file.')
+    ports = int(match.group(1)) if match else None
+    if (ports is not None and ports > 32) or source.stat().st_size > 16 * 1024 * 1024:
         raise ValueError('Use at most 32 ports and a file no larger than 16 MiB.')
+    with source.open('rb') as stream:
+        raw = stream.read(16 * 1024 * 1024 + 1)
+    if len(raw) > 16 * 1024 * 1024:
+        raise ValueError('Use a file no larger than 16 MiB.')
+    text = raw.decode('utf-8-sig')
+    first_content = next((line for row in text.splitlines() if (line := row.split('!', 1)[0].strip())), '')
+    if ports is None or first_content.lower().startswith('[version]'):
+        from .touchstone import read_full_network
+        version, ports, reference, hz, response = read_full_network(
+            text, to_port=to_port, from_port=from_port, filename_ports=ports)
+        return _network_report(source, raw, to_port, from_port, ports, reference, hz, response,
+                               {'name': 'WayriCAD Touchstone', 'format_version': version})
     if any(isinstance(p, bool) or not isinstance(p, int) or not 1 <= p <= ports for p in (to_port, from_port)):
         raise ValueError(f'Port numbers must be integers between 1 and {ports}.')
-    raw = source.read_bytes()
-    text = raw.decode('utf-8-sig')
     tokens = []
     option = None
     for line in text.splitlines():
@@ -169,7 +174,7 @@ def analyze_touchstone(source, *, to_port=2, from_port=1):
             _positive(option[4], 'Port reference impedance')
         else:
             if line.startswith('['):
-                raise ValueError('Touchstone 2.0 is not supported by this adapter; export Touchstone 1.0.')
+                raise ValueError('Unexpected keyword in legacy Touchstone data.')
             tokens.extend(line.split())
     if option is None:
         raise ValueError('Supply an explicit Touchstone frequency unit, S format and reference option line.')
@@ -203,9 +208,14 @@ def analyze_touchstone(source, *, to_port=2, from_port=1):
         raise ValueError('SignalIntegrity returned inconsistent or non-finite frequency data.')
     if not all(math.isfinite(v) for z in response for v in (z.real, z.imag, abs(z))):
         raise ValueError('SignalIntegrity returned a non-finite response.')
+    return _network_report(source, raw, to_port, from_port, ports, reference, hz, response,
+                           {'name': 'Nubis SignalIntegrity', 'version': __version__, 'license': 'GPL-3.0-or-later'})
+
+
+def _network_report(source, raw, to_port, from_port, ports, reference, hz, response, backend):
     return {
         'schema': 'wayricad.signalintegrity-network/v1', 'status': 'ANALYZED',
-        'backend': {'name': 'Nubis SignalIntegrity', 'version': __version__, 'license': 'GPL-3.0-or-later'},
+        'backend': backend,
         'source': str(source), 'source_sha256': hashlib.sha256(raw).hexdigest(),
         'ports': ports, 'to_port': to_port, 'from_port': from_port, 'reference_ohm': reference,
         'frequency_hz': hz, 'response_real': [v.real for v in response],

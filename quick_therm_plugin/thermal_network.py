@@ -244,6 +244,7 @@ def solve_thermal_network(view, quick_therm_result, settings):
             entry["sink_emissivity"] = sink_e
             resistance = _optional_resistance(settings, "component_to_sink_k_per_w", ref)
             if resistance is not None:
+                entry["resistance_k_per_w"] = resistance
                 entry["junction_c"] = entry["sink_c"] + power * resistance
         elif network_path == "board":
             weights, source_kind, source_area = _source_cells(component, cells, xs, ys, dx_mm, dy_mm)
@@ -271,6 +272,7 @@ def solve_thermal_network(view, quick_therm_result, settings):
             entry["board_site_c"] = math.fsum(temp[index] * weight for index, weight in weights)
             resistance = _optional_resistance(settings, "component_to_board_k_per_w", entry["reference"])
             if resistance is not None:
+                entry["resistance_k_per_w"] = resistance
                 entry["junction_c"] = entry["board_site_c"] + entry["power_w"] * resistance
     board_conv = math.fsum(area * board_h * (t - ambient) for t in temp)
     board_rad = math.fsum(_heat_loss(t, ambient, area, 0, emissivity) for t in temp)

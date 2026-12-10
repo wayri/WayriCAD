@@ -16,6 +16,53 @@ def relayout(window):
         window = window.GetParent()
 
 
+def bind_viewport_focus(button, panes, *, panel_controls=()):
+    """Temporarily hide visible splitter panes and restore their docked sizes."""
+    saved = []
+    disabled = []
+    label = button.GetLabel()
+
+    def toggle(event):
+        focused = button.GetValue()
+        if focused:
+            for control in panel_controls:
+                if control.IsEnabled():
+                    control.Disable()
+                    disabled.append(control)
+            for splitter, pane in reversed(panes):
+                if not splitter.IsSplit():
+                    continue
+                first, second = splitter.GetWindow1(), splitter.GetWindow2()
+                vertical = splitter.GetSplitMode() == wx.SPLIT_VERTICAL
+                size = splitter.GetClientSize()
+                total = size.width if vertical else size.height
+                sash = splitter.GetSashPosition()
+                offset = sash if pane is first else total - sash
+                saved.append((splitter, pane, first, second, vertical, offset))
+                splitter.Unsplit(pane)
+        else:
+            for splitter, pane, first, second, vertical, offset in reversed(saved):
+                if splitter.IsSplit():
+                    continue
+                window = splitter.GetClientSize()
+                total = window.width if vertical else window.height
+                minimum = splitter.GetMinimumPaneSize()
+                desired = offset if pane is first else total - offset
+                position = max(minimum, min(desired, total - minimum - splitter.GetSashSize()))
+                pane.Show()
+                split = splitter.SplitVertically if vertical else splitter.SplitHorizontally
+                split(first, second, position)
+            saved.clear()
+            for control in disabled:
+                control.Enable()
+            disabled.clear()
+        button.SetLabel('Exit focus' if focused else label)
+        relayout(button.GetParent())
+
+    button.SetToolTip('Temporarily hide setup and review panes to enlarge the viewport.')
+    button.Bind(wx.EVT_TOGGLEBUTTON, toggle)
+
+
 def fit_to_display(frame):
     """Keep initial native windows and their minimum sizes inside the work area."""
     index = wx.Display.GetFromWindow(frame)

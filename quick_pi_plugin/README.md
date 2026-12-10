@@ -122,9 +122,9 @@ shows complex impedance, magnitudes and original-sample probes. Its
 
 The board opens across the window. **Setup** opens net, pad and load inputs;
 **Details** opens layers, colours, tables and probes. **Focus view** hides both
-and restores their previous widths when pressed again. **Run** and **Files**
+and restores the drawers when pressed again. When you shrink the window, the drawers narrow to preserve board space. **Run** and **Files**
 stay visible, so setup/result Save and Load remain available with drawers shut.
-Files also provides report and Blender exports.
+Files also provides report and Blender exports. In **AC / SMPS**, **Focus plot** temporarily hides tables and metric cards while keeping the chart selector and summary visible.
 HTML and PDF reports can be exported again from a loaded simulation while its
 saved PCB fingerprint still matches. Portable companions retain the original
 producer version and declared units, including unknown units.
@@ -939,7 +939,9 @@ require access to the configured package source. Set the 3D tetrahedron budget
 under **Mesh and material options**. Start with a coarse mesh edge and refine
 after inspecting the result. **Run 3D copper** opens a result view with a board
 top view and a 3D view, copper-layer or interlayer barrel filtering, and current
-density, voltage and volumetric loss density. The display samples cells for
+density, voltage and volumetric loss density. The native 3D view uses up to
+1,000 display samples during an orbit drag and restores detail on release.
+The display samples cells for
 speed; the DC drop, loss and conservation checks use the full mesh. **Export
 3D JSON** from that window or the main window saves the complete field and
 verification metrics. Editing an input invalidates that result. Switch back to

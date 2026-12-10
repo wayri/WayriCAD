@@ -166,7 +166,7 @@ Run `python -m unittest discover -s mechanical_check_plugin/tests -v` from the s
 
 ### Inspect 3D geometry
 
-The Review workspace gives the board most of the window, with measurements and findings in a resizable sidebar. The toolbar identifies the loaded geometry. **Load 3D models** runs the exact STEP analysis from a Quick 2D result; after that, **3D view** restores the orbitable solid assembly. If FreeCAD is missing, the action opens Board setup with an explanation. Changing camera views never turns 2D envelopes into component solids.
+The Review workspace gives the board most of the window, with measurements and findings in a resizable sidebar. **Fit board** retains framing during window resize, orbit and sidebar changes. Manual pan and zoom hold the camera until the next fit. The toolbar identifies the loaded geometry. **Load 3D models** runs the exact STEP analysis from a Quick 2D result; after that, **3D view** restores the orbitable solid assembly. If FreeCAD is missing, the action opens Board setup with an explanation. Changing camera views never turns 2D envelopes into component solids.
 
 Drag to orbit, right-drag to pan and use the wheel to zoom. Hover over visible solid triangles for the component reference and XYZ position; click to select, or Ctrl-click to pin a surface probe. Section clipping and isolated-part visibility apply to picking. Offline HTML includes a clearable probe list. These coordinate probes do not alter either board or create new collision findings.
 

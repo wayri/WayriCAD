@@ -2,6 +2,8 @@
 
 <img src="resources/icon-96.png" width="96" height="96" alt="WayriCAD Fanout Generator icon">
 
+The main board canvas expands as you resize the window. Use **Focus view** to temporarily hide setup and candidate details, then **Exit focus** to restore their sizes.
+
 Generate reviewed escapes from selected pads, footprints or filtered nets.
 Start with a small scope, choose a style, inspect the proposal, then apply.
 

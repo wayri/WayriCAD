@@ -86,28 +86,36 @@ class ACStudyDialog(wx.Dialog):
         setup.SetSizer(settings);self.book.AddPage(setup,'1 · Set up loop')
         self._quick_stacked=None;setup.Bind(wx.EVT_SIZE,self._setup_layout)
         results = wx.Panel(self.book); result_layout = wx.BoxSizer(wx.VERTICAL)
+        self._result_layout = result_layout
+        self._table_height = self.FromDIP(175)
+        self._result_cards = wx.Panel(results)
         self.summary_values={};self.summary_notes={};cards=wx.WrapSizer(wx.HORIZONTAL)
         for key,title in [('total_loss_w','Total copper heat'),('ac_loss_w','Ripple heating'),('ripple_voltage_rms_v','AC loop drop'),('total_current_rms_a','DC + ripple RMS')]:
-            panel=wx.Panel(results);panel.SetBackgroundColour('#eef5f7');box=wx.BoxSizer(wx.VERTICAL)
+            panel=wx.Panel(self._result_cards);panel.SetBackgroundColour('#eef5f7');box=wx.BoxSizer(wx.VERTICAL)
             box.Add(wx.StaticText(panel,label=title),0,wx.ALL,8)
             value=wx.StaticText(panel,label='—');font=value.GetFont().Bold();font.SetPointSize(max(14,font.GetPointSize()+4));value.SetFont(font);box.Add(value,0,wx.LEFT|wx.RIGHT,8)
             hint=wx.StaticText(panel,label='Run a study');box.Add(hint,0,wx.ALL,8)
             panel.SetMinSize((220,-1));panel.SetSizer(box);cards.Add(panel,0,wx.RIGHT|wx.BOTTOM,8)
             self.summary_values[key]=value;self.summary_notes[key]=hint
-        result_layout.Add(cards,0,wx.EXPAND|wx.ALL,8)
-        self.result_summary = wx.StaticText(results,label='No AC result yet.')
+        self._result_cards.SetSizer(cards)
+        result_layout.Add(self._result_cards,0,wx.EXPAND|wx.ALL,5)
+        self.result_summary = wx.StaticText(results,label='No AC result yet.',style=wx.ST_ELLIPSIZE_END)
+        self.result_summary.SetMinSize((1,-1))
         result_layout.Add(self.result_summary,0,wx.EXPAND|wx.ALL,8)
         chart_row=wx.BoxSizer(wx.HORIZONTAL)
         chart_row.Add(wx.StaticText(results,label='Inspect'),0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,8)
         self.plot_view=wx.Choice(results,choices=['Copper and return path','Resistance and reactance','Heating by harmonic'])
         self.plot_view.SetSelection(2);self.plot_view.Bind(wx.EVT_CHOICE,self._chart_changed)
         chart_row.Add(self.plot_view,0,wx.RIGHT,12)
-        chart_row.Add(wx.StaticText(results,label='One large plot · select table rows or click the plot to inspect.'),0,wx.ALIGN_CENTER_VERTICAL)
+        self.plot_focus = wx.ToggleButton(results,label='Focus plot')
+        self.plot_focus.SetToolTip('Hide the result tables and cards to expand the plot. Click again to restore them.')
+        self.plot_focus.Bind(wx.EVT_TOGGLEBUTTON,self._toggle_plot_focus)
+        chart_row.Add(self.plot_focus,0,wx.ALIGN_CENTER_VERTICAL)
         result_layout.Add(chart_row,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,8)
         self.result_split=wx.SplitterWindow(results,style=wx.SP_LIVE_UPDATE|wx.SP_3D)
         plots=wx.Panel(self.result_split);plot_layout=wx.BoxSizer(wx.VERTICAL)
         self.figure = Figure(figsize=(11, 5)); Canvas, Toolbar = canvas_types
-        self.canvas = Canvas(plots, wx.ID_ANY, self.figure); toolbar = Toolbar(self.canvas); toolbar.Realize()
+        self.canvas = Canvas(plots, wx.ID_ANY, self.figure); self.canvas.SetMinSize((1,1)); toolbar = Toolbar(self.canvas); toolbar.Realize()
         plot_layout.Add(self.canvas, 1, wx.EXPAND); plot_layout.Add(toolbar, 0, wx.EXPAND);plots.SetSizer(plot_layout)
         self.result_tables = wx.Notebook(self.result_split)
         self.table = wx.ListCtrl(self.result_tables, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
@@ -122,8 +130,11 @@ class ACStudyDialog(wx.Dialog):
         self.conductor_table.Bind(wx.EVT_LIST_ITEM_SELECTED,self._conductor_selected)
         self.result_tables.AddPage(self.conductor_table,'Conductors')
         self.result_tables.SetMinSize((-1,170))
-        self.result_split.SplitHorizontally(plots,self.result_tables,-175);self.result_split.SetMinimumPaneSize(120);self.result_split.SetSashGravity(.8)
+        self._result_plot = plots
+        self.result_split.SplitHorizontally(plots,self.result_tables,-self._table_height)
+        self.result_split.SetMinimumPaneSize(self.FromDIP(100));self.result_split.SetSashGravity(1.)
         result_layout.Add(self.result_split, 1, wx.EXPAND | wx.ALL, 8); results.SetSizer(result_layout)
+        results.Bind(wx.EVT_SIZE,self._results_resized)
         self.book.AddPage(results, '2 · Heating & drop')
         self.details = wx.TextCtrl(self.book, style=wx.TE_MULTILINE | wx.TE_READONLY)
         self.book.AddPage(self.details, '3 · Solver checks')
@@ -144,6 +155,45 @@ class ACStudyDialog(wx.Dialog):
         self.canvas.mpl_connect('button_press_event', self._plot_selected)
         self._load_controls(self.model)
         self._preview_timer.Stop();self._preview_loop()
+
+    def _results_resized(self,event):
+        if not getattr(self, '_result_resize_pending', False):
+            self._result_resize_pending = True
+            wx.CallAfter(self._layout_results)
+        event.Skip()
+
+    def _result_table_limit(self):
+        height = self.result_split.GetClientSize().height
+        return max(self.FromDIP(100), round(height * .28))
+
+    def _layout_results(self):
+        self._result_resize_pending = False
+        if self._closed:
+            return
+        result = self.book.GetPage(1)
+        width, height = result.GetClientSize()
+        show_cards = not self.plot_focus.GetValue() and width >= self.FromDIP(950) and height >= self.FromDIP(540)
+        if self._result_cards.IsShown() != show_cards:
+            self._result_cards.Show(show_cards)
+            result.Layout()
+            self.result_split.UpdateSize()
+        if self.result_split.IsSplit():
+            bottom = self.result_split.GetClientSize().height - self.result_split.GetSashSize()
+            self.result_split.SetSashPosition(max(self.result_split.GetSashPosition(),bottom-self._result_table_limit()))
+
+    def _toggle_plot_focus(self,event=None):
+        split = self.result_split
+        if self.plot_focus.GetValue():
+            if split.IsSplit():
+                self._table_height = split.GetClientSize().height - split.GetSashPosition() - split.GetSashSize()
+                split.Unsplit(self.result_tables)
+            self.plot_focus.SetLabel('Restore tables')
+        else:
+            self.result_tables.Show()
+            split.SplitHorizontally(self._result_plot,self.result_tables,
+                                    -min(self._table_height,self._result_table_limit()))
+            self.plot_focus.SetLabel('Focus plot')
+        self._layout_results()
 
     def _fields_grid(self,parent,layout,definitions):
         grid=wx.FlexGridSizer(cols=4,hgap=8,vgap=8);grid.AddGrowableCol(1);grid.AddGrowableCol(3)
@@ -445,9 +495,15 @@ class ACStudyDialog(wx.Dialog):
                'ripple_voltage_rms_v':'Copper-loop RMS voltage',
                'total_current_rms_a':'DC and supplied ripple combined'}
         for key,value in self.summary_notes.items():value.SetLabel(notes[key])
-        self.result_summary.SetLabel(str(ac.get('status','UNKNOWN'))+' · Copper model only. Select a harmonic or conductor for details.')
+        compact = ' · '.join([str(ac.get('status','UNKNOWN')),
+            'Copper '+engineering(ac.get('total_loss_w'),'W'),
+            'Ripple '+engineering(ac.get('ac_loss_w'),'W'),
+            'Loop drop '+engineering(ac.get('ripple_voltage_rms_v'),'V'),
+            'RMS '+engineering(ac.get('total_current_rms_a'),'A')])
+        self.result_summary.SetLabel(compact)
+        self.result_summary.SetToolTip(compact)
         self.result_summary.SetForegroundColour('#203744' if ac.get('status')=='CONVERGED' else '#9b3d24')
-        self.result_summary.Wrap(max(600,self.GetClientSize().width-40));self.book.GetPage(1).Layout()
+        self._layout_results()
         self._cell_lookup = {(cell['x_mm']-cell['width_mm']/2,cell['y_mm']-cell['height_mm']/2):cell for cell in result['ac'].get('cells',[])}
         self._cell_left = sorted({key[0] for key in self._cell_lookup});self._cell_bottom = sorted({key[1] for key in self._cell_lookup})
         self.details.ChangeValue(summary(result)); self.export.Enable(); self.book.SetSelection(1)

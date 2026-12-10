@@ -27,6 +27,7 @@ def screen(path, *, rise_ns=1., frequency_mhz=100., source_ohm=20., load_ohm=Non
     if z0_ohm is not None:z0_ohm=finite(z0_ohm,'Assumed Z0',strict=True)
     if epsilon_eff is not None:epsilon_eff=finite(epsilon_eff,'Effective permittivity',minimum=1.)
     notes=list(path.notes)
+    missing_profile_reference = any(row.get('code') == 'PROFILE_REFERENCE_MISSING' for row in getattr(path, 'blockers', ()))
     resolved=path.status in ('ok','partial') and path.length_mm>0 and math.isfinite(path.length_mm)
     delay=None;z0=None;delay_source='unavailable';z0_source='unavailable';approximate=False
     if resolved:
@@ -42,7 +43,7 @@ def screen(path, *, rise_ns=1., frequency_mhz=100., source_ohm=20., load_ohm=Non
             z0=z0_ohm;z0_source='User-assumed uniform line; discontinuities are not modeled'
         elif path.impedance_valid and path.impedance_ohm>0 and math.isfinite(path.impedance_ohm):
             z0=path.impedance_ohm;z0_source='Uniform routed-line approximation from board/reference geometry'
-        elif getattr(path,'screening_z0_ohm',None) is not None and math.isfinite(path.screening_z0_ohm) and path.screening_z0_ohm>0:
+        elif not missing_profile_reference and getattr(path,'screening_z0_ohm',None) is not None and math.isfinite(path.screening_z0_ohm) and path.screening_z0_ohm>0:
             z0=path.screening_z0_ohm;z0_source='Ideal continuous-plane stackup estimate; actual reference coverage and coupling require review';approximate=True
     if not resolved:notes.append('No resolved route: no timing or reflection values are inferred from aggregate net length.')
     if delay is None:notes.append('Complete delay is unknown. Supply an explicit effective-permittivity assumption to screen the resolved route length.')
@@ -164,6 +165,16 @@ def html_report(report):
                     'source_path','source_sha256','source_fingerprints','board_item_ids','endpoint_bindings','producer','export_source_state','export_notes','pocket_kivi_export'))
     summary=report.get('route_summary',{})
     overview='<h2>Route results</h2><table>'+''.join('<tr><th>'+escape(k.replace('_',' '))+'</th><td>'+escape('Unknown' if v is None else v)+'</td></tr>' for k,v in summary.items())+'</table>'
+    intent=report['path'].get('routing_intent',{})
+    if intent.get('profile_name'):
+        overview+='<h2>KiCad routing intent</h2><table><tr><th>Tuning profile</th><td>'+escape(intent['profile_name'])+'</td></tr>'
+        if intent.get('target_impedance_ohm') is not None:
+            overview+='<tr><th>Target impedance Ω</th><td>'+escape(intent['target_impedance_ohm'])+'</td></tr>'
+        for layer in report['path'].get('layers',[]):
+            references=intent.get('layers',{}).get(layer,{}).get('reference_layers')
+            if references:
+                overview+='<tr><th>'+escape(layer)+' declared reference</th><td>'+escape(', '.join(references))+'</td></tr>'
+        overview+='</table>'
     if report.get('endpoint_screen'):
         overview+='<h2>Local endpoint screening</h2><p>Local section impedances only. These reflection coefficients do not include intervening vias, line changes or differential coupling.</p><pre>'+escape(json.dumps(report['endpoint_screen'],indent=2))+'</pre>'
     sections='<h2>Routed sections</h2><p>Extracted section impedance and ideal-stackup timing estimates have separate evidence. A section value does not validate via reflections or coupling.</p><div style="overflow:auto"><table><tr><th>Kind / layer</th><th>Length mm</th><th>R DC Ω</th><th>Section Z0 Ω</th><th>Screening delay ns</th><th>Model / review</th></tr>'

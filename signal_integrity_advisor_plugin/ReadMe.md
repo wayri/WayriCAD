@@ -1,5 +1,24 @@
 # WayriCAD Quick SI
 
+
+## KiCad tuning profiles and routing rules
+
+Assign a tuning profile to the appropriate net class in KiCad Board Setup,
+save the project, then analyze with **Auto** reference. The analyzer finds
+the effective profile and uses the declared reference layer or pair of
+reference layers for each routed signal layer. Each reference must be
+adjacent and have continuous saved fill under the section. A missing declared
+reference stays unresolved. Select an explicit reference to override the
+profile for an individual review.
+
+Reports keep the impedance target, preferred width and configured track
+delay separate from the extracted impedance, geometry and electrical delay.
+Trace RLC also compares supported paired spans with their differential target
+and preferred gap. Width review covers the board minimum and simple custom
+track-width rules with global, exact-net or named-netclass conditions.
+More complex conditions and full rule checking use KiCad DRC. KiCad profile
+references and units are documented in the [PCB Editor manual](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html#tuning-profiles).
+
 ## PCB-driven workspace
 
 **Use PCB selection** changes the setup from the originating PCB Editor.
@@ -189,7 +208,7 @@ full work area by default. Open **Setup** for manual fields, return settings,
 IBIS, eye options and multi-net cases; open **Details** for the complete results
 table. **Fit** frames the routed geometry. **Focus view** hides panels temporarily
 and restores their sizes and visibility. Resizing a window keeps the input panel
-bounded and scrollable without changing assumptions or computed results.
+bounded and scrollable. Details preserves more route height in short windows. A fitted route refits as the canvas changes size. Manual pan and zoom stay in place. In **Lossy channel**, choose **Evidence** to reopen the results inspector alongside the board or frequency response.
 
 Use **Files** for setup/result Save and Load, HTML/PDF reports, Blender and KiCad
 circuit export. Menu entries follow the same readiness checks as the underlying
@@ -475,6 +494,17 @@ closure claim.
 
 ## Reviewed IBIS circuit export
 
+On Windows, choose **Run IBIS transient…** after reviewing the route and
+assigning both endpoint models. Quick SI exports the same reviewed circuit,
+asks KiCad to convert its IBIS models, and runs the ngspice and XSPICE runtime
+bundled with KiCad. The driver and receiver pad-voltage plots open after the
+run. The project bundle includes the original adaptive time and voltage
+samples in **ibis-transient.json**. Use **`wayricad-si circuit … --run-native`**
+for the same workflow from the CLI. The supported run size is 16 independent
+single-ended channels with an ideal common return. Windows KiCad must provide
+the native CLI, ngspice DLL and XSPICE code models. See the
+[KiCad IBIS model guide](https://docs.kicad.org/10.0/en/eeschema/eeschema.html#ibis-models).
+
 Quick SI can export a **separate, editable KiCad simulation project** for a
 completed point-to-point route. The existing Quick SI eye and step plots remain
 a separate linear board-section RLC calculation; loading IBIS does not change those plots.
@@ -490,7 +520,8 @@ assumptions; it does not run or validate the native transient for you.
    receiver**. Choose the exact IBIS **Component**, **Pin** and compatible
    **Model**. A sole component and sole compatible model may be selected
    automatically; the pin is suggested only when its number matches the PCB
-   pad. Select a different IBIS pin explicitly when the package mapping calls
+   pad. The picker lists only components and pins with a model for the selected
+   driver or receiver role. Select a different IBIS pin explicitly when the package mapping calls
    for it. The pane shows `PCB Reference.Pad → IBIS Component.Pin`; check this
    mapping against the device documentation. Choose one `typ`, `min` or `max`
    corner for VCC and pin R/L/C parameters. The file tooltip shows its full path.
@@ -1020,7 +1051,14 @@ Use this toolâ€™s existing CLI in a shared WayriCAD report sequence. The ru
 
 ## Optional Nubis SignalIntegrity interoperability
 
-The CLI now reads Touchstone 1.0 networks through the optional
+The CLI reads full, conventional Touchstone 2.0 and 2.1 S matrices directly.
+Use a `.ts` or port-matched `.sNp` file with RI, MA or dB data, an explicit
+option line, and one positive real reference shared by all ports. Two-port
+files must declare their data order. Mixed-mode, triangular matrices, noise
+sections and unequal port references are outside this import. See the
+[Touchstone specification](https://ibis.org/touchstone_ver2.1/).
+
+Touchstone 1.0 uses the optional
 [SignalIntegrity](https://github.com/Nubis-Communications/SignalIntegrity)
 library. Install `SignalIntegrity==1.5.2` in the Python environment running
 `wayricad-si`; installation is explicit and analysis runs offline afterward.
@@ -1032,8 +1070,9 @@ wayricad-si line-network route.json --stop-hz 1000000000 --points 1001 --output 
 
 `network` retains the source hash, backend version, frequency grid and selected
 complex S response with dB magnitude and wrapped phase. Use `--to-port 1` for
-S11; zero response has null dB and phase. Only Touchstone 1.0 S data with an
-explicit option line is accepted (32 ports, 10001 frequency records, 16 MiB).
+S11. Zero response has null dB and phase. Both import paths accept up to
+32 ports, 10,001 frequency records and 16 MiB. Imported data is analyzed on its
+own frequency grid and reference plane.
 
 `line-network` requires a complete two-terminal Quick SI route report without
 zone corridors. It exports an **ideal lossless uniform line**, not extracted

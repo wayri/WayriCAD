@@ -45,6 +45,36 @@ class VolumeViewTests(unittest.TestCase):
             self.assertIn('Display movement does not change',html)
             self.assertEqual(json.loads(path.with_suffix('.json').read_text()),bundle)
 
+    def test_orbit_keeps_color_limits_and_restores_detailed_field(self):
+        import numpy as np
+        from matplotlib.backend_bases import MouseEvent
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+        from matplotlib.figure import Figure
+        from quick_pi_plugin.volume_view import add_orbit_preview
+
+        figure = Figure()
+        canvas = FigureCanvasAgg(figure)
+        axis = figure.add_subplot(projection='3d')
+        values = np.linspace(0, 3, 1600)
+        values[41], values[147] = -9, 16
+        xyz = np.column_stack((values/4, values*0, values/10))
+        full = axis.scatter(*xyz.T, c=values)
+        remove = add_orbit_preview(canvas, axis, full, xyz, values)
+        preview = axis.collections[1]
+        self.assertIs(preview.norm, full.norm)
+        self.assertFalse(preview.get_visible())
+        self.assertEqual((min(preview.get_array()), max(preview.get_array())), (-9, 16))
+        self.assertLessEqual(len(preview.get_array()), 1000)
+        canvas.draw()
+        x, y = axis.bbox.x0+10, axis.bbox.y0+10
+        for name in ('button_press_event', 'button_release_event'):
+            canvas.callbacks.process(name, MouseEvent(name, canvas, x, y, button=1))
+            self.assertEqual(preview.get_visible(), name=='button_press_event')
+        np.testing.assert_array_equal(full.get_array(), values)
+        remove()
+        canvas.callbacks.process('button_press_event', MouseEvent('button_press_event',canvas,x,y,button=1))
+        self.assertTrue(full.get_visible())
+
     def test_heated_volume_exposes_temperatures_and_cold_comparison(self):
         from quick_pi_plugin.volume_view import feedback_text, field_quantities
 

@@ -1,4 +1,5 @@
 """Explicit illustrative starting assumptions, not inferred board/package data."""
+from .thermal_environments import SPATIAL_ONLY_ENVIRONMENTS
 
 STARTING_VALUES={
     'board_k_w_mk':.3,'dielectric_k_w_mk':.3,'copper_k_w_mk':385.,
@@ -8,7 +9,7 @@ STARTING_VALUES={
 
 
 def requires_multilayer(environment, transient=False, storage=False, contacts=False, copper_losses=False):
-    return environment in ('forced_air','potting','sealed') or any((transient,storage,contacts,copper_losses))
+    return environment in SPATIAL_ONLY_ENVIRONMENTS or any((transient,storage,contacts,copper_losses))
 
 
 def automatic_model(stackup_available, needs_multilayer=False):

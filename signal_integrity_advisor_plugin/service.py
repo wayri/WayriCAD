@@ -6,7 +6,6 @@ import math
 from pathlib import Path
 import subprocess
 import tempfile
-import time
 import re
 from wayricad_runtime.saved_board import assert_current, load_board, provenance
 
@@ -131,7 +130,7 @@ def run_job(request,cancelled=None,timeout=300,python=None,*,background=False):
             python=native_python('signal_integrity_advisor_plugin')
     if cancelled and cancelled():raise InterruptedError('Quick SI cancelled before starting.')
     from wayricad_runtime.runtime_setup import child_environment
-    from wayricad_runtime.analysis_process import worker_options, stop_worker
+    from wayricad_runtime.analysis_process import wait_for_worker, worker_options, stop_worker
     with tempfile.TemporaryDirectory(prefix='wayricad-quick-si-') as directory:
         root=Path(directory);source=root/'request.json';target=root/'response.json'
         source.write_text(json.dumps(request,allow_nan=False),encoding='utf-8')
@@ -146,12 +145,10 @@ def run_job(request,cancelled=None,timeout=300,python=None,*,background=False):
             process=subprocess.Popen([str(python),'-I',str(Path(__file__).with_name('worker.py')),str(source),str(target)],
                 env=environment,stdin=subprocess.DEVNULL,stdout=log,stderr=log,
                 **options)
-            started=time.monotonic()
             try:
-                while process.poll() is None:
-                    if cancelled and cancelled():raise InterruptedError('Quick SI cancelled. No board files were changed.')
-                    if time.monotonic()-started>timeout:raise TimeoutError('Quick SI exceeded its time budget. Reduce the eye workload or review a smaller route.')
-                    time.sleep(.1)
+                wait_for_worker(process, timeout, cancelled=cancelled,
+                                cancel_message='Quick SI cancelled. No board files were changed.',
+                                timeout_message='Quick SI exceeded its time budget. Reduce the eye workload or review a smaller route.')
             finally:
                 if process.poll() is None:
                     stop_worker(process)

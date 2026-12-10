@@ -254,6 +254,7 @@ def build_board_thermal_view(board, result, *, grid_size=80):
         row = solved.get(ref)
         components.append({"id": fp.m_Uuid.AsString(), "reference": ref,
                            "position_mm": pos, "bbox_mm": fp_bbox,
+                           "value": getattr(fp, "GetValue", lambda: "")(),
                            "rotation_deg": float(fp.GetOrientationDegrees()),
                            "side": "bottom" if fp.IsFlipped() else "top",
                            "top_side": not fp.IsFlipped(),
@@ -263,6 +264,8 @@ def build_board_thermal_view(board, result, *, grid_size=80):
                            "junction_c": float(row["junction_c"]) if row and row.get("junction_c") is not None else None,
                            "component_temperature_c": row.get('component_temperature_c') if row else None,
                            "temperature_kind": row.get('temperature_kind') if row else None,
+                           "heat_path": row.get("heat_path") if row else None,
+                           "resistance_k_per_w": row.get("resistance_k_per_w") if row else None,
                            "power_w": float(row["power_w"]) if row else None,
                            "issues": list(excluded[ref].get("issues", [])) if ref in excluded else []})
     components.sort(key=lambda row: row["reference"])

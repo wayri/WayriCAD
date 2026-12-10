@@ -75,7 +75,7 @@ def _run(args, root, cancelled, deadline):
             raise RuntimeError('STEP model process failed: '+log.read()[-2000:])
 
 
-def load_component_models(board_path, expected_source_sha256, cancelled=None, progress=None):
+def load_component_models(board_path, expected_source_sha256, cancelled=None, progress=None, *, references=None):
     """Return placed triangle meshes in KiCad XY, bottom Z=0, top Z=thickness.
 
     Results contain hashes and coverage, without private file paths. No source
@@ -94,7 +94,8 @@ def load_component_models(board_path, expected_source_sha256, cancelled=None, pr
             progress({'stage':stage,'percent':percent,'elapsed_s':time.monotonic()-started,'eta_s':None})
     with tempfile.TemporaryDirectory(prefix='wayricad-thermal-models-') as temporary:
         root = Path(temporary)
-        job = {'board_path':str(path), 'source_sha256':before, 'root':str(root)}
+        job = {'board_path':str(path), 'source_sha256':before, 'root':str(root),
+               'references':sorted(set(references)) if references is not None else None}
         job_path = root/'job.json'
         job_path.write_text(json.dumps(job), encoding='utf-8')
         show_progress('Resolve STEP models',0)

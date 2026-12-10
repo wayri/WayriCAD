@@ -35,5 +35,13 @@ class ResizableWorkspaceTests(unittest.TestCase):
             self.assertGreaterEqual(form.GetVirtualSize().height,form.GetClientSize().height)
             if form.GetVirtualSize().height>form.GetClientSize().height:
                 form.Scroll(0,9999);self.assertGreater(form.GetViewStart()[1],0)
+            frame.SetSize((1400,880));frame.Layout();_app.Yield()
+            frame.workspace_splitter.SetSashPosition(350)
+            frame.splitter.SetSashPosition(frame.splitter.GetClientSize().width-315)
+            frame.SetSize((960,600));frame.Layout();_app.Yield();_app.Yield()
+            self.assertTrue(frame.workspace_splitter.IsSplit())
+            self.assertTrue(frame.splitter.IsSplit())
+            self.assertGreater(frame.views[0][1].GetClientSize().width,
+                               frame.main_panel.GetClientSize().width*.47)
         finally:
             frame.Destroy();_app.Yield()

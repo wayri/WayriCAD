@@ -36,6 +36,27 @@ def inputs(environment="air"):
 
 
 class MultilayerThermalTests(unittest.TestCase):
+    def test_outline_and_copper_overlaps_share_reactions_and_reject_conflicts(self):
+        geometry, view, result, settings = inputs('vacuum')
+        zone={'id':'plane1','layer_id':0,'label':'Top fixture plane','polygons_mm':[rectangle(0,3)]}
+        geometry['boundary_zones']=[zone]
+        rows = [{'kind':'edge','target':'left','temperature_c':20},
+                {'kind':'zone','zone_id':'plane1','layer_id':0,'temperature_c':20}]
+        settings.update(board_emissivity=0,fixed_temperature_boundaries=rows)
+        solved=solve_multilayer_thermal(geometry,view,result,settings)
+        self.assertAlmostEqual(solved['heat_balance']['prescribed_boundary_flux_w'],1,places=7)
+        self.assertEqual(solved['heat_balance']['mount_flux_w'],0)
+        self.assertEqual([row['shared_cell_count'] for row in solved['fixed_temperature_boundaries']],[24,24])
+        self.assertTrue(all(row['heat_flux_w'] is None for row in solved['fixed_temperature_boundaries']))
+        self.assertTrue(all(line[0]==20 for layer in solved['layers'] for line in layer['values_c']))
+        self.assertGreater(solved['layers'][0]['sampled_max_c'],20)
+        rows[1]['temperature_c']=21
+        with self.assertRaisesRegex(ValueError,'Conflicting fixture temperatures'):
+            solve_multilayer_thermal(geometry,view,result,settings)
+        rows[1]['zone_id']='missing'
+        with self.assertRaisesRegex(ValueError,'do not exist'):
+            solve_multilayer_thermal(geometry,view,result,settings)
+
     def test_shared_ideal_contacts_conserve_heat_without_inventing_individual_flux(self):
         from wayricad_runtime.thermal_multilayer import solve_multilayer_thermal as shared_solve
         for solver in (solve_multilayer_thermal, shared_solve):

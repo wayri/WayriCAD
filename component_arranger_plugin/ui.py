@@ -10,8 +10,10 @@ import wx.lib.scrolledpanel
 
 from . import engine, grouping, native
 try:
+    from .wayricad_runtime.layout import bind_viewport_focus
     from .wayricad_runtime.editor_refresh import SavedBoardRefresh
 except ImportError:
+    from wayricad_runtime.layout import bind_viewport_focus
     from wayricad_runtime.editor_refresh import SavedBoardRefresh
 
 
@@ -34,7 +36,7 @@ class PlacementCanvas(wx.Panel):
         self.Bind(wx.EVT_LEFT_DCLICK, lambda e: self.fit())
         self.SetToolTip('Wheel: zoom. Drag: pan. Double-click: fit. Click a courtyard to choose the anchor. Dashed outlines: original. Solid: proposal. Shaded area: allowed placement region.')
 
-    def fit(self):
+    def fit(self,event=None):
         self.scale = 1.; self.offset = (0., 0.); self.Refresh()
 
     def set_models(self, models, external=()):
@@ -84,7 +86,8 @@ class PlacementCanvas(wx.Panel):
         l,t = min(p[0] for p in points),min(p[1] for p in points)
         r,b = max(p[0] for p in points),max(p[1] for p in points)
         width,height = self.GetClientSize()
-        scale = min(max(1,width-80)/max(1,r-l),max(1,height-80)/max(1,b-t))*self.scale
+        inset = min(self.FromDIP(48), max(self.FromDIP(16), min(width, height)*.08))
+        scale = min(max(1,width-inset)/max(1,r-l),max(1,height-inset)/max(1,b-t))*self.scale
         def pt(p): return wx.Point(round(width/2+(p[0]-(l+r)/2)*scale+self.offset[0]),round(height/2+(p[1]-(t+b)/2)*scale+self.offset[1]))
         if self.area:
             al,at,ar,ab = self.area; a,z = pt((al,at)),pt((ar,ab))
@@ -162,19 +165,29 @@ class ArrangerFrame(wx.Frame):
         right=wx.BoxSizer(wx.VERTICAL)
         self.results_splitter=wx.SplitterWindow(right_panel,style=wx.SP_LIVE_UPDATE|wx.SP_3D)
         view_panel=wx.Panel(self.results_splitter);view=wx.BoxSizer(wx.VERTICAL)
-        self.view_side=wx.Choice(view_panel,choices=['Both sides','Top','Bottom']);self.view_side.SetSelection(0);view.Add(self.view_side,0,wx.ALL,6)
+        toolbar = wx.BoxSizer(wx.HORIZONTAL)
+        self.view_side=wx.Choice(view_panel,choices=['Both sides','Top','Bottom']);self.view_side.SetSelection(0)
+        toolbar.Add(self.view_side,0,wx.RIGHT,6)
+        toolbar.AddStretchSpacer()
+        fit = wx.Button(view_panel, label='Fit', style=wx.BU_EXACTFIT)
+        toolbar.Add(fit,0,wx.RIGHT,6)
+        self.viewport_focus=focus=wx.ToggleButton(view_panel,label='Focus view',style=wx.BU_EXACTFIT)
+        toolbar.Add(focus,0)
+        view.Add(toolbar,0,wx.EXPAND|wx.ALL,6)
         self.canvas=PlacementCanvas(view_panel,self.pick_anchor);view.Add(self.canvas,1,wx.EXPAND|wx.ALL,6);view_panel.SetSizer(view)
+        fit.Bind(wx.EVT_BUTTON,self.canvas.fit)
         self.summary=wx.TextCtrl(self.results_splitter,style=wx.TE_MULTILINE|wx.TE_READONLY,size=(-1,150))
         self.summary.SetMinSize((180,70))
-        self.results_splitter.SetMinimumPaneSize(100);self.results_splitter.SplitHorizontally(view_panel,self.summary,-150);self.results_splitter.SetSashGravity(1)
+        self.results_splitter.SetMinimumPaneSize(100);self.results_splitter.SplitHorizontally(view_panel,self.summary,-118);self.results_splitter.SetSashGravity(1)
         right.Add(self.results_splitter,1,wx.EXPAND)
         actions=wx.BoxSizer(wx.HORIZONTAL)
         for button,text in [(self.preview_button,'Preview'),(self.validate_button,'Validate candidate'),(self.apply_button,'Apply placement'),(self.undo_button,'Undo placement'),(self.help_button,'Help')]:
             controls.Detach(button);button.Reparent(right_panel);button.SetLabel(text);actions.Add(button,1,wx.RIGHT,5)
         right.Add(actions,0,wx.EXPAND|wx.ALL,6)
         right_panel.SetSizer(right)
-        self.settings_splitter.SetMinimumPaneSize(250);self.settings_splitter.SplitVertically(left,right_panel,350);self.settings_splitter.SetSashGravity(0)
+        self.settings_splitter.SetMinimumPaneSize(250);self.settings_splitter.SplitVertically(left,right_panel,300);self.settings_splitter.SetSashGravity(0)
         layout.Add(self.settings_splitter,1,wx.EXPAND|wx.ALL,8);panel.SetSizer(layout)
+        bind_viewport_focus(focus, ((self.settings_splitter,left),(self.results_splitter,self.summary)))
         self.SetMinSize((820,580))
         self.Bind(wx.EVT_HELP,lambda e:webbrowser.open(Path(__file__).with_name('help.html').as_uri()))
         self.refresh_button.Bind(wx.EVT_BUTTON,self.find_groups);self.mode.Bind(wx.EVT_CHOICE,self.find_groups)

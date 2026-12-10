@@ -63,6 +63,8 @@ def prepare(job):
         raise ValueError('KiCad could not load this saved PCB for model geometry.')
     variables = model_variables(path.parent)
     counts = Counter(fp.GetReference() for fp in board.GetFootprints())
+    requested = job.get('references')
+    references = None if requested is None else set(requested)
     data = {'model_map':{}, 'model_files':[], 'missing':[],
             'thickness_mm':p.ToMM(board.GetDesignSettings().GetBoardThickness())}
     evidence = provenance(board)
@@ -71,6 +73,9 @@ def prepare(job):
     (root/'models').mkdir()
     for index, fp in enumerate(board.GetFootprints()):
         ref = str(fp.GetReference())
+        if references is not None and ref not in references:
+            fp.Models().clear()
+            continue
         if not ref or '*' in ref or counts[ref] != 1 or fp.IsDNP():
             data['missing'].append({'reference':ref or '(blank)',
                                     'reason':'DNP or ambiguous reference; no traceable component model'})
@@ -120,9 +125,43 @@ def native_vertex(point, thickness):
     return [float(point.x), -float(point.y), float(point.z)]
 
 
+def model_token(obj, model_map):
+    # FreeCAD preserves STEP labels on assembly groups while leaving generic
+    # labels on the solid children. The closest stamped owner identifies them.
+    while obj is not None:
+        match = re.search(r'QTM\d{6}M\d{3}', obj.Label)
+        if match and match[0] in model_map:
+            return match[0]
+        obj = obj.getParentGeoFeatureGroup()
+    return None
+
+
+def display_topology(shape, mesh_shape, make_compound):
+    # FreeCAD's default angular tolerance oversamples small curved contacts.
+    # Keep all solids whenever they fit the display budget.
+    def tessellate(solid, linear, angular):
+        return mesh_shape(Shape=solid, LinearDeflection=linear,
+                          AngularDeflection=angular, Relative=False).Topology
+
+    for linear, angular in ((.15, .55), (.6, 1.4), (1.2, 2.0)):
+        vertices, triangles = tessellate(shape, linear, angular)
+        if len(triangles) <= 5000:
+            return vertices, triangles, 0
+    solids = shape.Solids
+    largest = max(solid.Volume for solid in solids)
+    keep = [solid for solid in solids if solid.Volume >= largest * .01]
+    omitted = len(solids) - len(keep)
+    if omitted:
+        # Dense BGAs keep their real package bodies. Drop subsolids as a
+        # size class and expose the omission in the display result.
+        vertices, triangles = tessellate(make_compound(keep), .15, .55)
+    return vertices, triangles, omitted
+
+
 def mesh(job):
     import FreeCAD as App
     import Import
+    import MeshPart
     import Part
     root = Path(job['root'])
     prepared = json.loads((root/'prepared.json').read_text(encoding='utf-8'))
@@ -134,36 +173,34 @@ def mesh(job):
         for obj in doc.Objects:
             if obj.TypeId not in ('PartDesign::Feature','Part::Feature') or not hasattr(obj,'Shape') or obj.Shape.isNull():
                 continue
-            match = re.search(r'QTM\d{6}M\d{3}', obj.Label)
-            if not match or match[0] not in prepared['model_map']:
+            token = model_token(obj, prepared['model_map'])
+            if token is None:
                 continue
             shape = obj.Shape.copy()
             shape.Placement = obj.getGlobalPlacement()
-            info = prepared['model_map'][match[0]]
+            info = prepared['model_map'][token]
             groups.setdefault(info['reference'],[]).append((shape,info['sha256']))
-            imported.add(match[0])
+            imported.add(token)
         total = 0
         for ref, items in groups.items():
             shape = Part.makeCompound([item[0] for item in items])
             if not shape.isValid() or not shape.Solids:
                 output['missing'].append({'reference':ref,'reason':'STEP import is invalid or has no solids'})
                 continue
-            # Coarsen only the display mesh; keep the exact STEP placement.
-            for deflection in (.15,.3,.6,1.2):
-                vertices, triangles = shape.tessellate(deflection)
-                if len(triangles) <= 5000:
-                    break
+            vertices, triangles, omitted = display_topology(shape, MeshPart.meshFromShape, Part.makeCompound)
             if len(triangles)>5000 or total+len(triangles)>150000:
                 output['missing'].append({'reference':ref,'reason':'STEP display triangle budget exceeded'})
                 continue
             points = [native_vertex(point,prepared['thickness_mm']) for point in vertices]
-            if not points or any(not math.isfinite(v) for point in points for v in point):
+            if not points or not triangles or any(not math.isfinite(v) for point in points for v in point):
                 output['missing'].append({'reference':ref,'reason':'STEP mesh is empty or nonfinite'})
                 continue
             low = [min(p[i] for p in points) for i in range(3)]
             high = [max(p[i] for p in points) for i in range(3)]
             output['components'][ref] = {'vertices_mm':points,'triangles':[list(t) for t in triangles],
                                          'bounds_mm':low+high,'model_sha256':sorted(set(item[1] for item in items))}
+            if omitted:
+                output['components'][ref]['omitted_display_solids'] = omitted
             total += len(triangles)
         for token,info in prepared['model_map'].items():
             if token not in imported:

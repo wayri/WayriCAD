@@ -63,7 +63,7 @@ def recommend_mesh(geometry, view, result, settings, progress=None):
             add(part.get('bbox_mm'), 'source', part['reference'], 4)
             if previous_count == total_features:
                 missing_source_bounds.append(str(part['reference']))
-    for contact in geometry.get('source_contacts', []):
+    for contact in [*geometry.get('source_contacts', []), *geometry.get('adhesive_contacts', [])]:
         for index, polygon in enumerate(contact.get('polygons_mm', [])):
             add(_box(polygon.get('outer', [])), 'contact',
                 str(contact.get('reference', 'pad')) + ':' + str(index), 3)

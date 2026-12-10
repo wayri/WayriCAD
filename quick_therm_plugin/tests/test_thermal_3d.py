@@ -9,6 +9,7 @@ import unittest
 
 import numpy as np
 from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.backend_bases import MouseEvent
 from matplotlib.figure import Figure
 from matplotlib import colormaps
 from mpl_toolkits.mplot3d import proj3d
@@ -16,7 +17,7 @@ from mpl_toolkits.mplot3d import proj3d
 from quick_therm_plugin.thermal_mesh import board_tiles
 from quick_therm_plugin.thermal_plot import (
     _clipped_field_faces, _supported_3d_cells, component_at_event,
-    draw_thermal_view, update_component_hover)
+    draw_thermal_view, fit_thermal_3d, update_component_hover, update_compact_3d_frame)
 from quick_therm_plugin.tests.test_thermal_plot_report import VIEW
 
 
@@ -113,6 +114,64 @@ class Thermal3DResultTests(unittest.TestCase):
         self.assertIsNone(next(row for row in ax._thermal_targets if row['id']=='u1')['junction_c'])
         self.assertEqual(network,original)
 
+    def test_dense_overview_preserves_field_coverage_and_restores_full_detail(self):
+        view = copy.deepcopy(VIEW)
+        view['board_thickness_mm'] = 1.6
+        view['components'] = []
+        # Trigger the display budget without stacking hundreds of polygons
+        # on the same coordinates. The one actual drill remains open.
+        view['drills'] = ([{'size_mm': [0.25, 0.25], 'contour_mm': []} for _ in range(512)]
+                          + [{'size_mm': [1.5, 1.5], 'contour_mm': rectangle(2., 2., 3.5, 3.5)}])
+        network = {'layers': [{**field([[30.,None],[50.,60.]]), 'name': name, 'z_mm': depth}
+                              for name, depth in (('F.Cu', .02), ('In1.Cu', .5), ('B.Cu', 1.58))]}
+        original_view = copy.deepcopy(view)
+        original_network = copy.deepcopy(network)
+        _, canvas, ax = render(view, network, azim=-90, elev=90,
+                               temperature_limits_c=(20.,80.))
+        self.assertTrue(ax._thermal_compact_3d)
+        self.assertEqual([row['side'] for row in ax._thermal_field_planes], ['top', 'bottom'])
+        self.assertEqual([row['face_count'] for row in ax._thermal_field_planes], [3, 3])
+        for azimuth, elevation in ((-90, 90), (-65, 65), (35, -70)):
+            ax.view_init(elev=elevation, azim=azimuth)
+            canvas.draw()
+            plane = next(row for row in ax._thermal_field_planes
+                         if row['side'] == ('top' if elevation > 0 else 'bottom'))
+            field_name = f'quicktherm-field-{plane["side"]}-{plane["source"]}'
+            mesh = next(artist for artist in ax.collections if artist.get_gid() == field_name)
+            clip_path, _transform = mesh.get_transformed_clip_path_and_affine()
+            hole = projected_event(ax, (2.75, 2.75, plane['z_mm']))
+            board = projected_event(ax, (4.4, 2.75, plane['z_mm']))
+            self.assertFalse(clip_path.contains_point((hole.xdata, hole.ydata)))
+            self.assertTrue(clip_path.contains_point((board.xdata, board.ydata)))
+        _, _, detailed = render(view, network, full_3d_detail=True)
+        self.assertFalse(detailed._thermal_compact_3d)
+        self.assertEqual([row['side'] for row in detailed._thermal_field_planes],
+                         ['top', 'internal', 'bottom'])
+        self.assertEqual(view, original_view)
+        self.assertEqual(network, original_network)
+
+    def test_compact_playback_recolors_existing_plane_and_updates_probe(self):
+        view = copy.deepcopy(VIEW)
+        view['components'] = []
+        view['board_thickness_mm'] = 1.6
+        view['drills'] = [{'size_mm': [0.25, 0.25], 'contour_mm': []} for _ in range(513)]
+        original = {'board_field': field()}
+        probe = {'x_mm': 4., 'y_mm': 2., 'side': 'top', 'label': 'P1', 'temperature_c': 30.}
+        _, canvas, ax = render(view, original, temperature_limits_c=(20., 80.), probes=[probe])
+        scene = ax._thermal_compact_meshes[0]
+        colors_before = scene.get_facecolor().copy()
+        view_init = (ax.elev, ax.azim, ax.get_xlim(), ax.get_ylim(), ax.get_zlim())
+        new = {'board_field': field([[35.,45.],[55.,65.]])}
+        self.assertTrue(update_compact_3d_frame(ax, view, new, (20.,80.),
+                                               [{**probe, 'temperature_c': 35.}]))
+        canvas.draw()
+        self.assertIs(ax._thermal_compact_meshes[0], scene)
+        self.assertFalse(np.array_equal(scene.get_facecolor(), colors_before))
+        self.assertEqual((ax.elev, ax.azim, ax.get_xlim(), ax.get_ylim(), ax.get_zlim()), view_init)
+        self.assertEqual(ax._thermal_probe_artists[0][1].get_text(), 'P1 35.00 °C')
+        unsupported = {'board_field': field([[None,45.],[55.,65.]])}
+        self.assertFalse(update_compact_3d_frame(ax, view, unsupported, (20.,80.), [probe]))
+
     def test_thin_sheet_is_one_midplane_field_and_missing_thickness_not_invented(self):
         view=copy.deepcopy(VIEW);view['board_thickness_mm']=1.6
         figure,_,ax=render(view,{'board_field':field()})
@@ -147,6 +206,50 @@ class Thermal3DResultTests(unittest.TestCase):
         figure=Figure();ax=draw_thermal_view(figure,view,'3D overview')
         self.assertTrue(ax._axis3don)
         self.assertEqual(ax.get_xlabel(),'X mm')
+
+    def test_native_projection_uses_wide_input_area_and_refits_on_orbit(self):
+        view = copy.deepcopy(VIEW)
+        view['components'] = []
+        view['bbox_mm'] = [0., 0., 110., 18.]
+        view['outline'] = [{'outer_mm': rectangle(0, 0, 110, 18), 'holes_mm': []}]
+        figure = Figure(figsize=(14, 5))
+        canvas = FigureCanvasAgg(figure)
+        ax = draw_thermal_view(figure, view, '3D overview', viewport=True)
+        for width, height in ((14, 5), (6, 8)):
+            figure.set_size_inches(width, height)
+            for azim, elev in ((-90, 90), (-35, 26), (115, -28)):
+                ax.view_init(elev=elev, azim=azim)
+                canvas.draw()
+                origin, right, up = ax.transData.transform(((0, 0), (.01, 0), (0, .01)))
+                self.assertAlmostEqual(right[0] - origin[0], up[1] - origin[1], places=8)
+                self.assertGreater(ax.bbox.width, figure.bbox.width * .85)
+                projected = [projected_event(ax, (x, y, 0)) for x, y in view['outline'][0]['outer_mm']]
+                for point in projected:
+                    mouse = MouseEvent('motion_notify_event', canvas, point.x, point.y)
+                    self.assertIs(mouse.inaxes, ax)
+                if width > height and azim == -90:
+                    self.assertGreater(max(p.x for p in projected) - min(p.x for p in projected),
+                                       ax.bbox.height)
+        bounds = (ax.get_xlim(), ax.get_ylim(), ax.get_zlim())
+        ax.set_xlim(40, 65)
+        fit_thermal_3d(ax, reset_limits=True)
+        self.assertEqual((ax.get_xlim(), ax.get_ylim(), ax.get_zlim()), bounds)
+
+    def test_dense_view_retains_real_source_geometry(self):
+        view = copy.deepcopy(VIEW)
+        view['drills'] = [{'size_mm': [.2, .2], 'contour_mm': []}] * 513
+        view['board_thickness_mm'] = 1.6
+        view['component_models'] = {'components': {'U1': {
+            'vertices_mm': [[2, 2, 2], [4, 2, 2], [4, 4, 2], [2, 4, 3]],
+            'triangles': [[0, 1, 2], [0, 2, 3], [0, 1, 3], [1, 2, 3]],
+            'bounds_mm': [2, 2, 2, 4, 4, 3]}}}
+        _, _, ax = render(view, {'board_field':field(),
+                                'components':[{'reference':'U1','power_w':1,'junction_c':66}]},
+                          azim=-90, elev=70)
+        self.assertTrue(ax._thermal_compact_3d)
+        self.assertEqual(ax._thermal_step_parts, ['U1'])
+        self.assertTrue(any(a.get_gid()=='quicktherm-step-scene' for a in ax.collections))
+        self.assertEqual(component_at_event(ax, projected_event(ax, (3,3,3)))['reference'], 'U1')
 
     def test_projected_bounds_pick_and_labels_survive_rotation_and_zoom(self):
         view=copy.deepcopy(VIEW);view['board_thickness_mm']=1.6

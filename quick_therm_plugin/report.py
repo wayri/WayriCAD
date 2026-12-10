@@ -135,12 +135,12 @@ def write_diagnostic_report(path,bundle,*,pocket_kivi=False):
             if network.get('settings',{}).get('component_storage'):
                 html+='<h2>Reviewed component thermal RC</h2><pre>'+escape(json.dumps(network['settings']['component_storage'],indent=2,sort_keys=True))+'</pre>'
             if network.get('package_conduction'):
-                html+='<h2>Physical lead / solder / BGA conduction</h2><p>Positive heat flows from the declared package node toward the saved pad face. Contacts are 1D conduction paths. Imported joint I²R heat is allocated separately; internal package gradients and joint thermal storage are unresolved.</p>'
-                html+='<table><tr><th>Path</th><th>Part / pad</th><th>Layer ID</th><th>R K/W</th><th>Package °C</th><th>Pad °C</th><th>Heat from package W</th><th>Heat to board W</th><th>Joint I²R W</th></tr>'
+                html+='<h2>Physical package contacts</h2><p>Positive heat flows from the package toward the board. Each lead, solder ball or adhesive path conducts through its declared thickness. The model accounts separately for imported joint I²R heat. Contacts have no thermal storage.</p>'
+                html+='<table><tr><th>Path</th><th>Part / contact</th><th>Layer ID</th><th>R K/W</th><th>Package face or node °C</th><th>Board contact °C</th><th>Heat from package W</th><th>Heat to board W</th><th>Joint I²R W</th></tr>'
                 for contact in network['package_conduction']:
                     definition=contact['definition']
                     html+='<tr>'+''.join('<td>'+value+'</td>' for value in (
-                        escape(definition['id']),escape(definition['reference']+'.'+definition['pad_number']),
+                        escape(definition['id']),escape(definition['reference']+'.'+definition.get('pad_number', 'adhesive')),
                         str(definition['layer_id']),_number(contact['thermal_resistance_k_per_w']),
                         _number(contact['package_c']),_number(contact['board_face_c']),
                         _number(contact['heat_flow_from_package_w']),_number(contact['heat_flow_to_board_w']),
@@ -165,6 +165,14 @@ def write_diagnostic_report(path,bundle,*,pocket_kivi=False):
                     html+=('<p>Input '+_number(balance.get('input_w'),'W')+' · convection '+_number(balance.get('convection_w'),'W')+
                         ' · radiation '+_number(balance.get('radiation_w'),'W')+' · fixture flux '+_number(balance.get('mount_flux_w'),'W')+
                         ' · residual '+_number(balance.get('residual_w'),'W')+'</p>')
+                if network.get('fixed_temperature_boundaries'):
+                    html+='<h3>Fixed-temperature edges and zones</h3><p>Total heat flow to edge and zone fixtures '+_number(balance.get('prescribed_boundary_flux_w'),'W')+'.</p>'
+                    html+='<table><tr><th>Target</th><th>Setpoint °C</th><th>Cells</th><th>Shared cells</th><th>Heat flow W</th></tr>'
+                    for row in network['fixed_temperature_boundaries']:
+                        html+='<tr>'+''.join('<td>'+escape(str(value))+'</td>' for value in
+                            (row['label'],_number(row['temperature_c']),row['cell_count'],
+                             row['shared_cell_count'],_number(row['heat_flux_w'])))+'</tr>'
+                    html+='</table><p>Shared reactions are counted once in the total.</p>'
                 if network.get('mounts'):
                     html+='<h3>Fixed-temperature contacts</h3><table><tr><th>Pad ID</th><th>Setpoint °C</th><th>Heat flow to fixture W</th></tr>'
                     for mount in network['mounts']:
@@ -182,7 +190,17 @@ def write_diagnostic_report(path,bundle,*,pocket_kivi=False):
                     ' · input '+_number(balance.get('input_w'),'W')+' · board convection '+_number(balance.get('board_convection_w'),'W')+
                     ' · board radiation '+_number(balance.get('board_radiation_w'),'W')+' · sink convection '+_number(balance.get('sink_convection_w'),'W')+
                     ' · sink radiation '+_number(balance.get('sink_radiation_w'),'W')+' · residual '+_number(balance.get('residual_w'),'W')+'</p>')
-            html+='<h3>Model inputs and assumptions</h3><pre>'+escape(json.dumps(network['settings'],indent=2))+'</pre><ul>'+''.join(
+            step_parts=[row for row in network.get('components',[]) if row.get('step_package')]
+            if step_parts:
+                html+='<h3>STEP package conduction</h3><table><tr><th>Part</th><th>STEP</th><th>Tetrahedra</th><th>Contact face °C</th><th>Peak body °C</th><th>Unit outflow W</th></tr>'
+                for part in step_parts:
+                    model=part['step_package']
+                    html+='<tr>'+''.join('<td>'+escape(str(value))+'</td>' for value in
+                        (part['reference'],model['step_filename'],model['mesh_tetrahedra'],
+                         _number(model['face_temperature_c']),_number(model['peak_body_temperature_c']),
+                         _number(model['unit_heat_outflow_w'])))+'</tr>'
+                html+='</table>'
+            html+='<h3>Model inputs and assumptions</h3><pre>' +escape(json.dumps(network['settings'],indent=2))+'</pre><ul>'+''.join(
                 '<li>'+escape(item)+'</li>' for item in network.get('assumptions',[]))+'</ul>'
         html+='<h2>Component results</h2><table><tr><th>Reference</th><th>Side</th><th>Heat path</th><th>Power W</th><th>Rθ K/W</th><th>Junction °C</th><th>Rise K</th><th>X mm</th><th>Y mm</th><th>Status</th></tr>'
         solved={row['reference']:row for row in thermal['components']}
@@ -224,7 +242,7 @@ def write_diagnostic_report(path,bundle,*,pocket_kivi=False):
             html+='<table><tr><th>Probe</th><th>Side</th><th>X mm</th><th>Y mm</th><th>Temperature °C</th><th>Source</th><th>Status / reason</th></tr>'
             for probe in probes:
                 values=(probe['label'],probe['side'],_number(probe['x_mm']),_number(probe['y_mm']),
-                        _number(probe.get('temperature_c')),probe.get('source') or '—',
+                        _number(probe.get('temperature_c')),probe.get('field_layer') or probe.get('source') or '—',
                         probe['status']+(' · '+probe['reason'] if probe.get('reason') else ''))
                 html+='<tr>'+''.join('<td>'+escape(str(value))+'</td>' for value in values)+'</tr>'
             html+='</table>'
@@ -260,7 +278,10 @@ def write_diagnostic_report(path,bundle,*,pocket_kivi=False):
     complete=coverage.get('solved',0)==coverage.get('scoped',0) and coverage.get('scoped',0)>0
     limits=bundle.get('temperature_limits') or {};network=bundle.get('thermal_network') or {}
     status='FAIL' if limits.get('status')=='FAIL' else 'INCOMPLETE' if not complete else 'COMPUTED · REVIEW REQUIRED'
+    atmospheric_pressure=(network.get('settings') or {}).get('ambient_pressure_pa')
     summary=[('Model',thermal.get('model','Unknown')),('Environment',thermal.get('environment','Unknown')),('Ambient',_number(thermal.get('ambient_c'),'°C')),('Components solved',str(coverage.get('solved',0))+' / '+str(coverage.get('scoped',0))),('Temperature limits',limits.get('status','Not supplied')),('Mesh acceptance',(network.get('mesh_acceptance') or {}).get('status','Not verified')),('Board field',network.get('status','Not solved; component estimates only'))]
+    if atmospheric_pressure is not None:
+        summary.insert(3,('Absolute pressure',_number(atmospheric_pressure,'Pa')))
     document=enhance_report(html+'</html>',status=status,summary=summary,notice='Component junction estimates, board-surface fields and interpolated presentation maps are distinct results. Missing power/material/package inputs and unverified mesh acceptance do not become a pass.',provenance=provenance(bundle))
     if pocket is not None:return publish_report(path,document,bundle,pocket_kivi=pocket,pdf=pdf)
     return publish_report(path,document,bundle,pdf=pdf)

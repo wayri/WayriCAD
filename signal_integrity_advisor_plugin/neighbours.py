@@ -73,16 +73,24 @@ def closest_segments(a,b,c,d):
 def _cells(row,cell,padding=0.):
     # Subdivide the line, not its whole bounding box: diagonal tracks retain
     # linear index size. Each sub-box is expanded by the exact search radius.
-    a,b=row['start_mm'],row['end_mm'];length=math.dist(a,b)
-    count=max(1,math.ceil(length/cell));seen=set()
-    for i in range(count):
-        p=[a[k]+(b[k]-a[k])*i/count for k in (0,1)]
-        q=[a[k]+(b[k]-a[k])*(i+1)/count for k in (0,1)]
-        for x in range(math.floor((min(p[0],q[0])-padding)/cell),math.floor((max(p[0],q[0])+padding)/cell)+1):
-            for y in range(math.floor((min(p[1],q[1])-padding)/cell),math.floor((max(p[1],q[1])+padding)/cell)+1):
-                key=(row['layer'],x,y)
+    a,b=row['start_mm'],row['end_mm']
+    dx, dy = b[0]-a[0], b[1]-a[1]
+    count=max(1,math.ceil(math.dist(a,b)/cell));seen=set()
+    layer = row['layer']
+    px, py = a
+    for i in range(1, count+1):
+        qx = a[0] + dx*i/count
+        qy = a[1] + dy*i/count
+        x0 = math.floor((min(px, qx)-padding)/cell)
+        x1 = math.floor((max(px, qx)+padding)/cell)
+        y0 = math.floor((min(py, qy)-padding)/cell)
+        y1 = math.floor((max(py, qy)+padding)/cell)
+        for x in range(x0, x1+1):
+            for y in range(y0, y1+1):
+                key=(layer,x,y)
                 if key not in seen:
                     seen.add(key);yield key
+        px, py = qx, qy
 
 
 def map_segments(segments,settings=None,*,cancelled=None,guard=None):
@@ -92,26 +100,30 @@ def map_segments(segments,settings=None,*,cancelled=None,guard=None):
     def check():
         if cancelled and cancelled():raise InterruptedError('Neighbour-map analysis cancelled.')
         if time.monotonic()-started>options['seconds']:raise _Budget('Time budget reached.')
-    rows=[];grid=defaultdict(list);references=0;comparisons=0;visits=0;models=0;pairs=[]
+    rows=[];boxes=[];grid=defaultdict(list);references=0;comparisons=0;visits=0;models=0;pairs=[]
     seen=set();radius=options['radius_mm'];cell=max(1.,2*radius)
+    layers = set(options['layers'])
+    nets = set(options['nets'])
     try:
         for source in segments:
             check()
             if len(rows)>=options['max_tracks']:raise _Budget('Track budget reached.')
-            if options['layers'] and source['layer'] not in options['layers']:continue
+            if layers and source['layer'] not in layers:continue
             row=dict(source)
             a,b=row['start_mm'],row['end_mm'];width=row['width_mm']
             if any(not math.isfinite(v) or abs(v)>1e6 for v in [*a,*b,width]) or width<=0 or width>100:
                 raise ValueError('Invalid straight-track coordinates or width.')
             if math.dist(a,b)<=1e-9:continue
             index=len(rows);rows.append(row)
+            boxes.append((min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])))
             for key in _cells(row,cell,width/2):
                 check();references+=1
                 if references>options['max_cells']:raise _Budget('Spatial-index reference budget reached.')
                 grid[key].append(index)
         for i,a in enumerate(rows):
             check()
-            if options['nets'] and a['net'] not in options['nets']:continue
+            if nets and a['net'] not in nets:continue
+            ax0, ay0, ax1, ay1 = boxes[i]
             candidates=set()
             for key in _cells(a,cell,radius+a['width_mm']/2):
                 check()
@@ -130,8 +142,15 @@ def map_segments(segments,settings=None,*,cancelled=None,guard=None):
                 check()
                 if comparisons>=options['max_comparisons']:raise _Budget('Pair comparison budget reached.')
                 comparisons+=1;seen.add(key)
+                half_width = (a['width_mm']+b['width_mm'])/2
+                limit = radius + half_width + 1e-9
+                bx0, by0, bx1, by1 = boxes[j]
+                # Axis separation is a lower bound on the exact segment distance.
+                # Keep the same candidate ordering and comparison budget.
+                if bx0-ax1 > limit or ax0-bx1 > limit or by0-ay1 > limit or ay0-by1 > limit:
+                    continue
                 distance,p,q=closest_segments(a['start_mm'],a['end_mm'],b['start_mm'],b['end_mm'])
-                gap=distance-(a['width_mm']+b['width_mm'])/2
+                gap=distance-half_width
                 if gap>radius+1e-9:continue
                 if len(pairs)>=options['max_pairs']:raise _Budget('Map output pair budget reached; narrow nets/layers/radius.')
                 overlap=parallel_overlap(dict(a,kind='track',geometry='straight',offset_mm=0.,item_uuids=[a['id']]),
@@ -213,7 +232,8 @@ def attach_study(report,study):
 def map_board(board,settings=None,*,cancelled=None,guard=None):
     """Read native tracks without modifying board geometry or project files."""
     options=settings_checked(settings);omitted=defaultdict(int);started=time.monotonic()
-    enabled={str(board.GetLayerName(layer)) for layer in board.GetEnabledLayers().CuStack()}
+    layer_names = {layer: str(board.GetLayerName(layer)) for layer in board.GetEnabledLayers().CuStack()}
+    enabled = set(layer_names.values())
     if set(options['layers'])-enabled:raise ValueError('Selected copper layer is not enabled.')
     if options['model'] and options['model']['reference_layer'] not in enabled:
         raise ValueError('Local reference must name an enabled copper layer.')
@@ -221,11 +241,17 @@ def map_board(board,settings=None,*,cancelled=None,guard=None):
         for item in board.GetTracks():
             if cancelled and cancelled():raise InterruptedError('Neighbour-map extraction cancelled.')
             if time.monotonic()-started>options['seconds']:raise _Budget('Extraction time budget reached.')
-            if item.GetClass()!='PCB_TRACK':omitted[item.GetClass()]+=1;continue
+            kind = item.GetClass()
+            if kind != 'PCB_TRACK':omitted[kind]+=1;continue
             net=str(item.GetNetname())
             if not net:omitted['unconnected_tracks']+=1;continue
             a,b=item.GetStart(),item.GetEnd()
-            yield dict(id=str(item.m_Uuid.AsString()),net=net,layer=str(board.GetLayerName(item.GetLayer())),
+            layer = item.GetLayer()
+            name = layer_names.get(layer)
+            if name is None:
+                name = str(board.GetLayerName(layer))
+                layer_names[layer] = name
+            yield dict(id=str(item.m_Uuid.AsString()),net=net,layer=name,
                        start_mm=[a.x/1e6,a.y/1e6],end_mm=[b.x/1e6,b.y/1e6],width_mm=item.GetWidth()/1e6)
     result=map_segments(extract(),options,cancelled=cancelled,guard=guard)
     result['coverage']['omitted_geometry']=dict(omitted)

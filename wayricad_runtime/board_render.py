@@ -20,15 +20,28 @@ class DisplayScene(dict):
     def invalidate(self):
         self._pick_index = None
         self._render_paths = {}
+        self._render_polygons = {}
         self._render_token = None
+
+    def _prepare_render(self):
+        token = (id(self['primitives']), len(self['primitives']))
+        if getattr(self, '_render_token', None) != token:
+            self._render_paths = {}
+            self._render_polygons = {}
+            self._render_token = token
+
+    def polygon_geometry(self, row):
+        """Reuse world-space polygons across native repaints and renderer backends."""
+        self._prepare_render()
+        key = id(row)
+        if key not in self._render_polygons:
+            self._render_polygons[key] = (_bounds(row), _rings(row))
+        return self._render_polygons[key]
 
     def polygon_path(self, row):
         """Reuse immutable display paths across selection and layer redraws."""
         from matplotlib.path import Path
-        token = (id(self['primitives']), len(self['primitives']))
-        if getattr(self, '_render_token', None) != token:
-            self._render_paths = {}
-            self._render_token = token
+        self._prepare_render()
         key = id(row)
         if key not in self._render_paths:
             vertices, codes = [], []
@@ -55,8 +68,18 @@ def prepare_scene(scene):
 def _bounds(row):
     points = row.get('points', ())
     if points:
-        xs, ys = zip(*points)
-        return min(xs), min(ys), max(xs), max(ys)
+        coordinates = iter(points)
+        left, top = right, bottom = next(coordinates)
+        for x, y in coordinates:
+            if x < left:
+                left = x
+            elif x > right:
+                right = x
+            if y < top:
+                top = y
+            elif y > bottom:
+                bottom = y
+        return left, top, right, bottom
     if row.get('kind') == 'circle':
         x, y = row['center'];r = row['radius']
         return x-r, y-r, x+r, y+r
@@ -178,10 +201,10 @@ def extract_board(board, visible_nets=None, *, include_fabrication=True):
     for item in board.GetDrawings():
         if hasattr(item, 'TransformShapeToPolygon'):
             shape(item, item.GetLayer(), 'drawing')
-    points = [point for row in scene['primitives'] for point in row.get('points', [])]
-    if points:
-        xs, ys = zip(*points)
-        scene['bounds'] = [min(xs), min(ys), max(xs), max(ys)]
+    bounds = [_bounds(row) for row in scene['primitives'] if row.get('points')]
+    if bounds:
+        left, top, right, bottom = zip(*bounds)
+        scene['bounds'] = [min(left), min(top), max(right), max(bottom)]
     return scene
 
 
@@ -197,12 +220,16 @@ def visible_primitives(scene, visible_layers=None, visible_nets=None):
 def _inside(point, ring):
     x, y = point
     inside = False
-    for a, b in zip(ring, ring[1:] + ring[:1]):
+    if not ring:
+        return False
+    a = ring[-1]
+    for b in ring:
         cross = (b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0])
         if abs(cross) < 1e-9 and min(a[0], b[0])-1e-9 <= x <= max(a[0], b[0])+1e-9 and min(a[1], b[1])-1e-9 <= y <= max(a[1], b[1])+1e-9:
             return True
         if (a[1] > y) != (b[1] > y) and x < (b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]:
             inside = not inside
+        a = b
     return inside
 
 
@@ -291,21 +318,40 @@ def draw_matplotlib(ax, scene, visible_layers=None, highlight_ids=(), alpha=.45,
     return artists
 
 
-def draw_wx(gc, scene, project, visible_layers=None, highlight_ids=(), alpha=.45, scale=1, highlight_nets=()):
+def draw_wx(gc, scene, project, visible_layers=None, highlight_ids=(), alpha=.45, scale=1, highlight_nets=(), view_bounds=None):
+    """Draw exact polygons, skipping only geometry entirely outside the viewport."""
     import wx
     ids, nets = set(highlight_ids), set(highlight_nets)
+    styles = {}
+    last_style = None
     for row in sorted(visible_primitives(scene, visible_layers), key=lambda r:r['role']=='drill'):
-        color, opacity = _color(row, ids, nets)
-        c = wx.Colour(color); c.Set(c.Red(),c.Green(),c.Blue(),int(255*opacity*alpha))
-        gc.SetPen(wx.Pen(c,1)); gc.SetBrush(wx.Brush(c))
-        if row['kind'] == 'polygon':
+        polygon = row['kind'] == 'polygon'
+        if polygon:
+            bounds, rings = (scene.polygon_geometry(row) if isinstance(scene, DisplayScene)
+                             else (_bounds(row) if view_bounds else None, _rings(row)))
+            if view_bounds and bounds:
+                x0, y0, x1, y1 = view_bounds
+                if bounds[2] < x0 or bounds[0] > x1 or bounds[3] < y0 or bounds[1] > y1:
+                    continue
+        style = _color(row, ids, nets)
+        if style not in styles:
+            color, opacity = style
+            colour = wx.Colour(color)
+            colour.Set(colour.Red(), colour.Green(), colour.Blue(), int(255*opacity*alpha))
+            styles[style] = wx.Pen(colour, 1), wx.Brush(colour), colour
+        pen, brush, colour = styles[style]
+        if style != last_style:
+            gc.SetPen(pen)
+            gc.SetBrush(brush)
+            last_style = style
+        if polygon:
             path = gc.CreatePath()
-            for ring in _rings(row):
+            for ring in rings:
                 if not ring: continue
                 path.MoveToPoint(*project(ring[0]))
                 for point in ring[1:]: path.AddLineToPoint(*project(point))
                 path.CloseSubpath()
             gc.DrawPath(path, wx.WINDING_RULE)
         elif row['kind']=='text':
-            gc.SetFont(wx.Font(8,wx.FONTFAMILY_DEFAULT,wx.FONTSTYLE_NORMAL,wx.FONTWEIGHT_NORMAL),c)
+            gc.SetFont(wx.Font(8,wx.FONTFAMILY_DEFAULT,wx.FONTSTYLE_NORMAL,wx.FONTWEIGHT_NORMAL),colour)
             gc.DrawText(row['text'],*project(row['center']))

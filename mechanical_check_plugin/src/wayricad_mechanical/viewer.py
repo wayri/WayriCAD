@@ -11,6 +11,7 @@ from .inspection_picking import SceneIndex, pack_mesh
 from .inspection_state import InspectionState, measurement_text, length_text, height_annotation
 from .label_layout import LabelRequest, layout_labels
 from .edge_picking import nearest_edge
+from .camera_fit import HALF_FOV_RADIANS, projected_fit
 
 
 class Scene(glcanvas.GLCanvas):
@@ -24,6 +25,7 @@ class Scene(glcanvas.GLCanvas):
         self.SetMinSize((360,280))
         self.bodies=[];self.refs=set();self.issue=None;self.drag=None
         self.center=[0,0,0];self.span=100;self.zoom=1
+        self._fit_boxes=();self._fit_camera_key=None
         self.yaw=-1.0;self.pitch=.75
         self.isolate=False;self.ghost=False;self.section=False
         self.orthographic=False;self.grid=False;self.labels=True
@@ -39,7 +41,7 @@ class Scene(glcanvas.GLCanvas):
         self.hover_hit=None;self.probes=[];self.on_pick=None;self.click_start=None;self.last_hover=0
         self.SetCursor(wx.Cursor(wx.CURSOR_CROSS))
         self.Bind(wx.EVT_PAINT,self.paint)
-        self.Bind(wx.EVT_SIZE,lambda e:self.Refresh())
+        self.Bind(wx.EVT_SIZE,self.on_size)
         self.Bind(wx.EVT_LEFT_DOWN,self.down);self.Bind(wx.EVT_RIGHT_DOWN,self.down)
         self.Bind(wx.EVT_LEFT_UP,self.up);self.Bind(wx.EVT_RIGHT_UP,self.up)
         self.Bind(wx.EVT_MOTION,self.motion);self.Bind(wx.EVT_MOUSEWHEEL,self.wheel)
@@ -47,6 +49,10 @@ class Scene(glcanvas.GLCanvas):
         self.Bind(wx.EVT_LEAVE_WINDOW,self.leave)
         self.Bind(wx.EVT_WINDOW_DESTROY,self.dispose)
         self.SetToolTip('Drag to orbit Â· Right-drag to pan Â· Wheel to zoom.\nRed shows the intersecting volume in X-ray; grey shows actual STEP surfaces.')
+
+    def on_size(self, event):
+        self.Refresh(False)
+        event.Skip()
 
     def release_buffers(self):
         if self.initialized and not self.disposed:
@@ -63,6 +69,7 @@ class Scene(glcanvas.GLCanvas):
         self.index.cancel.set();self.release_buffers()
         self.report_generation+=1;generation=self.report_generation
         self.bodies=report['bodies'];self.board_outline=report.get('board_outline')
+        self._fit_boxes=();self._fit_camera_key=None
         self.issue=None;self.probes=[];self.hover_hit=None
         self.hover_measurement=None;self.inspection.reset(report)
         self.edge_cache=None
@@ -105,38 +112,28 @@ class Scene(glcanvas.GLCanvas):
     def fit(self,refs=None):
         self.refs=set(refs or [])
         if not refs:self.issue=None
-        bodies=[b for b in self.bodies if not refs or b['ref'] in refs]
-        boxes=[b['bounds'] for b in bodies]
+        boxes=[b['bounds'] for b in self.bodies if not self.refs or b['ref'] in self.refs]
         outline=(self.board_outline or {}).get('bounds')
-        if not refs and outline:boxes.append(outline)
-        if not boxes:return
-        lo=[min(b[i] for b in boxes) for i in range(3)]
-        hi=[max(b[i+3] for b in boxes) for i in range(3)]
-        self.center=[(a+b)/2 for a,b in zip(lo,hi)]
-        self.span=max(4,math.sqrt(sum((b-a)**2 for a,b in zip(lo,hi))))
-        # Fit projected bounds to the available canvas, rather than using the
-        # diagonal as a fixed camera distance that leaves most pixels empty.
-        size=self.GetClientSize();aspect=max(size.width,1)/max(size.height,1)
-        right=(-math.sin(self.yaw),math.cos(self.yaw),0)
-        up=(-math.cos(self.yaw)*math.sin(self.pitch),-math.sin(self.yaw)*math.sin(self.pitch),math.cos(self.pitch))
-        forward=(math.cos(self.yaw)*math.cos(self.pitch),math.sin(self.yaw)*math.cos(self.pitch),math.sin(self.pitch))
-        corners=[[x,y,z] for box in boxes for x in (box[0],box[3])
-                 for y in (box[1],box[4]) for z in (box[2],box[5])]
-        # Project each body's bounds separately: the union box has phantom tall
-        # corners on the far side of a board with one high connector.
-        for axis in (right,up):
-            values=[sum(a*b for a,b in zip(p,axis)) for p in corners]
-            shift=(min(values)+max(values))/2-sum(a*b for a,b in zip(self.center,axis))
-            self.center=[a+shift*b for a,b in zip(self.center,axis)]
-        corners=[[a-b for a,b in zip(p,self.center)] for p in corners]
-        distance=max(2,max((0 if self.orthographic else sum(a*b for a,b in zip(p,forward)))+
-                          max(abs(sum(a*b for a,b in zip(p,up))),
-                              abs(sum(a*b for a,b in zip(p,right)))/aspect)/(.85*math.tan(math.radians(18)))
-                          for p in corners))
-        self.zoom=self.span*1.8/distance;self.Refresh()
+        if not self.refs and outline:boxes.append(outline)
+        self._fit_boxes=tuple(boxes)
+        self._fit_camera_key=None
+        self._update_fitted_camera(*self.GetClientSize())
+        self.Refresh(False)
+
+    def _update_fitted_camera(self, width, height):
+        if not self._fit_boxes or min(width, height) <= 1:
+            return
+        aspect=width/height
+        key=(self.yaw,self.pitch,self.orthographic,aspect)
+        if key==self._fit_camera_key:
+            return
+        self._fit_camera_key=key
+        self.center,self.span,distance=projected_fit(self._fit_boxes,self.yaw,self.pitch,aspect,self.orthographic)
+        self.zoom=self.span*1.8/distance
 
     def focus_contact(self):
         if not self.issue:return
+        self._fit_boxes=()
         bounds=self.issue.get('conflict_bounds')
         if bounds:
             self.center=[(bounds[i]+bounds[i+3])/2 for i in range(3)]
@@ -269,6 +266,7 @@ class Scene(glcanvas.GLCanvas):
             return
         previous,pan=self.drag;pos=event.GetPosition();dx,dy=pos.x-previous.x,pos.y-previous.y
         if pan:
+            self._fit_boxes=()
             amount=self.span/max(self.GetClientSize().height,1)/self.zoom
             self.center[0]+=(-math.sin(self.yaw)*dx+math.cos(self.yaw)*math.sin(self.pitch)*dy)*amount
             self.center[1]+=(math.cos(self.yaw)*dx+math.sin(self.yaw)*math.sin(self.pitch)*dy)*amount
@@ -278,6 +276,7 @@ class Scene(glcanvas.GLCanvas):
         self.drag=(pos,pan);self.Refresh()
 
     def wheel(self,event):
+        self._fit_boxes=()
         self.zoom=max(.1,min(30,self.zoom*math.exp(event.GetWheelRotation()*.001)))
         self.Refresh()
 
@@ -318,6 +317,7 @@ class Scene(glcanvas.GLCanvas):
         self.SetCurrent(self.context);self.initialized=True
         factor=self.GetContentScaleFactor();size=self.GetClientSize();width,height=int(size.width*factor),int(size.height*factor)
         if width<=0 or height<=0:return
+        self._update_fitted_camera(width,height)
         gl.glViewport(0,0,width,height)
         gl.glClearColor(*((.10,.14,.17,1) if wx.SystemSettings.GetAppearance().IsDark() else (.97,.97,.97,1)))
         gl.glClear(gl.GL_COLOR_BUFFER_BIT|gl.GL_DEPTH_BUFFER_BIT)
@@ -327,7 +327,7 @@ class Scene(glcanvas.GLCanvas):
         gl.glMatrixMode(gl.GL_PROJECTION);gl.glLoadIdentity()
         distance=self.span*1.8/self.zoom
         if self.orthographic:
-            half=distance*math.tan(math.radians(18))
+            half=distance*math.tan(HALF_FOV_RADIANS)
             gl.glOrtho(-half*width/height,half*width/height,-half,half,-100000,100000)
         else:glu.gluPerspective(36,width/height,max(.001,distance/1000),max(10000,distance*100))
         gl.glMatrixMode(gl.GL_MODELVIEW);gl.glLoadIdentity()

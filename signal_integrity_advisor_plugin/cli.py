@@ -67,6 +67,7 @@ def parser():
     circuit.add_argument('--assignments',type=Path,required=True,help='Explicit source/sink IBIS assignments and optional endpoint shunt_capacitors by case ID.')
     circuit.add_argument('--case',action='append',help='Study case ID; repeat to choose multiple paths. Default: every case.')
     circuit.add_argument('--output',type=Path,required=True,help='New simulation bundle directory; must not exist.')
+    circuit.add_argument('--run-native',action='store_true',help='Run the exported transient using Windows KiCad and save full waveforms.')
     circuit.add_argument('--duration-ns',type=float,default=100.)
     circuit.add_argument('--timestep-ns',type=float,default=.1)
     circuit.add_argument('--frequency-mhz',type=float,default=100.)
@@ -79,7 +80,7 @@ def parser():
     desktop.add_argument('project',type=Path,nargs='?',help='Optional trusted upstream .si project.')
     desktop.add_argument('--python',type=Path,help='Python executable with SignalIntegrity and Tk; defaults to this interpreter.')
     desktop.add_argument('--check',action='store_true',help='Check desktop imports/version without opening a window.')
-    network=subs.add_parser('network',help='Read Touchstone 1.0 with optional Nubis SignalIntegrity; no KiCad required.')
+    network=subs.add_parser('network',help='Read full Touchstone 2.x S matrices or Touchstone 1.0 via optional SignalIntegrity.')
     network.add_argument('source',type=Path)
     network.add_argument('--to-port',type=int,default=2,help='One-based receiving port; default 2.')
     network.add_argument('--from-port',type=int,default=1,help='One-based driven port; default 1.')
@@ -245,6 +246,11 @@ def execute(args):
             if read_json(args.source)[1]!=report_hash or read_json(args.assignments,1024*1024)[1]!=config_hash:
                 raise ValueError('Report or IBIS assignments changed during export; no circuit was published.')
         result=export_circuit(cases,args.output,options,guard=guard)
+        if args.run_native:
+            from .native_ibis import run_native, write_result
+            native=run_native(result)
+            guard()
+            result['native_waveforms']=str(write_result(result,native))
         return {key:value for key,value in result.items() if key!='clipboard_text'}
     if args.command=='desktop':
         from .signalintegrity_backend import run_desktop

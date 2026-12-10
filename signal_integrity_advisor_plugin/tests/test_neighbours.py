@@ -37,6 +37,19 @@ class GeometryTests(unittest.TestCase):
         self.assertAlmostEqual(row['gap_mm'],-.2);self.assertEqual(row['parallel_length_mm'],0.)
         self.assertIsNone(row['next_peak_v']);self.assertEqual(row['closeness'],1.)
 
+    def test_spatial_rejection_keeps_threshold_hits_with_unequal_widths(self):
+        from unittest.mock import patch
+        from signal_integrity_advisor_plugin import neighbours
+        rows = [segment('a', a=(0., .1), b=(1., .1)),
+                segment('near', 'B', a=(0., .85), b=(1., .85), width=.3),
+                segment('far', 'C', a=(0., .95), b=(1., .95), width=.3)]
+        with patch.object(neighbours, 'closest_segments', wraps=neighbours.closest_segments) as closest:
+            report = map_segments(rows, {'radius_mm': .5, 'nets': ['A']})
+        self.assertEqual(report['coverage']['comparisons'], 2)
+        closest.assert_called_once()
+        self.assertEqual([pair['b']['id'] for pair in report['pairs']], ['near'])
+        self.assertAlmostEqual(report['pairs'][0]['gap_mm'], .5)
+
     def test_layer_and_same_net_do_not_form_pairs(self):
         rows=[segment('a'),segment('b','A',(0.,.3),(20.,.3)),segment('c','C',layer='B.Cu')]
         self.assertFalse(map_segments(rows)['pairs'])

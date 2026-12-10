@@ -65,6 +65,10 @@ class WorkspaceTests(unittest.TestCase):
         self.frame.SetSize((980,700));self.frame.Layout();_app.Yield()
         self.assertGreaterEqual(p.preview.GetSize().width,p.GetClientSize().width*.65)
         self.assertGreaterEqual(p.preview.GetSize().height,260)
+        p.results_splitter.SetSashPosition(p.results_splitter.GetSize().height-275)
+        self.frame.SetSize((960,600));self.frame.Layout();_app.Yield();_app.Yield()
+        self.assertTrue(p.results_splitter.IsSplit())
+        self.assertGreater(p.preview.GetClientSize().height,p.GetClientSize().height*.33)
         self.assertEqual(capture(p),state);self.assertIs(p.report,report)
 
     def test_fit_uses_actual_routed_geometry_extent(self):
@@ -77,7 +81,31 @@ class WorkspaceTests(unittest.TestCase):
         p._show_report(report,path,values);p.workspace.fit_view();_app.Yield()
         bounds=p.preview.scene_bounds()
         self.assertGreater((bounds[2]-bounds[0])*p.preview.scale,p.preview.GetClientSize().width*.75)
+        p.workspace.toggle_setup(show=True);_app.Yield()
+        bounds=p.preview.scene_bounds()
+        draw_width=(bounds[2]-bounds[0])*p.preview.scale
+        self.assertLess(draw_width,p.preview.GetClientSize().width)
+        p.preview.zoom(1.4)
+        zoomed=p.preview.scale
+        p.workspace.toggle_setup(show=False);_app.Yield()
+        self.assertEqual(p.preview.scale,zoomed)
         self.assertIs(p.report,report)
+
+    def test_lossy_channel_opens_with_full_width_and_optional_evidence(self):
+        from signal_integrity_advisor_plugin.channel_ui import ChannelFrame
+        window = ChannelFrame(self.panel)
+        try:
+            window.SetSize((900,590));window.Show();window.Layout();_app.Yield()
+            self.assertFalse(window.details.IsShownOnScreen())
+            wide=window.canvas.GetClientSize().width
+            window.evidence_button.SetValue(True)
+            window.evidence_button.GetEventHandler().ProcessEvent(self.wx.CommandEvent(
+                self.wx.wxEVT_TOGGLEBUTTON,window.evidence_button.GetId()))
+            _app.Yield()
+            self.assertTrue(window.details.IsShownOnScreen())
+            self.assertGreater(wide,window.canvas.GetClientSize().width+200)
+        finally:
+            window.Destroy();_app.Yield()
 
     def test_unavailable_eye_keeps_route_and_explains_next_action(self):
         from signal_integrity_advisor_plugin.quick_si import analyze

@@ -398,12 +398,12 @@ class GeometryPreview(wx.Panel):
         left,right=min(p[0] for p in coordinates)-5,max(p[0] for p in coordinates)+5
         top,bottom=min(p[1] for p in coordinates)-5,max(p[1] for p in coordinates)+5
         nearby=[p for line in self.context_lines for p in (line[:2],line[2:4])]+[(x,y) for x,y,_,_ in self.context_vias]
-        if not self.compact:
+        if not self.compact and not self._view_bounds:
             coordinates=coordinates+[p for p in nearby if left<=p[0]<=right and top<=p[1]<=bottom]
         padding=max([.5]+[d/2 for d in self.point_diameters]+[max(size[:2])/2 for size in self.pad_sizes])+.5
         minx=min(p[0] for p in coordinates)-padding;maxx=max(p[0] for p in coordinates)+padding
         miny=min(p[1] for p in coordinates)-padding;maxy=max(p[1] for p in coordinates)+padding
-        inset=20 if self.compact else 60
+        inset=20 if self.compact else min(self.FromDIP(44), max(self.FromDIP(16), min(width,view_height)*.075))
         scale=max(.01,min((width-inset)/max(maxx-minx,1),(view_height-inset)/max(maxy-miny,1)))*self.zoom
         self._view_scale=scale
         cx,cy=(minx+maxx)/2,(miny+maxy)/2

@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import os
+import sys
 import webbrowser
 from pathlib import Path
+from uuid import uuid4
 
 import wx
 try:
@@ -36,11 +38,14 @@ class PortableWebExportFrame(wx.Frame):
         self.package_root = Path(__file__).resolve().parent
         self.scan = None
         self.preview_current = False
+        self._preview_file: str | None = None
+        self._preview_memory = False
         self.preview_document: str | None = None
         self.preview_manifest: dict | None = None
         self.sheet_paths: list[Path] = []
         self.model_sources: list[str] = []
         self._build()
+        self.Bind(wx.EVT_WINDOW_DESTROY, self._destroy_preview)
         self.load_project(board_path)
 
     def _build(self):
@@ -61,25 +66,30 @@ class PortableWebExportFrame(wx.Frame):
 
         source_box = wx.StaticBoxSizer(wx.VERTICAL, panel, "Project source")
         source_row = wx.BoxSizer(wx.HORIZONTAL)
-        self.board_text = wx.TextCtrl(panel, style=wx.TE_READONLY)
+        source_parent = source_box.GetStaticBox()
+        self.board_text = wx.TextCtrl(source_parent, style=wx.TE_READONLY)
         source_row.Add(self.board_text, 1, wx.EXPAND)
-        refresh = wx.Button(panel, label="Rescan")
+        refresh = wx.Button(source_parent, label="Rescan")
         refresh.Bind(wx.EVT_BUTTON, lambda _event: self.load_project(self.board_text.GetValue()))
         source_row.Add(refresh, 0, wx.LEFT, 8)
         source_box.Add(source_row, 0, wx.EXPAND | wx.ALL, 8)
         outer.Add(source_box, 0, wx.EXPAND | wx.ALL, 10)
 
-        content = wx.SplitterWindow(panel, style=wx.SP_LIVE_UPDATE)
-        left = wx.Panel(content)
-        right = wx.Panel(content)
-        content.SplitVertically(left, right, 510)
-        content.SetMinimumPaneSize(300)
+        self.workspace = content = wx.SplitterWindow(panel, style=wx.SP_LIVE_UPDATE)
+        self.setup_pane = left = wx.ScrolledWindow(content, style=wx.VSCROLL | wx.HSCROLL)
+        left.SetScrollRate(self.FromDIP(12), self.FromDIP(12))
+        self.review_pane = right = wx.Panel(content)
+        self._setup_width = self.FromDIP(310)
+        content.SetMinimumPaneSize(self.FromDIP(240))
+        content.SetSashGravity(0.)
+        content.SplitVertically(left, right, self._setup_width)
         left_layout = wx.BoxSizer(wx.VERTICAL)
         views = wx.StaticBoxSizer(wx.VERTICAL, left, "Views and design data")
-        self.include_schematic = wx.CheckBox(left, label="Schematic")
-        self.include_pcb = wx.CheckBox(left, label="PCB Layout")
-        self.include_bom = wx.CheckBox(left, label="BoM and assembly/procurement tracking")
-        self.include_3d = wx.CheckBox(left, label="3D board and selected supported models")
+        views_parent = views.GetStaticBox()
+        self.include_schematic = wx.CheckBox(views_parent, label="Schematic")
+        self.include_pcb = wx.CheckBox(views_parent, label="PCB Layout")
+        self.include_bom = wx.CheckBox(views_parent, label="BoM and assembly/procurement tracking")
+        self.include_3d = wx.CheckBox(views_parent, label="3D board and selected supported models")
         for control in (self.include_schematic, self.include_pcb, self.include_bom, self.include_3d):
             control.SetValue(True)
             control.Bind(wx.EVT_CHECKBOX, self._selection_changed)
@@ -87,13 +97,13 @@ class PortableWebExportFrame(wx.Frame):
         left_layout.Add(views, 0, wx.EXPAND | wx.ALL, 8)
 
         sheets_box = wx.StaticBoxSizer(wx.VERTICAL, left, "Schematic sheets")
-        self.sheets = wx.CheckListBox(left)
+        self.sheets = wx.CheckListBox(sheets_box.GetStaticBox())
         self.sheets.Bind(wx.EVT_CHECKLISTBOX, self._selection_changed)
         sheets_box.Add(self.sheets, 1, wx.EXPAND | wx.ALL, 6)
         left_layout.Add(sheets_box, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         models_box = wx.StaticBoxSizer(wx.VERTICAL, left, "Available 3D models")
-        self.models = wx.CheckListBox(left)
+        self.models = wx.CheckListBox(models_box.GetStaticBox())
         self.models.Bind(wx.EVT_CHECKLISTBOX, self._selection_changed)
         models_box.Add(self.models, 1, wx.EXPAND | wx.ALL, 6)
         left_layout.Add(models_box, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -105,18 +115,19 @@ class PortableWebExportFrame(wx.Frame):
         preview_page = wx.Panel(self.review_tabs)
         self.review_tabs.AddPage(preflight_page, "Preflight")
         self.review_tabs.AddPage(preview_page, "Web page preview")
+        self.review_tabs.Bind(wx.EVT_NOTEBOOK_PAGE_CHANGED, self._review_tab_changed)
         preflight_layout = wx.BoxSizer(wx.VERTICAL)
         diagnostics = wx.StaticBoxSizer(wx.VERTICAL, preflight_page, "Missing, unsupported and included assets")
-        self.preflight = wx.ListCtrl(preflight_page, style=wx.LC_REPORT | wx.LC_HRULES | wx.LC_VRULES)
+        self.preflight = wx.ListCtrl(diagnostics.GetStaticBox(), style=wx.LC_REPORT | wx.LC_HRULES | wx.LC_VRULES)
         self.preflight.InsertColumn(0, "Severity", width=90)
         self.preflight.InsertColumn(1, "Item", width=430)
         diagnostics.Add(self.preflight, 1, wx.EXPAND | wx.ALL, 6)
         preflight_layout.Add(diagnostics, 1, wx.EXPAND | wx.ALL, 8)
 
         estimate = wx.StaticBoxSizer(wx.VERTICAL, preflight_page, "Export estimate and traceability")
-        self.estimate = wx.StaticText(preflight_page, label="Not scanned")
+        self.estimate = wx.StaticText(estimate.GetStaticBox(), label="Not scanned")
         self.estimate.SetFont(self.estimate.GetFont().Bold())
-        self.storage_note = wx.StaticText(preflight_page, label="")
+        self.storage_note = wx.StaticText(estimate.GetStaticBox(), label="")
         self.storage_note.Wrap(430)
         estimate.Add(self.estimate, 0, wx.ALL, 8)
         estimate.Add(self.storage_note, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -133,7 +144,16 @@ class PortableWebExportFrame(wx.Frame):
 
         preview_layout = wx.BoxSizer(wx.VERTICAL)
         if webview is not None:
-            self.web_preview = webview.WebView.New(preview_page)
+            self._preview_memory = (sys.platform == "win32" and
+                                    webview.WebView.IsBackendAvailable(webview.WebViewBackendEdge))
+            backend = webview.WebViewBackendEdge if self._preview_memory else webview.WebViewBackendDefault
+            self.web_preview = webview.WebView.New(preview_page, backend=backend)
+            if self._preview_memory:
+                if not wx.FileSystem.HasHandlerForPath("memory:wayricad-portable-preview-test.html"):
+                    wx.FileSystem.AddHandler(wx.MemoryFSHandler())
+                self.web_preview.RegisterHandler(webview.WebViewFSHandler("memory"))
+                self.web_preview.Bind(webview.EVT_WEBVIEW_LOADED, self._preview_loaded)
+                self.web_preview.Bind(webview.EVT_WEBVIEW_ERROR, self._preview_failed)
             preview_layout.Add(self.web_preview, 1, wx.EXPAND)
         else:
             self.web_preview = None
@@ -145,7 +165,7 @@ class PortableWebExportFrame(wx.Frame):
 
         destination_box = wx.StaticBoxSizer(wx.VERTICAL, panel, "Output")
         self.destination = wx.FilePickerCtrl(
-            panel,
+            destination_box.GetStaticBox(),
             message="Save portable HTML",
             wildcard="HTML files (*.html)|*.html",
             style=wx.FLP_SAVE | wx.FLP_OVERWRITE_PROMPT | wx.FLP_USE_TEXTCTRL,
@@ -165,6 +185,26 @@ class PortableWebExportFrame(wx.Frame):
         actions.Add(self.export_button, 0)
         outer.Add(actions, 0, wx.EXPAND | wx.ALL, 12)
         panel.SetSizer(outer)
+        self.SetMinSize(self.FromDIP((680, 500)))
+        self.Layout()
+        left.FitInside()
+
+    def _review_tab_changed(self, event):
+        self._layout_review(event.GetSelection())
+        event.Skip()
+
+    def _layout_review(self, selection):
+        # The selected content stays in the original controls. Hide setup
+        # while reviewing exact bytes and restore its previous sash width.
+        workspace = self.workspace
+        if selection == 1:
+            if workspace.IsSplit():
+                self._setup_width = workspace.GetSashPosition()
+                workspace.Unsplit(self.setup_pane)
+        elif not workspace.IsSplit():
+            workspace.SplitVertically(self.setup_pane, self.review_pane, self._setup_width)
+            self.setup_pane.FitInside()
+        self.Layout()
 
     def load_project(self, board_path: str):
         if not board_path:
@@ -204,10 +244,22 @@ class PortableWebExportFrame(wx.Frame):
         self._invalidate_preview("Selection changed; rebuild the exact preview before export.")
         if self.review_tabs.GetSelection() == 1:
             self.review_tabs.SetSelection(0)
+            self._layout_review(0)
         self._refresh_preflight()
         event.Skip()
 
+    def _clear_preview_file(self):
+        if self._preview_file is not None:
+            wx.MemoryFSHandler.RemoveFile(self._preview_file)
+            self._preview_file = None
+
+    def _destroy_preview(self, event):
+        if event.GetEventObject() is self:
+            self._clear_preview_file()
+        event.Skip()
+
     def _invalidate_preview(self, message: str) -> None:
+        self._clear_preview_file()
         self.preview_current = False
         self.preview_document = None
         self.preview_manifest = None
@@ -249,25 +301,54 @@ class PortableWebExportFrame(wx.Frame):
         if not has_error and not self.preview_current:
             self.status.SetLabel("Build and review the embedded web preview before export.")
 
+    def _preview_loaded(self, event):
+        if self._preview_file and event.GetURL().endswith(self._preview_file):
+            self._mark_preview_ready()
+        event.Skip()
+
+    def _preview_failed(self, event):
+        if self._preview_file and event.GetURL().endswith(self._preview_file):
+            self._invalidate_preview("The embedded viewer could not load this preview. Build it again before exporting.")
+            self._refresh_preflight()
+            self.status.SetLabel("Web preview failed to load.")
+        event.Skip()
+
+    def _mark_preview_ready(self):
+        self.preview_current = True
+        self.preview_note.SetLabel("Preview matches the current selection.")
+        manifest = self.preview_manifest
+        self.status.SetLabel(
+            f"Previewing document {manifest['documentId']} · revision {manifest['revisionId']} · {manifest['generatedAt']}"
+        )
+        self._refresh_preflight()
+
     def _preview(self, _event):
         from .exporter import build_export
 
+        self._invalidate_preview("Building the exact preview.")
         self.preview_button.Disable()
+        self.export_button.Disable()
         self.status.SetLabel("Building the exact offline page preview…")
         wx.YieldIfNeeded()
         try:
             document, manifest = build_export(self.scan, self._selection(), self.package_root)
-            self.web_preview.SetPage(document, "file:///")
-            self.review_tabs.SetSelection(1)
             self.preview_document = document
             self.preview_manifest = manifest
-            self.preview_current = True
-            self.preview_note.SetLabel("Preview matches the current selection.")
-            self.status.SetLabel(
-                f"Previewing document {manifest['documentId']} · revision {manifest['revisionId']} · {manifest['generatedAt']}"
-            )
-            self._refresh_preflight()
+            self.review_tabs.SetSelection(1)
+            self._layout_review(1)
+            if self._preview_memory:
+                # NavigateToString limits Edge WebView's SetPage to 2 MiB.
+                # Serve the same UTF-8 bytes from memory without staging a file.
+                name = f"wayricad-portable-preview-{uuid4().hex}.html"
+                wx.MemoryFSHandler.AddFileWithMimeType(name, document.encode("utf-8"), "text/html; charset=utf-8")
+                self._preview_file = name
+                self.status.SetLabel("Loading the exact offline preview…")
+                self.web_preview.LoadURL(f"memory:{name}")
+            else:
+                self.web_preview.SetPage(document, "file:///")
+                self._mark_preview_ready()
         except Exception as exc:
+            self._invalidate_preview("Preview failed. Build it again before exporting.")
             wx.MessageBox(str(exc), "Portable Web Export preview failed", wx.OK | wx.ICON_ERROR)
             self.status.SetLabel("Preview failed; no project file was changed.")
         finally:

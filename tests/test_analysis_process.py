@@ -2,11 +2,42 @@
 import ctypes
 import os
 from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
 import subprocess
 import sys
 import time
 
-from wayricad_runtime.analysis_process import stop_worker, worker_options
+from wayricad_runtime.analysis_process import stop_worker, wait_for_worker, worker_options
+
+
+def test_worker_completion_does_not_wait_for_next_poll():
+    process = Mock()
+    process.poll.return_value = None
+    process.wait.return_value = 0
+    progress = Mock()
+    wait_for_worker(process, 2, progress=progress,
+                    cancel_message='cancelled', timeout_message='timeout')
+    process.poll.assert_called_once_with()
+    process.wait.assert_called_once_with(timeout=.1)
+    progress.assert_called_once_with()
+
+
+def test_worker_wait_checks_cancellation_and_caps_wait_to_budget(monkeypatch):
+    process = Mock()
+    process.poll.return_value = None
+    process.wait.side_effect = subprocess.TimeoutExpired('worker', .05)
+    moments = iter((0., 0., .05))
+    monkeypatch.setattr(time, 'monotonic', lambda: next(moments))
+    with pytest.raises(TimeoutError, match='timeout'):
+        wait_for_worker(process, .05, cancel_message='cancelled', timeout_message='timeout')
+    process.wait.assert_called_once_with(timeout=.05)
+    with pytest.raises(InterruptedError, match='cancelled'):
+        monkeypatch.setattr(time, 'monotonic', lambda: 0.)
+        wait_for_worker(process, .05, cancelled=lambda: True,
+                        cancel_message='cancelled', timeout_message='timeout')
+    process.wait.assert_called_once_with(timeout=.05)
 
 
 def linux_process_state(stat):

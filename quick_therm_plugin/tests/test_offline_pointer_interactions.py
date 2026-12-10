@@ -24,6 +24,10 @@ const document={getElementById(id){return nodes[id]}};
 class DOMPoint {constructor(x,y){this.x=x;this.y=y}matrixTransform(){return this}}
 function clearHoverLabel(){hoverCleared++}
 function sample(){return null}
+function onBoard(){return false}
+function partInfo(p){return p.reference+' body 45 °C'}
+const partsByReference=new Map([['U1',{reference:'U1'}]]);
+let side='top';
 function unproject(point){return point}
 function scheduleDraw(){}
 function draw(){}
@@ -37,6 +41,8 @@ svg.onpointercancel();assert.equal(drag,null);assert.equal(removed,1);
 svg.onpointerleave();assert.equal(removed,2);assert.equal(hoverCleared,1);
 svg.onpointermove({clientX:100,clientY:100,buttons:0});
 assert.equal(removed,3);assert(readout.textContent.includes('Outside saved board'));
+svg.onpointermove({clientX:25,clientY:30,buttons:0,target:{closest:()=>({dataset:{reference:'U1'}})}});
+assert.equal(removed,4);assert(readout.textContent.includes('U1 body 45 °C'));
 let prevented=false;svg.oncontextmenu({preventDefault(){prevented=true}});assert(prevented);
 '''
         result = subprocess.run([node, "-e", harness + script + assertions],

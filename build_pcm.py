@@ -13,7 +13,7 @@ PCM_DIR = "pcm"
 RELEASES_DIR = "releases"
 
 DEFAULT_BRANCH = os.environ.get("WAYRICAD_BRANCH", "develop")
-DEFAULT_RELEASE_TAG = os.environ.get("WAYRICAD_RELEASE_TAG", "5.1.2")
+DEFAULT_RELEASE_TAG = os.environ.get("WAYRICAD_RELEASE_TAG", "5.2.0")
 
 REPO_OWNER = "wayri"
 REPO_NAME = "WayriCAD"
@@ -537,13 +537,20 @@ def create_plugin_zip(
             initializer,
         )
 
-        # Every package carries its own runtime; installed tools never import siblings.
+        # Installed packages use their own runtime; legacy native editors only
+        # need the shared source watcher and viewport controls.
+        runtime_root = Path(__file__).resolve().parent / "wayricad_runtime"
         if metadata.get("versions", [{}])[0].get("runtime") != "swig":
-            runtime_root = Path(__file__).resolve().parent / "wayricad_runtime"
-            for source in sorted(p for p in runtime_root.rglob("*") if p.is_file() and
-                                 (p.suffix in (".py", ".md") or
-                                  (p.is_relative_to(runtime_root / 'assets' / 'thermoelectric') and p.suffix in ('.js','.html','.txt','.png')) or
-                                  p.name == 'THERMOELECTRIC_3D.html')):
+            runtime_sources = sorted(p for p in runtime_root.rglob("*") if p.is_file() and
+                                     (p.suffix in (".py", ".md") or
+                                      (p.is_relative_to(runtime_root / 'assets' / 'thermoelectric') and p.suffix in ('.js','.html','.txt','.png')) or
+                                      p.name == 'THERMOELECTRIC_3D.html'))
+        elif plugin_path.name in {"component_arranger_plugin", "trace_refiner_plugin", "silkscreen_label_plugin"}:
+            runtime_sources = [runtime_root / name for name in ("__init__.py", "editor_refresh.py", "layout.py")]
+        else:
+            runtime_sources = []
+        if runtime_sources:
+            for source in runtime_sources:
                 zipf.writestr(zip_entry("plugins/wayricad_runtime/" + source.relative_to(runtime_root).as_posix(),
                                        compress_type=zipfile.ZIP_DEFLATED), source.read_bytes())
             zipf.writestr(zip_entry("plugins/wayricad_runtime/LICENSE"),

@@ -18,6 +18,25 @@ run. The original PCB, project and rules stay unchanged; converted reports retai
 their source and converter provenance. This does not establish editing or DRC
 equivalence. The path workspace reloads saved PCB, project and rule changes. Reopen after a converter change and rerun the analysis.
 
+
+## KiCad tuning profiles and routing rules
+
+Assign a tuning profile to the appropriate net class in KiCad Board Setup,
+save the project, then analyze with **Auto** reference. The analyzer finds
+the effective profile and uses the declared reference layer or pair of
+reference layers for each routed signal layer. Each reference must be
+adjacent and have continuous saved fill under the section. A missing declared
+reference stays unresolved. Select an explicit reference to override the
+profile for an individual review.
+
+Reports keep the impedance target, preferred width and configured track
+delay separate from the extracted impedance, geometry and electrical delay.
+Trace RLC also compares supported paired spans with their differential target
+and preferred gap. Width review covers the board minimum and simple custom
+track-width rules with global, exact-net or named-netclass conditions.
+More complex conditions and full rule checking use KiCad DRC. KiCad profile
+references and units are documented in the [PCB Editor manual](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html#tuning-profiles).
+
 ## Capabilities
 
 **4.8.5 source update:** via reports distinguish the physical drilled span from
@@ -80,7 +99,7 @@ modeled sections only; they are not a complete return-loop equivalent circuit.
 The analysis frequency is 100 MHz and default via plating is an assumed 25 µm.
 [Capture provenance](../docs/audits/QUICK_TOOL_VISUALS_3.6.38.md).
 
-Use **Copper sections** for geometry and linked rows, **Results** for totals and
+Use **Copper & sections** for the full-height route view. **Setup** shows the scrollable path inputs beside it. Open **Sections** to compare linked rows beneath the board, and drag the divider to resize either pane. **Focus view** or **F11** hides both panels and restores their former visibility on the next press. Use **Model values** in the **RLC Model** tab to show the quantities beside its plot. Use **Results** for totals and
 unknowns, **Board Stackup** for saved material evidence, and **Engineering Notes**
 for model blockers. **Line cross section** is a separate manually entered
 calculator; **AC loss sweep** is a conductor-loss estimate. Neither tab silently
@@ -180,7 +199,7 @@ change the analysis inputs. Save new copper before using it as an endpoint.
 
 ### Whole-board sections and net bundles
 
-In the native analyzer, choose **All nets / Bundles…**. **Use PCB selection**
+In the native analyzer, choose **Bundles…**. **Use PCB selection**
 sets **Checked nets** to the distinct nets from selected pads, tracks, vias,
 and zones. You can also select all saved nets,
 check exact nets, or load/edit a named bundle definition. **Infer reference
@@ -268,7 +287,7 @@ Run with KiCad 10's Python, from this repository or with the wheel installed:
 
 Replace the example net/pad/zone identifiers with those returned by `inspect`. `wayricad-rlc` is the installed entrypoint. JSON contains numeric values, source-board SHA-256 and section status. Exit codes: 0 resolved, 1 input/runtime error, 2 disconnected (also argparse usage errors), 3 partial. Reports use a separate `.json` file and never save the source board.
 
-`cross-section` needs no board and therefore has no board hash. Its `--height-mm` is trace-to-plane dielectric height for microstrip/grounded CPW and full plane-to-plane spacing for centered stripline. `--gap-mm` is the edge-to-ground slot for CPW/GCPW or trace-to-trace gap for edge-coupled stripline. The coplanar/coupled formulas require `--copper-mm 0`; finite-thickness versions need further validation. The normal PCB path still uses the saved stackup and actual filled-reference coverage.
+`cross-section` needs no board and therefore has no board hash. Its `--height-mm` is trace-to-plane dielectric height for microstrip/grounded CPW and full plane-to-plane spacing for centered stripline. `--gap-mm` is the edge-to-ground slot for CPW/GCPW or trace-to-trace gap for edge-coupled stripline. The coplanar/coupled formulas require `--copper-mm 0`; finite-thickness versions need further validation. The normal PCB path uses the saved stackup and actual filled-reference coverage.
 
 See the [RLC/EMerge capability matrix](../docs/audits/RLC_EMERGE_CAPABILITY_MATRIX.md), [Marble smoke report](../docs/audits/MARBLE_SUITE_SMOKE.md) and [open-board impedance validation](../docs/audits/RLC_OPEN_BOARD_VALIDATION.md) for coverage and limitations. KiCad 10 is the native geometry target; KiCad 11 operation requires validation against its available native geometry API.
 
@@ -285,7 +304,7 @@ Changing path inputs clears the reviewed geometry and frequency results.
 
 ![Actual copper coloured by AC resistance, linked to section rows](help-ac-geometry.png)
 
-The **AC loss sweep** tab plots 41 frequency points with editable start/stop
+The **AC / RLGC sweep** tab plots 41 frequency points with editable start/stop
 frequencies and CSV export. It includes trace, corridor and plated-via copper.
 Move the pointer over the plot to inspect frequency, resistance and skin depth.
 One-face and two-face curves compare assumed through-thickness excitation:
@@ -309,6 +328,38 @@ include via resistance, which earlier versions omitted.
 Trace measurement and AC-sweep CSV exports start in the originating board’s project folder with board-specific filenames. Export refuses a non-CSV destination for measurements.
 
 
+### Distributed RLGC for a reviewed track section
+
+Open **AC / RLGC sweep**, enter the number from **Copper & sections**, and provide
+a reviewed effective dielectric loss tangent for that section. A blank field
+keeps the conductor sweep. A value of zero explicitly models a lossless
+dielectric while retaining modeled conductor loss. The sweep can estimate
+straight sections with available quasi-static L and C and modeled reference
+coverage. Other sections retain their existing coverage status.
+
+Choose **Section characteristic impedance** or **Section propagation loss**.
+Hover to read the complex Z₀, forward-wave loss and per-metre R, L, G and C.
+The CSV records the section number, item UUID, layer, reference layer and
+assumed effective loss tangent alongside the results. An optional nominal target
+and percentage tolerance flag sampled frequencies where |Z₀| falls outside
+the section budget. Add `--impedance-target-ohm 50 --impedance-tolerance-pct 10`
+to the example below for the same screen. A section within target does not
+establish route or protocol compliance. For machine-readable
+model and coverage evidence, use the CLI:
+
+`wayricad-rlc path Example.kicad_pcb --net CLK --start J1.1 --end U1.1 --sweep-mhz 1 1000 --rlgc-section 1 --effective-loss-tangent 0.015`
+
+The model uses one-face conductor skin resistance and the existing quasi-static
+L/C. The entered tanδ is effective across the local field, including its
+distribution in air and substrate where applicable. It is held constant over
+the sweep. A substrate datasheet's bulk tanδ need not equal microstrip's
+effective tanδ. The solver computes G = ωC tanδ and uses the passive
+telegrapher-equation branches for complex Z₀ and propagation. Reported dB
+describes a forward wave along the selected length. Mismatch, cascaded
+transitions, differential coupling, return-conductor loss, dispersion and
+roughness are outside this model. Use the separate DC resistance result at DC.
+See [TI AN-808](https://www.ti.com/lit/an/snla028/snla028.pdf) for the equations.
+
 ## Jobsets and automatic reports
 
 Use this tool’s existing CLI in a shared WayriCAD report sequence. The runner adds ordered steps, failure propagation, per-run logs and an HTML/JSON report index, and can insert the sequence into a native KiCad jobset. See [setup, presets and examples](../wayricad_runtime/JOBSETS.md). The CLI keeps the same input requirements and engineering limitations as interactive use.
@@ -320,7 +371,7 @@ Use this tool’s existing CLI in a shared WayriCAD report sequence. The runner 
 |---|---|---|
 | Trace resistance and conductor loss | DC resistance from resistivity, length and cross-sectional area; skin-depth/slab approximations for frequency sweeps. | [Implemented equations](rlc_model.py). Proximity effect, roughness and a complete frequency-dependent return path are not solved. |
 | Board-section Z0, L and C | EMerge-derived quasi-static microstrip or centered-stripline equations, including supported copper-thickness corrections; telegrapher relations convert impedance and velocity to distributed L/C. | [Pinned EMerge source](https://github.com/wayri/EMerge/blob/50283a2/src/emerge/_emerge/geo/pcb_tools/calculator.py), [local port](emerge_lines.py), [Qucs microstrip equations](https://qucs.github.io/tech/node75.html). Actual saved reference coverage and supported stackup geometry are required. |
-| Manual CPW/GCPW and coupled stripline | Conformal-mapping/elliptic-integral cross-section formulas evaluated from user-entered dimensions. | [Qucs CPW method](https://qucs.github.io/tech/node86.html), [local implementation](emerge_lines.py). These manual models use zero-thickness conductors and ideal continuous grounds; they do not extract actual board gaps or add automatic differential-pair impedance. |
+| Manual CPW/GCPW and coupled stripline | Conformal-mapping/elliptic-integral cross-section formulas evaluated from user-entered dimensions. | [Qucs CPW method](https://qucs.github.io/tech/node86.html), [local implementation](emerge_lines.py). These manual models use zero-thickness conductors and ideal continuous grounds; The separate Path workflow can extract a supported straight pair span described below. |
 | Vias | Plated-barrel DC resistance and isolated partial-inductance approximation. | [TI Analog Engineer's Pocket Reference](https://www.ti.com/seclit/eb/slyw038d/slyw038d.pdf), [implementation](rlc_model.py). Antipad capacitance and return-loop inductance need additional geometry and remain unknown. |
 | Filled zones and planes | An assumed terminal-to-terminal current corridor for R/L, with parallel-plate capacitance from saved plane overlap and dielectric separation. | [Model and result meanings](#what-the-numbers-mean), [plane-capacitance background](https://www.analog.com/en/resources/analog-dialogue/articles/high-speed-printed-circuit-board-layout.html). Corridor R/L and whole-island C are different estimates, not one extracted circuit. |
 
@@ -350,11 +401,45 @@ and [open-board evidence](../docs/audits/RLC_OPEN_BOARD_VALIDATION.md) describe
 recorded coverage separately from these formulas. Neither a literature accuracy
 bound nor a successful fixture is automatically transferred to an arbitrary PCB.
 
+## Coupled path and via transition review
+
+In **Path**, select the routed signal endpoints and enable **Detect differential
+mate** or choose a mate net. The automatic mate needs two unique terminals.
+For a multi-terminal mate, give its explicit routed endpoints in the CLI.
+
+```text
+wayricad-rlc path board.kicad_pcb --net DATA_P --start J1.1 --end U1.1 --mate-net DATA_N --mate-pads J1.2 U1.2 --output route.json
+```
+
+The result table and export show modeled span length, actual gap, local
+differential impedance and blocked spans. The calculation projects parallel
+equal-width straight sections, requires common continuous named-ground fill,
+and checks for neighboring same-layer copper. Supported cross sections are
+coupled microstrip and centered edge-coupled stripline with finite foil.
+The static Kirschning–Jansen outer model limits foil thickness to 25% of
+dielectric height and 30% of width and edge gap. Centered stripline uses
+Cohn's finite-thickness correction
+when t/b ≤ 0.25, w/(b−t) ≥ 0.35 and gap ≥ t, with b the plane-to-plane
+spacing. Coupled impedance is twice the modeled odd-mode impedance. Pads,
+bends, launches, frequency dispersion, multilayer nonuniformity and
+overlapping or branched path assignments need separate models.
+[Kirschning–Jansen odd-mode equations](https://qucs.github.io/tech/node77.html) · [Finite-foil correction in KiCad](https://docs.kicad.org/doxygen/coupled__microstrip_8cpp_source.html)
+
+Via transition review looks for a unique equal-diameter, equal-span return via
+whose land touches the actual saved reference fill at both ends of the modeled
+span. The span between those planes must be at least three barrel spacings
+and shorter than one tenth of a wavelength at the selected frequency. The
+external loop inductance and interbarrel capacitance describe a homogeneous
+two-wire approximation. Return-plane spreading, antipads, residual stubs
+and end effects remain unknown. These local values are reported separately
+from route RLC totals and protocol screening.
+[MIT two-wire transmission-line equations](https://web.mit.edu/course/22/22.09/ClassHandouts/Charged%20Particle%20Accel/CHAP09.PDF#page=46)
+
 ## References and research
 
 ### Implemented methods and research basis
 
-The read-only route engine is implemented in [copper_path.py](copper_path.py), [rlc_model.py](rlc_model.py), [emerge_lines.py](emerge_lines.py), and [frequency_ui.py](frequency_ui.py). It measures saved KiCad geometry in mm; reports R in ohm, L in nH, C in pF and Z0 in ohm; uses copper cross-section/resistivity for DC R, supported EMerge quasi-static microstrip/centered-stripline sections, and a slab skin-depth AC approximation. [Scalar-model tests](../tests/test_rlc_emerge_models.py), [CLI tests](../tests/test_rlc_cli.py) and the recorded open-board checks cover supported equations, geometry and blockers, not measured-board accuracy. Roughness, proximity, arbitrary return current, via antipads and full-wave fields remain unsupported. Manual coupled-stripline formulas have the restrictions listed above; they do not supply automatic board differential-pair extraction. The references below are theoretical background, not evidence that every cited model is implemented.
+The read-only route engine is implemented in [copper_path.py](copper_path.py), [rlc_model.py](rlc_model.py), [emerge_lines.py](emerge_lines.py), and [frequency_ui.py](frequency_ui.py). It measures saved KiCad geometry in mm; reports R in ohm, L in nH, C in pF and Z0 in ohm; uses copper cross-section/resistivity for DC R, supported EMerge quasi-static microstrip/centered-stripline sections, and a slab skin-depth AC approximation. [Scalar-model tests](../tests/test_rlc_emerge_models.py), [CLI tests](../tests/test_rlc_cli.py) and the recorded open-board checks cover supported equations, geometry and blockers, not measured-board accuracy. Roughness, proximity, arbitrary return current, via antipads and full-wave fields remain unsupported. Manual coupled-stripline formulas have the restrictions listed above; The Path workflow separately checks supported pair spans against actual board geometry. The references below are theoretical background, not evidence that every cited model is implemented.
 
 | Source | How it relates to Trace RLC / Impedance |
 |---|---|

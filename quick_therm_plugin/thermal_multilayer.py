@@ -2,7 +2,7 @@
 
 All dimensions in the public geometry are millimetres. Thermal calculations
 use metres, watts, and kelvins. This is a bounded 2.5D screen, not CFD or a
-package/fixture contact model. Only explicitly selected mounts are sinks.
+package/fixture contact model. Fixture contacts and prescribed regions require explicit selection.
 """
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from wayricad_runtime.thermal_linear import solve_thermal_linear
 
 from .thermal_board_view import _inside
 from .thermal_drills import drill_dimensions, drill_wall_distance, barrel_area_mm2
+from .fixed_boundaries import map_boundaries, resolve_fluxes
 
 
 SIGMA = 5.670374419e-8
@@ -45,6 +46,8 @@ def _component_storage(settings, result):
         raise ValueError("component_storage references must be selected heat sources.")
     models = {}
     physical_refs = {path['reference'] for path in settings.get('package_conduction', [])}
+    physical_refs.update(ref for ref, model in settings.get('step_component_models', {}).items()
+                         if model.get('contact_mode') == 'physical')
     if physical_refs-set(raw):
         raise ValueError('Physical contacts need an explicit body/junction definition in component_storage: '+', '.join(sorted(physical_refs-set(raw))))
     required = {"capacity_j_k", "resistance_k_per_w", "temperature_kind"}
@@ -132,6 +135,40 @@ def _package_contact_stencils(paths, geometry, layers, cells, xs, ys, x_edges, y
     return output
 
 
+def _add_adhesive_stencils(output, geometry, layers, cells, xs, ys, x_edges, y_edges):
+    """Add parallel through-thickness bonds using the true remaining area in each cell."""
+    existing = {path['definition']['id'] for group in output.values() for path in group}
+    outer = {layers[0]['id']: 0, layers[-1]['id']: len(layers)-1}
+    for contact in geometry.get('adhesive_contacts', []):
+        ref = contact['reference']
+        identity = ref + ':adhesive'
+        if identity in existing or contact['layer_id'] not in outer:
+            raise ValueError(f'{identity}: duplicate path or invalid mounting layer.')
+        existing.add(identity)
+        polygons = contact['polygons_mm']
+        points = [point for polygon in polygons for point in polygon['outer']]
+        if not points:
+            raise ValueError(f'{identity}: no resolved bond area.')
+        weights, _, area, effective, _ = _source_weights(
+            {'reference': ref, 'bbox_mm': _ring_bounds(points)}, cells, xs, ys, x_edges, y_edges, polygons)
+        expected = math.fsum(_ring_area(p['outer']) - math.fsum(_ring_area(h) for h in p.get('holes', []))
+                             for p in polygons)
+        if not math.isclose(area, expected, rel_tol=1e-6, abs_tol=1e-9):
+            raise ValueError(f'{identity}: incomplete adhesive support on the board mesh. Refine the grid.')
+        thickness = _num(contact['thickness_mm'], 'Adhesive thickness (mm)', low=1e-9)
+        conductivity = _num(contact['conductivity_w_m_k'], 'Adhesive conductivity (W/m/K)', low=1e-9)
+        resistance = 1000.*thickness/(conductivity*area)
+        offset = outer[contact['layer_id']]*len(cells)
+        definition = {key: value for key, value in contact.items() if key != 'polygons_mm'}
+        definition.update(id=identity, kind='adhesive', bonded_area_mm2=area)
+        output.setdefault(ref, []).append({
+            'definition': definition, 'thermal_resistance_k_per_w': resistance,
+            'nodes': [(offset+ci, weight) for ci, weight in weights],
+            'contact_area_mm2': area, 'effective_source_cells': effective,
+            'source_drill_redistributed_mm2': 0., 'source_distribution': 'adhesive_between_pads',
+        })
+
+
 def _package_joule_sources(raw, physical_contacts, storage_nodes):
     """Eliminate massless 1D segment states while conserving I²R endpoint heat.
 
@@ -153,6 +190,8 @@ split is correct for a single segment; it need not be correct for lead+solder.
             raise ValueError('Package heat identity is duplicate or has no matching thermal path: '+str(identity))
         seen.add(identity)
         path=paths[identity];definition=path['definition']
+        if definition.get('kind') == 'adhesive':
+            raise ValueError('Adhesive is a thermal contact and cannot receive electrical joint heat.')
         electrical=normalize_paths([loss['definition']],physics='electrical')[0]
         imported=electrical['definition']
         dimensions=('shape','length_mm','diameter_mm','width_mm','thickness_mm')
@@ -572,7 +611,8 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
         raise ValueError("A verified closed Edge.Cuts outline is required.")
     # Bounds are run-local accelerators. A caller may revise public polygon
     # rings between solves; never reuse prior bounds across analysis runs.
-    for record in [*geometry.get("layers", []), *geometry.get("source_contacts", [])]:
+    for record in [*geometry.get("layers", []), *geometry.get("source_contacts", []),
+                   *geometry.get("adhesive_contacts", [])]:
         for polygon in record.get("polygons_mm", []):
             polygon.pop("_thermal_ring_bounds", None)
     for barrel in geometry.get("barrels", []):
@@ -929,6 +969,13 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
     contact_records = geometry.get("source_contacts", [])
     physical_contacts = _package_contact_stencils(physical_paths, geometry, layers, cells,
                                                  xs, ys, x_edges, y_edges)
+    _add_adhesive_stencils(physical_contacts, geometry, layers, cells, xs, ys, x_edges, y_edges)
+    step_refs = {ref for ref, model in settings.get('step_component_models', {}).items()
+                 if model.get('contact_mode') == 'physical'}
+    if step_refs - set(physical_contacts):
+        raise ValueError('Every physical STEP face needs a resolved lead, solder or adhesive contact.')
+    if set(physical_contacts) - set(storage_nodes):
+        raise ValueError('Every resolved package path needs a matching component thermal node.')
     if set(physical_contacts) & (set(contact_pad_numbers) | set(board_resistances)):
         raise ValueError('Physical contacts replace source_contact_pad_numbers and aggregate RthetaJB; clear those overlapping definitions.')
     if set(physical_contacts) & {part['reference'] for part in sink_parts}:
@@ -1139,6 +1186,12 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
                        "contact_r_k_w": resistance, "node_index": ni, "heat_flux_w": None,
                        "contact_kind": "selected_plated_hole" if mount.get("plated", False) else "explicit_npth_mechanical_contact",
                        "evidence": "user-selected fixture contact; geometry alone does not prove contact"})
+    fixed_boundaries = map_boundaries(settings.get("fixed_temperature_boundaries", []),
+                                      geometry, layers, cells, x_edges, y_edges, by_cell,
+                                      _polygon_cell_fraction)
+    for boundary in fixed_boundaries:
+        for ni in boundary["node_indices"]:
+            add_fixed_contact(fixed, ni, boundary["temperature_c"])
     rr, cc, vv = [], [], []
     for a, b, g in edges:
         rr.extend((a, b, a, b)); cc.extend((a, b, b, a)); vv.extend((g, g, -g, -g))
@@ -1154,6 +1207,16 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
     for ci in range(ncell):
         surface_area[node(0, ci)] += cell_areas[ci]
         surface_area[node(len(layers)-1, ci)] += cell_areas[ci]
+    # The bonded area is occupied by adhesive, so it has no free convection or radiation.
+    for paths in physical_contacts.values():
+        for path in paths:
+            if path['definition'].get('kind') != 'adhesive':
+                continue
+            for ni, weight in path['nodes']:
+                surface_area[ni] -= weight*path['contact_area_mm2']*1e-6
+                if surface_area[ni] < -1e-15:
+                    raise ValueError('Adhesive area exceeds the exposed board cell. Refine the board grid.')
+                surface_area[ni] = max(0., surface_area[ni])
     for ref, (ni, area, sink_e) in sink_nodes.items():
         surface_area[ni] = area
         convection_h[ni] = sink_h
@@ -1164,6 +1227,13 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
             surface_area[ni] = spec["exposed_area_mm2"]/1e6
             convection_h[ni] = spec["h_w_m2k"]
             surface_e[ni] = spec["emissivity"]
+    rejection = settings.get("rejection_paths", {})
+    if not rejection.get("convection", True):
+        convection_h.fill(0)
+        h = sink_h = 0.0
+    if not rejection.get("radiation", True):
+        surface_e.fill(0)
+        emissivity = 0.0
     _, graph_labels = connected_components(laplacian, directed=False)
     unexcited_anchors = 0
     display_anchors = set()
@@ -1233,6 +1303,7 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
             if part["reference"] in sink_resistances and part["reference"] not in storage_nodes:
                 r = _num(sink_resistances[part["reference"]],
                          "Component-to-sink resistance (K/W)", low=0)
+                part["resistance_k_per_w"] = r
                 part["junction_c"] = part["sink_c"]+part["power_w"]*r
             continue
         li, weights = source_sites[part["reference"]]
@@ -1250,6 +1321,7 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
         }
         if part["reference"] in board_resistances and part["reference"] not in storage_nodes:
             r = _num(board_resistances[part["reference"]], "Component-to-board resistance (K/W)", low=0)
+            part["resistance_k_per_w"] = r
             part["junction_c"] = part["board_site_c"]+part["power_w"]*r
             part["junction_peak_proxy_c"] = part["source_peak_c"]+part["power_w"]*r
     for ref, spec in component_storage.items():
@@ -1299,9 +1371,9 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
     radiation = float(np.sum(rad_terms))
     residual_nodes = np.asarray(laplacian@temp + contact_g*temp-contact_rhs +
                                 conv_terms+rad_terms-sources)
-    mount_flux = resolve_mount_fluxes(mounts, temp, residual_nodes)
+    mount_flux, boundary_flux = resolve_fluxes(fixed_boundaries, mounts, temp, residual_nodes, resolve_mount_fluxes)
     input_w = float(np.sum(sources))
-    residual = input_w-convection-radiation-mount_flux
+    residual = input_w-convection-radiation-mount_flux-boundary_flux
     tolerance = max(1e-5, abs(input_w)*1e-4)
     fields = []
     for li, layer in enumerate(layers):
@@ -1414,10 +1486,12 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
             "status": "converged" if abs(residual) <= tolerance else "imbalanced",
             "environment": environment, "ambient_c": ambient, "layers": fields,
             "components": output_components, "mounts": mounts, "copper_loss_sources": copper_sources,
+            **({"fixed_temperature_boundaries": fixed_boundaries} if fixed_boundaries else {}),
             "package_conduction": [path for paths in physical_contacts.values() for path in paths],
             'package_joule_sources': package_sources,
             "heat_balance": {"input_w": input_w, "convection_w": convection,
                              "radiation_w": radiation, "mount_flux_w": mount_flux,
+                             **({"prescribed_boundary_flux_w": boundary_flux} if fixed_boundaries else {}),
                              "board_convection_w": float(np.sum(conv_terms[:nboard])),
                              "board_radiation_w": float(np.sum(rad_terms[:nboard])),
                              "sink_convection_w": float(np.sum(conv_terms[nboard:nboard+len(sink_parts)])),
@@ -1439,7 +1513,12 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
                          "grid_phase_fraction": [phase_x, phase_y],
                          "copper_blur_cells": blur, "board_h_w_m2k": h,
                          "board_emissivity": emissivity, "sink_h_w_m2k": sink_h,
-                         "component_storage": component_storage},
+                         "component_storage": component_storage,
+                         **({"fixed_temperature_boundaries": settings["fixed_temperature_boundaries"]}
+                            if settings.get("fixed_temperature_boundaries") else {}),
+                         **({"rejection_paths": rejection} if rejection else {}),
+                         **({"ambient_pressure_pa": settings["ambient_pressure_pa"]}
+                            if environment == "low_pressure" else {})},
             "mesh": {"nx": nx, "ny": ny, "active_cells_per_layer": ncell,
                      'minimum_cell_size_mm': min(min(x_widths), min(y_widths))*1000,
                      'maximum_cell_size_mm': max(max(x_widths), max(y_widths))*1000,

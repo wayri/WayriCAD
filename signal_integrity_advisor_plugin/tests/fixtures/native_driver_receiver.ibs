@@ -1,0 +1,46 @@
+[IBIS Ver] 3.2
+[File Name] fixture.ibs
+[File Rev] 1.0
+[Component] Example
+[Manufacturer] Test
+[Package]
+R_pkg 0.01 0.01 0.01
+L_pkg 0.1n 0.1n 0.1n
+C_pkg 0.1p 0.1p 0.1p
+[Pin] signal_name model_name
+1 TX Driver
+2 RX Receiver
+[Model] Driver
+Model_type Output
+Polarity Non-Inverting
+C_comp 2p 2p 2p
+[Voltage Range] 3.3 3.3 3.3
+[Pullup]
+-3.3 0.1 0.1 0.1
+0 0 0 0
+3.3 -0.1 -0.1 -0.1
+6.6 -0.2 -0.2 -0.2
+[Pulldown]
+-3.3 -0.1 -0.1 -0.1
+0 0 0 0
+3.3 0.1 0.1 0.1
+6.6 0.2 0.2 0.2
+[Ramp]
+dV/dt_r 1.98/1n 1.98/1n 1.98/1n
+dV/dt_f 1.98/1n 1.98/1n 1.98/1n
+R_load = 50
+[Model] Receiver
+Model_type Input
+Vinl = 0.8
+Vinh = 2.0
+C_comp 2p 2p 2p
+[Voltage Range] 3.3 3.3 3.3
+[GND Clamp]
+-3.3 -0.1 -0.1 -0.1
+0 0 0 0
+3.3 0 0 0
+[POWER Clamp]
+-3.3 0.1 0.1 0.1
+0 0 0 0
+3.3 0 0 0
+[End]

@@ -1,5 +1,64 @@
 """Physical geometry framing for board-style views, independent of the solver."""
 
+from itertools import product
+
+import numpy as np
+from matplotlib.transforms import Bbox
+from mpl_toolkits.mplot3d import Axes3D, proj3d
+
+
+class _FullViewport3D(Axes3D):
+    """Keep square projection units while using the rectangular input canvas."""
+
+    def apply_aspect(self, position=None):
+        self._set_position(position if position is not None else self.get_position(original=True), 'active')
+        width, height = self.bbox.width, self.bbox.height
+        if min(width, height) <= 0:
+            return
+        # Axes3D uses a square projection with these data bounds. Enlarge
+        # the long dimension instead of shrinking the active axes to a square.
+        half = .0925 * np.array([width, height]) / min(width, height)
+        centre = -.0025
+        self.viewLim.set(Bbox.from_extents(*(centre-half), *(centre+half)))
+        self._pseudo_w, self._pseudo_h = 2 * half
+
+    def draw(self, renderer):
+        self.apply_aspect()
+        if min(self.bbox.width, self.bbox.height) > 1:
+            # A change of box aspect is part of the camera state (Z can be
+            # visually exaggerated). Only the uniform projection scale is fit.
+            aspect = np.asarray(self.get_box_aspect())
+            aspect = aspect / np.linalg.norm(aspect)
+            limits = (self.get_xlim(), self.get_ylim(), self.get_zlim())
+            key = (self.elev, self.azim, self.roll, self.bbox.width, self.bbox.height,
+                   self._focal_length, limits, tuple(np.round(aspect, 10)))
+            if key != getattr(self, '_fit_key', None):
+                corners = np.asarray(list(product(*limits)))
+                zoom = 1.
+                for _ in range(4):
+                    self.set_box_aspect(aspect, zoom=zoom)
+                    xy = proj3d.proj_transform(*corners.T, self.get_proj())[:2]
+                    screen = self.transData.transform(np.column_stack(xy))
+                    centre = np.array([self.bbox.x0+self.bbox.width/2,
+                                       self.bbox.y0+self.bbox.height/2])
+                    extent = np.max(np.abs(screen-centre), axis=0)
+                    if not np.isfinite(extent).all():
+                        self.set_box_aspect(aspect)
+                        break
+                    ratio = min(.44*self.bbox.width/max(extent[0],1.),
+                                .44*self.bbox.height/max(extent[1],1.))
+                    if abs(ratio-1.) < .015 or (self._focal_length != np.inf and zoom > 2.8):
+                        break
+                    zoom *= ratio
+                self._fit_key = key
+        super().draw(renderer)
+
+
+def spatial_axes(figure, options, **kwargs):
+    if options.get('cad_view'):
+        return figure.add_subplot(111, axes_class=_FullViewport3D, **kwargs)
+    return figure.add_subplot(111, projection='3d', **kwargs)
+
 
 def geometry_bounds(arguments, *, focus=True):
     """Return the selected crop or active template bounds in mm, not board context."""

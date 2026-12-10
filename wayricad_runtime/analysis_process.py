@@ -2,6 +2,7 @@
 import os
 import signal
 import subprocess
+import time
 
 _conversion_job = None
 
@@ -9,6 +10,25 @@ _conversion_job = None
 def worker_options():
     return {'creationflags': getattr(subprocess, 'CREATE_NO_WINDOW', 0),
             **({'start_new_session': True} if os.name != 'nt' else {})}
+
+
+def wait_for_worker(process, timeout, *, cancelled=None, progress=None, cancel_message, timeout_message):
+    """Return on worker exit while regularly checking cancellation and progress."""
+    deadline = time.monotonic() + float(timeout)
+    while process.poll() is None:
+        if cancelled and cancelled():
+            raise InterruptedError(cancel_message)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError(timeout_message)
+        if progress:
+            progress()
+            remaining = deadline - time.monotonic()
+        try:
+            process.wait(timeout=max(0., min(.1, remaining)))
+        except subprocess.TimeoutExpired:
+            continue
+        return
 
 
 def stop_worker(process):

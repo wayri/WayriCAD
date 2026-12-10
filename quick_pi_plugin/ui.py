@@ -298,6 +298,7 @@ class QuickPIFrame(LiveCurrentControls,wx.Frame):
         self._build_inspector();self.splitter.Initialize(self.book);self.inspector.Hide()
         self._update_voltage_window()
         self.workspace_splitter.Initialize(self.splitter);self.setup_panel.Hide()
+        self.workspace_splitter.Bind(wx.EVT_SIZE,self._workspace_resized)
         body.Add(self.workspace_splitter,1,wx.EXPAND);root.Add(body,1,wx.EXPAND|wx.LEFT|wx.RIGHT,4)
         footer=wx.BoxSizer(wx.HORIZONTAL)
         self.status=StatusText(panel,'Reading the saved board…');footer.Add(self.status,1,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,8)
@@ -339,12 +340,38 @@ class QuickPIFrame(LiveCurrentControls,wx.Frame):
         self.inputs.Layout();self.inputs.FitInside();self.setup_panel.Layout()
         if event:event.Skip()
 
+    def _workspace_drawer_limit(self):
+        width = self.workspace_splitter.GetClientSize().width
+        both = self._inputs_visible and self._inspector_visible
+        return max(self.FromDIP(220), int(width * (.24 if both else .30)))
+
+    def _workspace_resized(self, event):
+        if not getattr(self, '_workspace_resize_pending', False):
+            self._workspace_resize_pending = True
+            wx.CallAfter(self._limit_workspace_drawers)
+        event.Skip()
+
+    def _limit_workspace_drawers(self):
+        self._workspace_resize_pending = False
+        if self._closed:
+            return
+        limit = self._workspace_drawer_limit()
+        outer = self.workspace_splitter
+        if outer.IsSplit() and outer.GetSashPosition() > limit:
+            outer.SetSashPosition(limit)
+            outer.UpdateSize()
+        inner = self.splitter
+        if inner.IsSplit():
+            lower = inner.GetClientSize().width - inner.GetSashSize() - limit
+            if inner.GetSashPosition() < lower:
+                inner.SetSashPosition(lower)
+
     def _sync_workspace(self):
         placement=self.book.GetSelection()>=len(self.views)
         show_setup=not placement and self._inputs_visible
         outer_changed=False
         if show_setup and not self.workspace_splitter.IsSplit():
-            width=min(self._setup_width,max(self.FromDIP(220),int(self.main_panel.GetClientSize().width*.28)))
+            width=min(self._setup_width,self._workspace_drawer_limit())
             self.setup_panel.Show();self.workspace_splitter.SplitVertically(self.setup_panel,self.splitter,width)
             outer_changed=True
         elif not show_setup and self.workspace_splitter.IsSplit():
@@ -360,7 +387,7 @@ class QuickPIFrame(LiveCurrentControls,wx.Frame):
             self._inspector_width=self.splitter.GetClientSize().width-self.splitter.GetSashPosition()-self.splitter.GetSashSize()
             self.splitter.Unsplit(self.inspector)
         elif visible and not self.splitter.IsSplit():
-            width=min(self._inspector_width,max(self.FromDIP(220),int(self.main_panel.GetClientSize().width*.28)))
+            width=min(self._inspector_width,self._workspace_drawer_limit())
             self.inspector.Show();self.splitter.SplitVertically(self.book,self.inspector,max(self.FromDIP(200),self.splitter.GetClientSize().width-width-self.splitter.GetSashSize()))
         for toggle,value in ((self.setup_toggle,self._inputs_visible),(self.inspector_toggle,self._inspector_visible)):
             toggle.SetValue(not placement and value);toggle.Enable(not placement)
@@ -368,6 +395,7 @@ class QuickPIFrame(LiveCurrentControls,wx.Frame):
         self.focus_button.SetValue(not placement and not self._inputs_visible and not self._inspector_visible)
         self.focus_button.Enable(not placement)
         self.main_panel.Layout()
+        self._limit_workspace_drawers()
 
     def _toggle_setup(self,event=None):
         self._inputs_visible=self.setup_toggle.GetValue();self._sync_workspace()
@@ -2347,7 +2375,7 @@ class QuickPIFrame(LiveCurrentControls,wx.Frame):
                    self._show_3d_analysis,message)
 
     def _show_3d_analysis(self,bundle):
-        from .volume_view import feedback_text,field_quantities,layer_names,sampled_cells
+        from .volume_view import add_orbit_preview,feedback_text,field_quantities,layer_names,sampled_cells
         result=bundle['result'];mesh=bundle['mesh']
         if not sampled_cells(bundle,limit=1)[2]:
             raise ValueError('3D solve returned no connected copper cells.')
@@ -2396,6 +2424,7 @@ class QuickPIFrame(LiveCurrentControls,wx.Frame):
         probe_state={}
         def draw(event=None):
             if probe_state.get('controller'):probe_state['controller']['disconnect']()
+            if probe_state.get('orbit'):probe_state.pop('orbit')()
             layer=layers.GetStringSelection()
             field=quantities.GetStringSelection()
             xyz,values,total=sampled_cells(bundle,layer,fields[field])
@@ -2405,6 +2434,7 @@ class QuickPIFrame(LiveCurrentControls,wx.Frame):
                 if projection.GetSelection()==1:
                     artist=axes.scatter(xyz[:,0],xyz[:,1],xyz[:,2],c=values,cmap='inferno',
                                         s=5,alpha=.85,rasterized=True)
+                    probe_state['orbit']=add_orbit_preview(canvas,axes,artist,xyz,values)
                     axes.set_zlabel('Z (mm)')
                     from matplotlib.ticker import MaxNLocator
                     axes.xaxis.set_major_locator(MaxNLocator(nbins=5))

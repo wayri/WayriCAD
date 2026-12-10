@@ -61,7 +61,9 @@ project before previewing and exporting.
 3. Review every preflight finding and the estimated output size. Missing assets,
    unsupported model formats, and a missing viewer distribution remain visible.
 4. Click **Build Exact Web Preview**. The embedded `wx.html2.WebView` displays
-   the same generated document bytes that the export action will write.
+   the same generated document bytes that the export action will write. The Web
+   page preview uses the full workspace width. Return to **Preflight** to
+   restore the selection pane and its divider.
 5. Inspect navigation, component selection, BoM grouping, About metadata, and
    the selected design views. Any selection change invalidates the preview.
 6. Click **Export Offline HTML**, choose a new `.html` path, and open that file

@@ -63,16 +63,64 @@ class SpatialTransientTests(unittest.TestCase):
         self.assertLess(max(transient["final_temperatures_c"]),solved["layers"][0]["sampled_max_c"])
         self.assertEqual(transient["components"][0]["reference"],"U1")
     def test_environment_requires_declared_boundaries(self):
-        for env in ("forced_air","potting","sealed"):
+        for env in ("forced_air","potting","sealed","low_pressure"):
             with self.assertRaises((ValueError,KeyError)): boundary_settings(env,{})
         values,notes=boundary_settings("potting",{"potting_k_w_mk":1,"potting_thickness_mm":10,"potting_outer_h_w_m2k":10})
         self.assertAlmostEqual(values["board_h_w_m2k"],1/.11)
         self.assertEqual(values["board_emissivity"],0)
         self.assertTrue(notes)
         with self.assertRaises(ValueError): boundary_settings("vacuum",{"board_h_w_m2k":1})
+    def test_low_pressure_requires_reviewed_heat_transfer(self):
+        for settings in (
+            {"ambient_pressure_pa": 1500},
+            {"ambient_pressure_pa": 0, "board_h_w_m2k": 1},
+            {"ambient_pressure_pa": 101325, "board_h_w_m2k": 1},
+            {"ambient_pressure_pa": True, "board_h_w_m2k": 1},
+            {"ambient_pressure_pa": 1500, "board_h_w_m2k": -1},
+            {"ambient_pressure_pa": 1500, "board_h_w_m2k": 1, "sink_airflow_m_s": 2},
+        ):
+            with self.subTest(settings=settings), self.assertRaises(ValueError):
+                boundary_settings("low_pressure", settings)
+
+    def test_low_pressure_zero_gas_transfer_recovers_vacuum_limit(self):
+        geometry, view, result, settings = inputs("vacuum")
+        settings.update(board_emissivity=0.85)
+        vacuum = solve_multilayer_thermal(geometry, view, result, settings)
+        low_pressure = solve_multilayer_thermal(
+            geometry, view, dict(result, environment="low_pressure"),
+            dict(settings, ambient_pressure_pa=100, board_h_w_m2k=0))
+        self.assertEqual(low_pressure["layers"], vacuum["layers"])
+        self.assertEqual(low_pressure["heat_balance"], vacuum["heat_balance"])
+        self.assertEqual(low_pressure["settings"]["ambient_pressure_pa"], 100)
+        self.assertEqual(low_pressure["heat_balance"]["convection_w"], 0)
+
+    def test_heat_rejection_switches_are_independent(self):
+        geometry, view, result, settings = inputs()
+        settings.update(board_emissivity=0.85, board_h_w_m2k=5,
+                        mount_boundaries=[{"id": "H1", "temperature_c": 20, "contact_r_k_w": 1}])
+        geometry["mounting_holes"] = [{"id": "H1", "plated": True, "x_mm": 2, "y_mm": 2}]
+        flux_keys = {"convection": "convection_w", "radiation": "radiation_w", "fixtures": "mount_flux_w"}
+        baseline = solve_multilayer_thermal(geometry, view, result, settings)
+        for selected, flux_key in flux_keys.items():
+            with self.subTest(path=selected):
+                solved = solve_multilayer_thermal(
+                    geometry, view, result, dict(settings, rejection_paths={selected: False}))
+                self.assertGreater(baseline["heat_balance"][flux_key], 0)
+                self.assertEqual(solved["heat_balance"][flux_key], 0)
+                self.assertLess(abs(solved["heat_balance"]["residual_w"]), 1e-7)
+                for other, other_flux in flux_keys.items():
+                    if other != selected:
+                        self.assertGreater(solved["heat_balance"][other_flux], 0)
+        with self.assertRaisesRegex(ValueError, "no convection, radiation or fixture"):
+            solve_multilayer_thermal(geometry, view, result, dict(
+                settings, rejection_paths={path: False for path in flux_keys}))
+        with self.assertRaisesRegex(ValueError, "boolean"):
+            boundary_settings("air", {"rejection_paths": {"convection": "off"}})
+
     def test_expanded_environments_solve(self):
         configs={"forced_air":{"board_h_w_m2k":50},
                  "sealed":{"board_h_w_m2k":8,"enclosure_temperature_c":30},
+                 "low_pressure":{"ambient_pressure_pa":1500,"board_h_w_m2k":2},
                  "potting":{"potting_k_w_mk":1,"potting_thickness_mm":1,"potting_outer_h_w_m2k":10}}
         for env,config in configs.items():
             with self.subTest(env=env):

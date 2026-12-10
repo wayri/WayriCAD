@@ -54,6 +54,32 @@ class ThermalPlotReportTests(unittest.TestCase):
         self.assertEqual([quad[1][0]-quad[0][0] for quad in quads], [.5, .25, .625])
         self.assertEqual(quads[1][0], (.5, 0, 1.6))
 
+    def test_probe_markers_follow_displayed_field_and_keep_legacy_pins(self):
+        grid = {"x_centers_mm": [2, 6], "y_centers_mm": [2, 6], "values_c": [[30, 31], [32, 33]]}
+        network = {"layers": [{**grid, "name": "F.Cu"}, {**grid, "name": "In1.Cu"}]}
+        probes = [
+            {"label": "Front", "side": "top", "x_mm": 3, "y_mm": 3, "temperature_c": 30,
+             "field_layer": "F.Cu", "source": "layered_board_model"},
+            {"label": "Interior", "side": "top", "x_mm": 3, "y_mm": 3, "temperature_c": 31,
+             "field_layer": "In1.Cu", "source": "layered_board_model"},
+            {"label": "Junctions", "side": "top", "x_mm": 3, "y_mm": 3, "temperature_c": 32,
+             "source": "component_junction_interpolation"},
+            {"label": "Legacy", "side": "top", "x_mm": 3, "y_mm": 3, "temperature_c": 33},
+        ]
+        figure = Figure(figsize=(5, 3))
+        draw_thermal_view(figure, VIEW, "Layer model: In1.Cu", network=network, probes=probes)
+        labels = [artist.get_text().split()[0] for artist in figure.axes[0].texts if artist.get_text()]
+        self.assertIn("Interior", labels)
+        self.assertIn("Legacy", labels)
+        self.assertNotIn("Front", labels)
+        self.assertNotIn("Junctions", labels)
+        draw_thermal_view(figure, VIEW, "Top-side map", network=network, probes=probes)
+        labels = [artist.get_text().split()[0] for artist in figure.axes[0].texts if artist.get_text()]
+        self.assertIn("Junctions", labels)
+        self.assertIn("Legacy", labels)
+        self.assertNotIn("Front", labels)
+        self.assertNotIn("Interior", labels)
+
     def test_modes_draw_with_excluded_component(self):
         for mode in ('Top-side map','Bottom-side map','Top-side contour','Bottom-side contour',
                      'Top board model','Bottom board model','3D overview','Temperature chart'):

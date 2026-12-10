@@ -1,2 +1,2 @@
 """WayriCAD Assistant: local language planning for existing suite commands."""
-__version__ = '5.1.2'
+__version__ = '5.2.0'

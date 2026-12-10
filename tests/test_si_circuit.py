@@ -166,6 +166,41 @@ class CircuitTests(unittest.TestCase):
         self.assertAlmostEqual(data[1]['peak_V'],peak,delta=.003)
         self.assertAlmostEqual(data[1]['final_V'],1.,delta=.001)
 
+    @unittest.skipUnless(os.name=='nt','Windows KiCad ngspice distribution required')
+    def test_native_nonlinear_driver_and_receiver_complete_transient(self):
+        from signal_integrity_advisor_plugin.native_ibis import run_native, write_result
+        from wayricad_runtime.jobs import find_kicad_cli
+
+        try:
+            cli=Path(find_kicad_cli())
+        except ValueError as error:
+            self.skipTest(str(error))
+        if not cli.with_name('ngspice.dll').is_file() or not (cli.parent.parent/'lib/ngspice/analog.cm').is_file():
+            self.skipTest('KiCad ngspice and XSPICE code models required')
+        model=Path(__file__).resolve().parents[1]/'signal_integrity_advisor_plugin/tests/fixtures/native_driver_receiver.ibs'
+        case=copy.deepcopy(self.case)
+        case.update(source=validate_assignment(model,'Example','1','Driver','source'),
+                    sink=validate_assignment(model,'Example','2','Receiver','sink'))
+        export=self.export([case], options={'duration_ns':12.,'timestep_ns':.05,'frequency_mhz':125.})
+        schema=Path(export['schematic'])
+        before=schema.read_bytes()
+        result=run_native(export)
+        self.assertEqual(result['status'],'SOLVED')
+        self.assertAlmostEqual(result['time_s'][-1],12e-9,places=15)
+        self.assertEqual([row['role'] for row in result['waveforms']],['source','sink'])
+        for row in result['waveforms']:
+            self.assertLess(row['minimum_v'],.09)
+            self.assertGreater(row['maximum_v'],3.1)
+            self.assertLess(row['maximum_v'],3.6)
+            self.assertEqual(len(row['voltage_v']),len(result['time_s']))
+        self.assertEqual(schema.read_bytes(),before)
+        self.assertEqual(json.loads(write_result(export,result).read_text()),result)
+        with self.assertRaises(FileExistsError):
+            write_result(export,result)
+        Path(export['model_files'][0]).write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError,'changed after export'):
+            run_native(export)
+
     def test_native_kicad_netlist_preserves_each_shunt_element_and_return(self):
         executable=Path(os.environ.get('WAYRICAD_KICAD_CLI',
                         str(Path(os.environ.get('PROGRAMFILES','C:/Program Files'))/'KiCad/10.0/bin/kicad-cli.exe')))

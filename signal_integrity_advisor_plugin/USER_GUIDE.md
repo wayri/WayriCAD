@@ -521,8 +521,9 @@ python -m signal_integrity_advisor_plugin.cli desktop C:/Projects/Example/channe
 
 Line-network is an ideal lossless uniform two-port, not extracted board S-parameters:
 source/load/loss/vias/coupling are omitted. A complete two-terminal route without
-zones is required; stop frequency is Hz. Network uses optional SignalIntegrity 1.5.2
-for bounded Touchstone 1.0 S data with an option line; ports are one-based.
+zones is required. Stop frequency is in Hz. The network command reads full
+Touchstone 2.0/2.1 S matrices with a common positive real reference directly.
+Touchstone 1.0 S data uses optional SignalIntegrity 1.5.2. Ports are one-based.
 It retains complex response, dB and phase. The upstream Tk desktop is separate,
 may use `--python`, accepts trusted projects and blocks until closing. Its advanced
 features are not embedded/automatically qualified in Quick SI.

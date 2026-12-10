@@ -59,6 +59,13 @@ def parser():
             command.add_argument('--reference',default='Auto',help='Auto ground reference, or an explicit copper layer.')
             command.add_argument('--frequency-mhz',type=float,default=100.)
             command.add_argument('--sweep-mhz',type=float,nargs=2,metavar=('MIN','MAX'),help='Add a 41-point AC resistance/series-impedance estimate sweep.')
+            if name == 'path':
+                command.add_argument('--mate-net', help='Explicit differential mate net. Omit for name-based detection.')
+                command.add_argument('--mate-pads', nargs=2, metavar=('START','END'), help='Explicit endpoints on --mate-net.')
+                command.add_argument('--rlgc-section', type=int, help='One-based track section number for distributed RLGC.')
+                command.add_argument('--effective-loss-tangent', type=float, help='Reviewed effective dielectric loss tangent for that section.')
+                command.add_argument('--impedance-target-ohm', type=float, help='Optional |Z0| target for sampled RLGC screening.')
+                command.add_argument('--impedance-tolerance-pct', type=float, help='Target tolerance in percent (default: 10).')
         if name=='zone':
             command.add_argument('--zone-id',required=True,help='Filled-island ID from inspect --net.')
             command.add_argument('--corridor-width-mm',type=float,default=.2,
@@ -75,6 +82,15 @@ def analyze(args):
         return {'schema':'wayricad.rlc-cross-section/v1','operation':'cross-section',
                 'result':estimate(args.topology,args.width_mm,args.height_mm,args.er,
                                   copper_mm=args.copper_mm,gap_mm=args.gap_mm)}
+    section_number = getattr(args, 'rlgc_section', None)
+    loss_tangent = getattr(args, 'effective_loss_tangent', None)
+    target_ohm = getattr(args, 'impedance_target_ohm', None)
+    tolerance_pct = getattr(args, 'impedance_tolerance_pct', None)
+    if tolerance_pct is not None and target_ohm is None:
+        raise ValueError('Use --impedance-tolerance-pct with --impedance-target-ohm.')
+    if (section_number is not None or loss_tangent is not None or target_ohm is not None) and (
+            section_number is None or loss_tangent is None or args.sweep_mhz is None):
+        raise ValueError('Use --rlgc-section and --effective-loss-tangent together with --sweep-mhz.')
     source=args.board.resolve()
     if not source.is_file() or source.suffix.lower()!='.kicad_pcb':
         raise ValueError('Choose an existing .kicad_pcb file.')
@@ -125,14 +141,23 @@ def analyze(args):
                 'layers':engine.available_layers(), 'zones':engine.zone_options(args.net)}
         if args.net:report['pads']=engine.pads_for_net(args.net)
     elif args.command=='path':
-        report=engine.measure(args.net,args.start,args.end,args.frequency_mhz,args.reference).as_report()
+        from .path_signal_models import review_path
+        if args.mate_pads and not args.mate_net:
+            raise ValueError('Use --mate-pads with --mate-net.')
+        if args.mate_net == args.net:
+            raise ValueError('The differential mate must be a distinct net.')
+        result = engine.measure(args.net, args.start, args.end, args.frequency_mhz, args.reference)
+        review_path(engine, result, args.frequency_mhz, args.reference, args.mate_net, args.mate_pads)
+        report = result.as_report()
     else:
         report=engine.measure_zone(args.net,args.start,args.end,args.zone_id,
             reference_layer=args.reference,frequency_mhz=args.frequency_mhz,
             corridor_width_mm=args.corridor_width_mm).as_report()
     if getattr(args,'sweep_mhz',None):
         from .frequency_analysis import sweep
-        report['frequency_sweep']=sweep(report,*args.sweep_mhz)
+        report['frequency_sweep'] = sweep(report, *args.sweep_mhz, section_number=section_number,
+                                          effective_loss_tangent=loss_tangent, target_ohm=target_ohm,
+                                          tolerance_pct=10. if tolerance_pct is None else tolerance_pct)
     if hashlib.sha256(source.read_bytes()).hexdigest()!=source_digest:
         raise ValueError('The saved PCB changed during extraction. Reload it and retry.')
     assert_current(board)

@@ -43,6 +43,7 @@ class IbisPane(wx.Panel):
         self._assignments = {}
         self._blocked_keys = set()
         self._catalogs = {}
+        self._role_pins = {}
         self._current = {'source': None, 'sink': None}
         self._serial = {'source': 0, 'sink': 0}
         self._controls = {}
@@ -135,17 +136,31 @@ class IbisPane(wx.Panel):
             controls['filename'].SetLabel('No IBIS file selected')
             controls['filename'].SetToolTip('Load a local .ibs file')
         controls['use_source'].Enable(self._current['source'] is not None) if controls['use_source'] else None
-        component = self._choose(controls['component'], sorted(catalog['components']) if catalog else [],
-                                 saved['component'] if saved else '')
+        components = self._compatible_pins(catalog, role)
+        component = self._choose(controls['component'], sorted(components), saved['component'] if saved else '')
         self._show_pin_model(role, component, saved)
         corner = saved['corners']['vcc'] if saved else 'typ'
         controls['corner'].SetStringSelection(corner)
         self._capture(role, notify=False)
 
+    def _compatible_pins(self, catalog, role):
+        if not catalog:
+            return {}
+        key = (catalog['path'], catalog['sha256'], role)
+        if key not in self._role_pins:
+            pins_by_component = {}
+            for component, definition in catalog['components'].items():
+                pins = sorted(pin for pin in definition['pins']
+                              if model_choices(catalog, component, pin, role))
+                if pins:
+                    pins_by_component[component] = pins
+            self._role_pins[key] = pins_by_component
+        return self._role_pins[key]
+
     def _show_pin_model(self, role, component, saved=None):
         controls = self._controls[role]
         catalog = self._current[role]
-        pins = sorted(catalog['components'][component]['pins']) if catalog and component else []
+        pins = self._compatible_pins(catalog, role).get(component, [])
         key = self._key(role)
         exact = key[2].split('.', 1)[1] if key else ''
         # Prefer an exact number match; a different pin requires explicit choice.
@@ -186,7 +201,12 @@ class IbisPane(wx.Panel):
                 except ValueError:
                     pass
             if key not in self._blocked_keys:
-                mapping=key[2]+' → '+component+'.'+pin if assignment else key[2]+' → choose IBIS component / pin / model'
+                if assignment:
+                    mapping = key[2]+' → '+component+'.'+pin
+                elif not self._compatible_pins(catalog, role):
+                    mapping = key[2]+' → no compatible '+('driver' if role == 'source' else 'receiver')+' model in this file'
+                else:
+                    mapping = key[2]+' → choose IBIS component / pin / model'
                 self._controls[role]['endpoint'].SetLabel(mapping)
                 self._controls[role]['endpoint'].SetToolTip(mapping)
                 self._controls[role]['endpoint'].Wrap(290)
@@ -235,14 +255,24 @@ class IbisPane(wx.Panel):
         if error:
             wx.MessageBox(str(error), 'IBIS load failed', wx.OK | wx.ICON_ERROR, self)
             return
-        old=self._catalogs.get(catalog['path'])
-        if old and old['sha256']!=catalog['sha256']:
-            for key,assignment in tuple(self._assignments.items()):
-                if assignment['path']==catalog['path']:
+        path = catalog['path']
+        old = self._catalogs.get(path)
+        other_role = 'sink' if role == 'source' else 'source'
+        other_catalog = self._current[other_role]
+        refresh_other = False
+        if old and old['sha256'] != catalog['sha256']:
+            for key, assignment in tuple(self._assignments.items()):
+                if assignment['path'] == path:
                     self._assignments.pop(key)
                     self._blocked_keys.add(key)
-        self._catalogs[catalog['path']] = catalog
+            for endpoint_role in ('source', 'sink'):
+                self._role_pins.pop((path, old['sha256'], endpoint_role), None)
+            refresh_other = other_catalog is not None and other_catalog['path'] == path
+        self._catalogs[path] = catalog
         self._current[role] = catalog
+        if refresh_other:
+            self._current[other_role] = catalog
+            self._show_role(other_role)
         key = self._key(role)
         if key:
             self._assignments.pop(key, None)

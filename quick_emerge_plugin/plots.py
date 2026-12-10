@@ -8,6 +8,7 @@ from .model import metrics, validate_config
 from .network_keys import s_key
 from .inspection import scale_limits
 from .field_display import plane_sampling_label, angular_sampling_label
+from .cad_view import spatial_axes
 
 
 def _plate(ax, x, y, width, length, z, color, alpha=1):
@@ -23,7 +24,7 @@ def geometry(figure, raw, options=None):
     if c['mode'] == 'pcb_region':
         raise ValueError('Rule-area previews require the reviewed clipped polygons, not template dimensions.')
     figure.clear()
-    ax = figure.add_subplot(111, projection='3d', computed_zorder=False)
+    ax = spatial_axes(figure, options, computed_zorder=False)
     sx, sy, th = c['substrate_x_mm'], c['substrate_y_mm'], c['thickness_mm']
     if options.get('copper', True):
         _plate(ax, -sx/2, -sy/2, sx, sy, -th, '#b78a44')
@@ -262,7 +263,7 @@ def near_field3d(figure, result, options=None):
     options = options or {}
     is_region = result['config'].get('mode', 'patch') == 'pcb_region'
     if options.get('archive_only') and not is_region:
-        figure.clear(); ax=figure.add_subplot(111,projection='3d')
+        figure.clear(); ax=spatial_axes(figure, options)
         scene=result.get('scene_geometry')
         if scene and scene.get('kind')=='research_solids':
             from .paper_scene import plot
@@ -323,7 +324,7 @@ def radiation(figure, result, options=None):
     samples=prepare_radiation(field)
     t, p = np.meshgrid(samples.theta,samples.phi,indexing='ij')
     radius=samples.relative
-    ax = figure.add_subplot(111, projection='3d')
+    ax = spatial_axes(figure, options)
     if options.get('field', True):
         colors, norm, cmap = _field_style(radius, options, 'viridis')
         if norm is None:
@@ -361,7 +362,7 @@ def radiation_polar(figure,result,options=None):
 def advanced_geometry(figure, config, options=None):
     """Software fallback for explicit templates; imported surfaces need solved mesh."""
     c=validate_config(config); study=c['advanced']['study']; figure.clear()
-    ax=figure.add_subplot(111,projection='3d')
+    ax=spatial_axes(figure, options or {})
     sx,sy,th=c['substrate_x_mm'],c['substrate_y_mm'],c['thickness_mm']
     from .paper_scene import descriptor, plot
     paper=descriptor(c) if study=='research_antenna' else None

@@ -25,7 +25,7 @@ class ScreeningSetupTests(unittest.TestCase):
     def test_advanced_physics_selects_layered_model_but_simple_air_does_not(self):
         self.assertFalse(requires_multilayer('air'))
         self.assertFalse(requires_multilayer('vacuum'))
-        for environment in ('forced_air','potting','sealed'):
+        for environment in ('forced_air','potting','sealed','low_pressure'):
             self.assertTrue(requires_multilayer(environment))
         for option in ('transient','storage','contacts','copper_losses'):
             self.assertTrue(requires_multilayer('air',**{option:True}))

@@ -156,7 +156,15 @@ def draw(figure, bundle, view='overview'):
         geometry.set_position([.075,.34,.4,.56])
     else:
         for name,axis in axes.items():axis.set_visible(name==view)
-        axes[view].set_position([.10,.44 if view=='geometry' else .20,.85,.43 if view=='geometry' else .66])
+        if view=='geometry':
+            height = max(figure.get_figheight(), 2.)
+            # The geometry remains the correct physical aspect. Reserve a
+            # fixed-height footer for its axes/colour scale instead of an
+            # empty fraction of every taller result canvas.
+            footer = (1.12 if field is not None else .55) / height
+            axes[view].set_position([.10,footer,.85,1. - footer - .35 / height])
+        else:
+            axes[view].set_position([.10,.20,.85,.66])
     if field is not None:
         # Insets remain children of the geometry axis, so native selection keeps
         # geometry/impedance/losses as the first three axes in stable order.

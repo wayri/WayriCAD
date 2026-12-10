@@ -63,6 +63,27 @@ class ACReadableUITests(unittest.TestCase):
         self.assertGreater(dialog.book.GetPage(0).GetVirtualSize().height,dialog.book.GetPage(0).GetClientSize().height)
         self.assertTrue(dialog.result_split.IsSplit())
 
+    def test_short_results_keep_the_chart_usable_and_restore_tables(self):
+        dialog = self.dialog()
+        dialog.SetSize((900,650))
+        dialog.Show()
+        dialog._finished(result_bundle(), None)
+        wx.Yield()
+        before = dialog.canvas.GetClientSize().height
+        self.assertFalse(dialog._result_cards.IsShown())
+        self.assertIn('Copper',dialog.result_summary.GetLabel())
+        self.assertGreater(before,140)
+        result = dialog.result
+        dialog.plot_focus.SetValue(True)
+        dialog._toggle_plot_focus();wx.Yield()
+        self.assertFalse(dialog.result_split.IsSplit())
+        self.assertGreater(dialog.canvas.GetClientSize().height,before + 100)
+        dialog.plot_focus.SetValue(False)
+        dialog._toggle_plot_focus();wx.Yield()
+        self.assertTrue(dialog.result_split.IsSplit())
+        self.assertEqual(dialog.table.GetItemCount(),1)
+        self.assertIs(dialog.result,result)
+
     def test_imported_custom_study_opens_details_and_keeps_file_binding(self):
         requests=[]
         def run(request,cancel):

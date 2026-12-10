@@ -105,7 +105,7 @@ equations, diagnostics and limits. Use 4.8.1 for this workflow; the older
 After an array solve, **3D + 2D radiation** opens both views together inside the
 Quick EMerge window: an interactive 3D lobe and a scaled principal-plane polar
 cut from the same stored samples. Change XZ/YZ/azimuth with the cut selector;
-orbit, zoom and probe original samples. On narrow windows the views stack.
+orbit, zoom and probe original samples. **Auto** gives the 3D view the full area in narrow windows. Select **2D cut only**, **3D only** or **3D + 2D** to override it. The software 3D canvas fits geometry in the rectangular area and keeps the world axes proportionate.
 The same button opens this overview for other completed antenna results.
 
 | Native 3D view | Native 2D cut |

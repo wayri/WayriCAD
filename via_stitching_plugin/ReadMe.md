@@ -2,6 +2,8 @@
 
 <img src="resources/icon-96.png" width="96" height="96" alt="WayriCAD Via Stitching icon">
 
+Use **Focus view** above the board to hide setup and the candidate table temporarily. **Exit focus** restores their sizes and keeps the preview.
+
 Place reviewed through-via grids in filled copper, or add ground/guard vias
 beside selected signal routes. Preview first; Apply remains a separate action.
 

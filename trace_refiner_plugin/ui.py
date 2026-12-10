@@ -8,8 +8,10 @@ import wx
 from .refiner import DEFAULTS, propose, validate_detached, Transaction
 from . import refiner
 try:
+    from .wayricad_runtime.layout import bind_viewport_focus
     from .wayricad_runtime.editor_refresh import SavedBoardRefresh, source_stamp
 except ImportError:
+    from wayricad_runtime.layout import bind_viewport_focus
     from wayricad_runtime.editor_refresh import SavedBoardRefresh, source_stamp
 
 
@@ -216,13 +218,20 @@ class RefinerFrame(wx.Frame):
         self.view_mode=wx.Choice(right_panel,choices=list(Preview.DISPLAY_MODES));self.view_mode.SetSelection(0)
         self.view_mode.SetToolTip('Presentation only; switching views keeps the current preview and native validation.')
         self.view_mode.Bind(wx.EVT_CHOICE,lambda e:self.canvas.set_display_mode(self.view_mode.GetStringSelection()))
-        comparison.Add(self.view_mode,0);right.Add(comparison,0,wx.EXPAND|wx.BOTTOM,6)
+        comparison.Add(self.view_mode,0)
+        comparison.AddStretchSpacer()
+        fit = wx.Button(right_panel, label='Fit', style=wx.BU_EXACTFIT)
+        comparison.Add(fit,0,wx.RIGHT,6)
+        self.viewport_focus=focus=wx.ToggleButton(right_panel,label='Focus view',style=wx.BU_EXACTFIT)
+        comparison.Add(focus,0)
+        right.Add(comparison,0,wx.EXPAND|wx.BOTTOM,6)
         self.results_splitter=wx.SplitterWindow(right_panel,style=wx.SP_LIVE_UPDATE|wx.SP_3D)
         self.canvas=Preview(self.results_splitter,board,self.guard);self.canvas.SetMinSize((250,160))
+        fit.Bind(wx.EVT_BUTTON,self.canvas.fit)
         self.details=wx.ListCtrl(self.results_splitter,style=wx.LC_REPORT)
         for index,(label,width) in enumerate([('Net',230),('Layer',75),('Before mm',90),('After mm',90),('Shorter mm',95),('Segments',110),('Review / preserved',330)]):self.details.InsertColumn(index,label,width=width)
         self.details.SetMinSize((180,100))
-        self.results_splitter.SetMinimumPaneSize(100);self.results_splitter.SplitHorizontally(self.canvas,self.details,-170);self.results_splitter.SetSashGravity(1)
+        self.results_splitter.SetMinimumPaneSize(100);self.results_splitter.SplitHorizontally(self.canvas,self.details,-132);self.results_splitter.SetSashGravity(1)
         right.Add(self.results_splitter,1,wx.EXPAND)
         actions=wx.BoxSizer(wx.HORIZONTAL);self.exclude_button=wx.Button(right_panel,label='Exclude selected proposals');self.exclude_button.Disable();actions.Add(self.exclude_button,0,wx.RIGHT,8)
         self.locate_button=wx.Button(right_panel,label='Locate in PCB');self.locate_button.Disable();actions.Add(self.locate_button,0,wx.RIGHT,8)
@@ -233,6 +242,7 @@ class RefinerFrame(wx.Frame):
         self.locate_button.Bind(wx.EVT_BUTTON,self.locate_in_editor)
         right_panel.SetSizer(right)
         self.settings_splitter.SetMinimumPaneSize(250);self.settings_splitter.SplitVertically(left,right_panel,300);self.settings_splitter.SetSashGravity(0)
+        bind_viewport_focus(focus, ((self.settings_splitter,left),(self.results_splitter,self.details)))
         root.Add(self.settings_splitter,1,wx.EXPAND|wx.LEFT|wx.RIGHT,12)
         self.status=wx.StaticText(panel,label='Select tracks or choose another scope. Preview is read-only; native DRC is required before Apply.');root.Add(self.status,0,wx.EXPAND|wx.ALL,12)
         row=wx.BoxSizer(wx.HORIZONTAL)

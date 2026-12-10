@@ -85,7 +85,8 @@ def board_context(figure, native_listing, options=None):
 def geometry(figure, region, options=None):
     options = options or {}
     figure.clear()
-    axes = figure.add_subplot(111, projection='3d', computed_zorder=False)
+    from .cad_view import spatial_axes
+    axes = spatial_axes(figure, options, computed_zorder=False)
     thickness = region['substrate']['thickness_mm']
     def plate(shape, z, color, alpha):
         patch = PathPatch(_path(shape), facecolor=color, edgecolor=color, alpha=alpha)

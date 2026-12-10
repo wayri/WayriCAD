@@ -84,6 +84,7 @@ class Workspace:
         panel.workspace_splitter.SetMinimumPaneSize(panel.FromDIP(220))
         panel.workspace_splitter.Bind(wx.EVT_SPLITTER_SASH_POS_CHANGING,self.limit_setup)
         panel.workspace_splitter.Bind(wx.EVT_SIZE,self.resized)
+        panel.results_splitter.Bind(wx.EVT_SIZE,self.resized)
         self.refresh_summary()
         from wayricad_runtime.selection_follow import SelectionFollower
         self._selection_reader=None
@@ -212,14 +213,18 @@ class Workspace:
         self.setup.SetValue(show);self.panel.Layout()
         self.panel.preview.Refresh()
 
+    def details_limit(self):
+        height=self.panel.results_splitter.GetClientSize().height
+        return max(self.panel.FromDIP(120),round(height*.28))
+
     def toggle_details(self,event=None,*,show=None):
         split=self.panel.results_splitter;current=split.IsSplit()
         show=not current if show is None else bool(show)
         if show and not current:
             self.panel.results.Show()
             height=split.GetClientSize().height
-            wanted=min(self.result_height,round(height*.3))
-            split.SplitHorizontally(self.view_host,self.panel.results,max(self.panel.FromDIP(260),height-wanted))
+            wanted=min(self.result_height,self.details_limit())
+            split.SplitHorizontally(self.view_host,self.panel.results,height-wanted-split.GetSashSize())
             split.SetSashGravity(1.)
         elif current and not show:
             self.result_height=split.GetClientSize().height-split.GetSashPosition()
@@ -258,6 +263,11 @@ class Workspace:
         split=self.panel.workspace_splitter
         if split.IsSplit() and split.GetSashPosition()>self.setup_limit():
             split.SetSashPosition(self.setup_limit())
+        results = self.panel.results_splitter
+        if results.IsSplit():
+            minimum = results.GetClientSize().height - results.GetSashSize() - self.details_limit()
+            if results.GetSashPosition() < minimum:
+                results.SetSashPosition(minimum)
 
     def show_help(self,event=None):
         from .help_utils import open_help

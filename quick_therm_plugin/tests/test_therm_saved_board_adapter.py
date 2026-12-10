@@ -66,7 +66,7 @@ class SavedBoardAdapterTests(unittest.TestCase):
             path.write_text('fixture', encoding='utf-8')
             evidence = {'source_path': str(path)}
             snapshot = SimpleNamespace(assert_current=Mock(), record=evidence)
-            board = SimpleNamespace(GetFootprints=lambda: [], _wayricad_saved_board=snapshot)
+            board = SimpleNamespace(GetFootprints=lambda: [], Zones=lambda: [], _wayricad_saved_board=snapshot)
             pcbnew = SimpleNamespace()
             with patch.dict(sys.modules, {'pcbnew': pcbnew}), \
                  patch.object(saved_board_adapter, 'load_board', return_value=board) as load:
@@ -81,7 +81,7 @@ class SavedBoardAdapterTests(unittest.TestCase):
             path = Path(directory) / 'board.kicad_pcb'
             path.write_text('fixture', encoding='utf-8')
             snapshot = SimpleNamespace(assert_current=Mock(side_effect=ValueError('CLI changed')), record={})
-            board = SimpleNamespace(GetFootprints=lambda: [], _wayricad_saved_board=snapshot)
+            board = SimpleNamespace(GetFootprints=lambda: [], Zones=lambda: [], _wayricad_saved_board=snapshot)
             with patch.dict(sys.modules, {'pcbnew': SimpleNamespace()}), \
                  patch.object(saved_board_adapter, 'load_board', return_value=board):
                 with self.assertRaisesRegex(ValueError, 'CLI changed'):
@@ -95,7 +95,7 @@ class SavedBoardAdapterTests(unittest.TestCase):
                 path.write_text('fixture', encoding='utf-8')
                 evidence = {'source_path': str(path)}
                 snapshot = SimpleNamespace(assert_current=Mock(), record=evidence)
-                loaded.append(SimpleNamespace(GetFootprints=lambda: [], _wayricad_saved_board=snapshot))
+                loaded.append(SimpleNamespace(GetFootprints=lambda: [], Zones=lambda: [], _wayricad_saved_board=snapshot))
                 records.append(evidence)
                 boards.append({'name': f'B{index}', 'board_path': str(path), 'components': []})
             def solve(_):

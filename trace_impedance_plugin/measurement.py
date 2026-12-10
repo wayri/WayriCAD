@@ -127,6 +127,7 @@ class PathMeasurement:
     overlap_area_mm2: float = 0.0
     blockers: List[Dict[str, Any]] = field(default_factory=list)
     route_topology: Dict[str, Any] = field(default_factory=dict)
+    routing_intent: Dict[str, Any] = field(default_factory=dict)
 
     def quantity_coverage(self) -> Dict[str, Any]:
         """Describe modeled subtotals and complete totals without changing legacy values."""
@@ -210,6 +211,10 @@ class PathMeasurement:
             "Copper Thickness Used (mm)": f"{self.copper_thickness_mm:.4f}",
             "Notes": "; ".join(self.notes),
         }
+        if self.routing_intent.get('profile_name'):
+            rows['KiCad tuning profile'] = self.routing_intent['profile_name']
+            if self.routing_intent.get('target_impedance_ohm') is not None:
+                rows['KiCad target impedance (ohm)'] = str(self.routing_intent['target_impedance_ohm'])
         if self.status == "disconnected":
             for key in ("Length (mm)", "R DC (ohm)", "R AC @ est. freq (ohm)", "C (pF)", "L (nH)", "Propagation delay (ns)"):
                 rows[key] = "Unresolved"
@@ -225,6 +230,8 @@ class TraceMeasurementEngine:
         self.board = board
         self._geometry_cache = None
         self._stackup_cache = None
+        from wayricad_runtime.project_routing_intent import ProjectRoutingIntent
+        self._routing_intent = ProjectRoutingIntent(board)
 
     def net_names(self) -> List[str]:
         names = set()
@@ -615,8 +622,16 @@ class TraceMeasurementEngine:
         return result
 
     def _measure_edges(self, result, edges, frequency, reference, full_zone=False):
+        from wayricad_runtime.project_routing_intent import (
+            profile_reference_matches, reference_preference, review_counts, track_observations,
+        )
         geometry = self._geometry()
         rows = {row.name:row for row in self.stackup_layers()}
+        intent = self._routing_intent.for_net(result.net_name)
+        result.routing_intent = intent
+        width_rules = {}
+        if intent.get('profile_name'):
+            result.notes.append(f"KiCad tuning profile {intent['profile_name']} · {intent['profile_status']}.")
         result.status = "ok"
         track_ids, via_ids, zone_ids = set(), set(), set()
         overlap_seen=set()
@@ -697,7 +712,15 @@ class TraceMeasurementEngine:
                 section['resistance_ac_ohm']=_rlc.ac_resistance_per_m(frequency,width,copper) * length/1000
                 result.resistance_ac_ohm += section['resistance_ac_ohm']
                 coverage_width=width+(.002 if section['geometry'].startswith('arc') else 0.)
-                ref = geometry.reference(edge["layer"],edge["a"],edge["b"],coverage_width,reference,result.net_name)
+                preferred = reference_preference(intent, layer, reference) if kind == 'track' else ()
+                declared = profile_reference_matches(geometry, edge['layer'], edge['a'], edge['b'],
+                                                     coverage_width, result.net_name, preferred) if preferred else []
+                if preferred:
+                    section['declared_reference_layers'] = list(preferred)
+                    section['reference_selection_source'] = 'kicad_tuning_profile'
+                    ref = declared[0] if declared else None
+                else:
+                    ref = geometry.reference(edge["layer"],edge["a"],edge["b"],coverage_width,reference,result.net_name)
                 if ref:
                     height, name, er, island = ref
                     if height <= 0 or er < 1:
@@ -706,6 +729,12 @@ class TraceMeasurementEngine:
                         self._block(result, "STACKUP_DIELECTRIC_MISSING", "Reference copper exists but its dielectric spacing or permittivity is not saved.",
                                     "Define the physical stackup in Board Setup, including dielectric thickness and Er, then refill zones and rerun.",
                                     signal_layer=layer, reference_layer=name)
+                        if kind == 'track':
+                            if layer not in width_rules:
+                                width_rules[layer] = self._routing_intent.width_constraint(intent, result.net_name, layer)
+                            observations = track_observations(intent, section, width_rules[layer])
+                            if observations:
+                                section['routing_intent'] = observations
                         result.segments.append(section)
                         result.resistance_ohm += section["resistance_ohm"]
                         continue
@@ -732,7 +761,8 @@ class TraceMeasurementEngine:
                         # Internal copper with one known plane is an asymmetric
                         # line, not automatically a symmetric stripline.
                         outer = edge["layer"] in (geometry.layers[0],geometry.layers[-1])
-                        both = [] if outer else geometry.reference(edge["layer"],edge["a"],edge["b"],width,"Auto",result.net_name,all_matches=True)
+                        both = [] if outer else (declared if preferred else geometry.reference(
+                            edge["layer"],edge["a"],edge["b"],width,"Auto",result.net_name,all_matches=True))
                         by_layer = {r[1]:r for r in both}
                         symmetric = len(by_layer) == 2 and abs(max(r[0] for r in by_layer.values())-min(r[0] for r in by_layer.values())) < .01*height and abs(max(r[2] for r in by_layer.values())-min(r[2] for r in by_layer.values())) < .01*er
                         if outer and geometry.lateral_copper_near(edge["layer"], edge["a"], edge["b"], width):
@@ -764,22 +794,41 @@ class TraceMeasurementEngine:
                             self._block(result, "ASYMMETRIC_INTERNAL_LINE", "The internal trace does not have two verified symmetric reference planes.",
                                         "Use a field solver or provide a validated asymmetric transmission-line model.", layer=layer)
                 else:
-                    section["model"] = "No adjacent named-ground filled reference covers this section"
                     result.status = "partial"
-                    self._block(result, "REFERENCE_PLANE_MISSING", "No adjacent named-ground filled copper covers this trace section.",
-                                "Refill zones and verify the intended reference-net name and continuous coverage; otherwise select an explicit reference layer for review.",
-                                layer=layer, item_uuid=uid)
+                    if preferred:
+                        section['model'] = 'Declared tuning-profile reference lacks verified adjacent filled coverage'
+                        self._block(result, 'PROFILE_REFERENCE_MISSING', section['model'],
+                                    'Review the tuning profile and fill on every declared reference layer.',
+                                    layer=layer, item_uuid=uid, reference_layers=list(preferred))
+                    else:
+                        section["model"] = "No adjacent named-ground filled reference covers this section"
+                        self._block(result, "REFERENCE_PLANE_MISSING", "No adjacent named-ground filled copper covers this trace section.",
+                                    "Refill zones and verify the intended reference-net name and continuous coverage; otherwise select an explicit reference layer for review.",
+                                    layer=layer, item_uuid=uid)
                 if kind == "zone":
                     result.zone_area_mm2 = max(result.zone_area_mm2,edge["island"]["area_mm2"])
             result.resistance_ohm += section["resistance_ohm"]
-            if section.get('reference_net') and not re.search(r'(?:^|[/_+\-])(GND|AGND|DGND|PGND|SGND|VSS|GROUND)(?:$|[_\-\d])',section['reference_net'],re.I):
+            unverified_net = next((name for name in section.get('reference_nets', {}).values()
+                                   if name and not re.search(r'(?:^|[/_+\-])(GND|AGND|DGND|PGND|SGND|VSS|GROUND)(?:$|[_\-\d])',name,re.I)), None)
+            if unverified_net:
                 result.status = 'partial';section['status'] = 'partial'
                 self._block(result, 'REFERENCE_ELECTRICAL_ROLE_UNVERIFIED', 'The selected reference copper is not a verified electrical return.',
                             'Verify AC return connectivity; a geometric reference layer alone is not proof.',item_uuid=uid)
-                result.notes.append(f"Reference {section['reference_net']} on {section['reference_layer']} has an unverified electrical-return role.")
+                result.notes.append(f"Reference {unverified_net} on {section['reference_layer']} has an unverified electrical-return role.")
+            if kind == 'track':
+                if layer not in width_rules:
+                    width_rules[layer] = self._routing_intent.width_constraint(intent, result.net_name, layer)
+                observations = track_observations(intent, section, width_rules[layer])
+                if observations:
+                    section['routing_intent'] = observations
             result.inductance_nh += section["inductance_nh"] or 0.
             result.capacitance_pf += section["capacitance_pf"] or 0.
             result.segments.append(section)
+        if intent:
+            intent['width_review'] = review_counts(result.segments)
+            for key, count in intent['width_review'].items():
+                if count:
+                    result.notes.append(f'{key.replace("_", " ").capitalize()}: {count}.')
         result.notes.append('AC resistance includes plated vias and wide-sheet skin diffusion with one-face excitation. Arbitrary conductor proximity, edge crowding, return-conductor loss and roughness are not solved; compare one/two-face excitation in the frequency sweep.')
         result.track_count, result.via_count, result.zone_count = len(track_ids),len(via_ids),len(zone_ids)
         if not result.segments:

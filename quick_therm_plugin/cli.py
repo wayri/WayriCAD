@@ -12,7 +12,8 @@ def main(argv=None):
     parser.add_argument('--thermoelectric-3d',type=Path,help='Explicit shared 3D solid current/heat study JSON; separate from reduced-order board analysis.')
     parser.add_argument('--transient', type=Path, help='Explicit independent thermal R/C power-step JSON; optional board supplies saved-file provenance. Returns 4 for temperature-limit violations.')
     parser.add_argument("--config", type=Path, help="Reviewed JSON analysis settings for jobsets")
-    parser.add_argument("--environment", choices=("air", "vacuum", "forced_air", "potting", "sealed"))
+    from .thermal_environments import ENVIRONMENTS
+    parser.add_argument("--environment", choices=ENVIRONMENTS)
     parser.add_argument("--power-field")
     parser.add_argument("--theta-ja-field")
     parser.add_argument("--theta-jb-field")
@@ -98,7 +99,8 @@ def main(argv=None):
             request.setdefault("environment", "air")
             request.setdefault("ambient_c", 20.0)
         else:
-            if args.environment in ("forced_air", "potting", "sealed"):
+            from .thermal_environments import SPATIAL_ONLY_ENVIRONMENTS
+            if args.environment in SPATIAL_ONLY_ENVIRONMENTS:
                 raise ValueError("Use --config for expanded environments with explicit multilayer boundary settings.")
             if not args.power_field:
                 raise ValueError("Map --power-field or provide --config.")

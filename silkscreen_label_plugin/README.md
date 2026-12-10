@@ -2,6 +2,8 @@
 
 <img src="icon.png" width="64" height="64" alt="Silkscreen Label Placer icon">
 
+Use **Focus view** to expand the board while reviewing proposed labels. **Exit focus** restores the review table if it was open.
+
 | Start here | Link |
 |---|---|
 | Download and install | [Latest release](https://github.com/wayri/WayriCAD/releases/latest) · [Installation guide](../docs/INSTALLATION.md) |

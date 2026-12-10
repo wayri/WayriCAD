@@ -37,8 +37,79 @@ def _backdrilled(item):
     return False
 
 
+def filled_zone_rows(board, footprints=None):
+    """Yield each saved filled-zone layer with stable UUID and display evidence."""
+    footprints = list(board.GetFootprints()) if footprints is None else footprints
+    zones = list(board.Zones()) + [zone for fp in footprints for zone in fp.Zones()]
+    if not zones:
+        return
+    copper_layers = list(board.GetEnabledLayers().CuStack())
+    for zone in zones:
+        if zone.GetIsRuleArea() or not zone.IsFilled():
+            continue
+        name, net = zone.GetZoneName(), zone.GetNetname()
+        for layer in copper_layers:
+            if (zone.IsOnLayer(layer) and zone.HasFilledPolysForLayer(layer)
+                    and zone.GetFilledPolysList(layer).OutlineCount()):
+                title = name or net or 'Unnamed zone'
+                yield zone, {'id': _uid(zone), 'layer_id': int(layer), 'net': net,
+                             'label': f"{title} · {board.GetLayerName(layer)} · {_uid(zone)[:8]}"}
+
+
+def _adhesive_contacts(api, board, footprints, adhesives, masks, holes):
+    """Clip declared board-axis bonds to exposed mounting-side land between pads."""
+    boundary = api.SHAPE_POLY_SET()
+    if not board.GetBoardPolygonOutlines(boundary, False):
+        raise ValueError('Adhesive contacts need closed saved board contours.')
+    occupied = {layer: api.SHAPE_POLY_SET() for layer in masks}
+    for mask in masks.values():
+        mask.Simplify()
+    result = []
+    for ref, bond in adhesives.items():
+        matches = [fp for fp in footprints if fp.GetReference() == ref]
+        if len(matches) != 1:
+            raise ValueError(f'{ref}: adhesive needs a unique saved footprint.')
+        part = matches[0]
+        layer = api.B_Cu if part.IsFlipped() else api.F_Cu
+        position = part.GetPosition()
+        bounds = part.GetBoundingBox(False)
+        if (bond['width_mm'] > api.ToMM(bounds.GetWidth()) + 1e-6 or
+                bond['height_mm'] > api.ToMM(bounds.GetHeight()) + 1e-6):
+            raise ValueError(f'{ref}: adhesive rectangle exceeds the saved footprint bounds.')
+        half_x = api.FromMM(bond['width_mm']/2)
+        half_y = api.FromMM(bond['height_mm']/2)
+        left, right = position.x-half_x, position.x+half_x
+        top, bottom = position.y-half_y, position.y+half_y
+        if (min(half_x, half_y) <= 0 or left < bounds.GetX() or top < bounds.GetY()
+                or right > bounds.GetX()+bounds.GetWidth() or bottom > bounds.GetY()+bounds.GetHeight()):
+            raise ValueError(f'{ref}: center the adhesive patch within the saved footprint bounds.')
+        patch = api.SHAPE_POLY_SET()
+        patch.NewOutline()
+        for x, y in ((left, top), (right, top), (right, bottom), (left, bottom)):
+            patch.Append(x, y)
+        outside = api.SHAPE_POLY_SET()
+        outside.Append(patch)
+        outside.BooleanSubtract(boundary)
+        if outside.OutlineCount():
+            raise ValueError(f'{ref}: adhesive crosses an edge or board cutout.')
+        patch.BooleanSubtract(masks[layer])
+        patch.BooleanSubtract(holes[layer])
+        if not patch.OutlineCount():
+            raise ValueError(f'{ref}: no adhesive area remains after excluding pads and drills.')
+        overlap = api.SHAPE_POLY_SET()
+        overlap.Append(patch)
+        overlap.BooleanIntersection(occupied[layer])
+        if overlap.OutlineCount():
+            raise ValueError(f'{ref}: overlapping board adhesive contacts.')
+        occupied[layer].Append(patch)
+        result.append({'reference': ref, 'layer_id': int(layer), 'footprint_uuid': _uid(part),
+                       'center_mm': _mm(api, position), 'polygons_mm': _polygons(patch, api), **bond})
+    return result
+
+
 def collect_thermal_geometry(board, source_path, *, curve_tolerance_mm=0.005,
-                             contact_pads=None, package_contacts=(), progress=None):
+                             contact_pads=None, package_contacts=(), fixed_boundaries=(),
+                             adhesives=None, progress=None):
     """Return JSON-safe physical copper, barrel and hole data from a saved PCB.
 
     The caller loads ``board`` from ``source_path`` and checks that it has not
@@ -83,6 +154,7 @@ def collect_thermal_geometry(board, source_path, *, curve_tolerance_mm=0.005,
     barrels = []
     source_contacts = []
     contact_shapes = []
+    pad_masks = {layer: api.SHAPE_POLY_SET() for layer in (api.F_Cu, api.B_Cu)} if adhesives else {}
     mounting_holes = []
     counts = {"tracks_and_arcs": 0, "vias": 0, "pads": 0, "zones": 0,
               "plated_pads": 0, "mounting_holes": 0}
@@ -116,6 +188,8 @@ def collect_thermal_geometry(board, source_path, *, curve_tolerance_mm=0.005,
             polygon = _shape(api, item, layer, error)
             if polygon.OutlineCount():
                 copper[layer].Append(polygon)
+                if pad and layer in pad_masks:
+                    pad_masks[layer].Append(polygon)
                 flashed.append(layer)
         if via:
             counts["vias"] += 1
@@ -214,6 +288,20 @@ def collect_thermal_geometry(board, source_path, *, curve_tolerance_mm=0.005,
                 raise ValueError("Copper zone is unfilled on " + board.GetLayerName(layer) + "; refill and save in KiCad.")
             copper[layer].Append(zone.GetFilledPolysList(layer))
             counts["zones"] += 1
+    boundary_zones = []
+    selected_zones = {(target["zone_id"], target["layer_id"]) for target in fixed_boundaries
+                      if target["kind"] == "zone"}
+    if selected_zones:
+        for zone, record in filled_zone_rows(board, footprints):
+            layer = record["layer_id"]
+            if (record["id"], layer) not in selected_zones:
+                continue
+            physical = api.SHAPE_POLY_SET()
+            physical.Append(zone.GetFilledPolysList(layer))
+            holes[layer].Simplify()
+            physical.BooleanSubtract(holes[layer])
+            record["polygons_mm"] = _polygons(physical, api)
+            boundary_zones.append(record)
     for row in layers:
         layer = row["id"]
         copper[layer].Simplify()
@@ -228,6 +316,7 @@ def collect_thermal_geometry(board, source_path, *, curve_tolerance_mm=0.005,
         source_contacts.append({"reference": reference, "pad_number": pad_number,
                                 "layer_id": layer, "pad_uuid": pad_uuid, "net": net,
                                 "polygons_mm": _polygons(contact, api)})
+    bonds = _adhesive_contacts(api, board, footprints, adhesives, pad_masks, holes) if adhesives else []
     if hashlib.sha256(path.read_bytes()).digest() != hashlib.sha256(data).digest():
         raise ValueError("Saved PCB changed during thermal geometry extraction; reload and retry.")
     return {"schema_version": 1, "source_path": str(path),
@@ -235,6 +324,8 @@ def collect_thermal_geometry(board, source_path, *, curve_tolerance_mm=0.005,
             "outline": outline, "bbox_mm": bbox, "outline_status": "valid",
             "layers": layers, "barrels": barrels, "mounting_holes": mounting_holes,
             "source_contacts": source_contacts,
+            **({"adhesive_contacts": bonds} if bonds else {}),
+            **({"boundary_zones": boundary_zones} if selected_zones else {}),
             "counts": counts, "curve_tolerance_mm": tolerance,
             "geometry_meaning": "Physical copper occupancy from saved filled geometry; no thermal conductivity or contact inferred.",
             "missing_material_inputs": ["dielectric thermal conductivity by interval",

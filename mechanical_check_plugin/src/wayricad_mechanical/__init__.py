@@ -1,3 +1,3 @@
 """WayriCAD Mechanical Check: evidence-based mechanical validation for KiCad."""
-__version__ = "5.1.2"
+__version__ = "5.2.0"
 

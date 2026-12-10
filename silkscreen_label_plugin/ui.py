@@ -6,8 +6,10 @@ import pcbnew
 import wx
 from .placement import DEFAULTS, plan, apply, text_geometry, polygons, item_id, _net_ownership, _state, _texts, fingerprint, board_identity
 try:
+    from .wayricad_runtime.layout import bind_viewport_focus
     from .wayricad_runtime.editor_refresh import SavedBoardRefresh, source_stamp
 except ImportError:
+    from wayricad_runtime.layout import bind_viewport_focus
     from wayricad_runtime.editor_refresh import SavedBoardRefresh, source_stamp
 
 
@@ -40,7 +42,8 @@ class LabelPreview(wx.Panel):
             dc.DrawText('The originating board was closed or replaced. Reopen this plugin.',12,12);return
         box=self.board.GetBoardEdgesBoundingBox();w,h=size
         if box.GetWidth()<=0 or box.GetHeight()<=0:return
-        scale=min((w-60)/box.GetWidth(),(h-60)/box.GetHeight())*self.zoom
+        inset=min(self.FromDIP(44),max(self.FromDIP(16),min(w,h)*.075))
+        scale=min(max(1,w-inset)/box.GetWidth(),max(1,h-inset)/box.GetHeight())*self.zoom
         cx=(box.GetLeft()+box.GetRight())/2;cy=(box.GetTop()+box.GetBottom())/2
         def point(x,y):return (round(w/2+(-1 if self.back else 1)*(x-cx)*scale+self.pan[0]),round(h/2+(y-cy)*scale+self.pan[1]))
         def rectangle(b,colour,fill=None):
@@ -130,7 +133,7 @@ class SilkscreenFrame(wx.Frame):
             self.settings['testpoint_net_names']=True
             self.settings['testpoint_pattern']=','.join(escape(row[0].GetText()) for _,row in sorted(owned.items()))
         panel=wx.Panel(self);root=wx.BoxSizer(wx.VERTICAL)
-        title=wx.StaticText(panel,label='Arrange silkscreen labels');title.SetFont(title.GetFont().Bold().Larger());root.Add(title,0,wx.ALL,12)
+        root.AddSpacer(self.FromDIP(8))
         row=wx.BoxSizer(wx.HORIZONTAL);row.Add(wx.StaticText(panel,label='Place labels for'),0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,8)
         self.scope=wx.Choice(panel,choices=['All eligible references','Problem references only','Selected references'])
         selected=any(f.IsSelected() or any(p.IsSelected() for p in f.Pads()) for f in board.GetFootprints())
@@ -142,7 +145,10 @@ class SilkscreenFrame(wx.Frame):
         self.text_scope.SetToolTip('References only preserves manually entered board text, footprint text and value fields. They still block placement. Custom selection uses the text categories in Options.')
         options=wx.Button(panel,label='Options…');row.Add(options,0)
         row.AddStretchSpacer();self.side=wx.Choice(panel,choices=['Top view','Bottom view']);self.side.SetSelection(0);row.Add(self.side,0,wx.RIGHT,8)
-        fit=wx.Button(panel,label='Fit',size=(55,-1));row.Add(fit,0);root.Add(row,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,12)
+        fit=wx.Button(panel,label='Fit',size=(55,-1));row.Add(fit,0,wx.RIGHT,6)
+        self.viewport_focus=focus=wx.ToggleButton(panel,label='Focus view',style=wx.BU_EXACTFIT)
+        row.Add(focus,0)
+        root.Add(row,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,12)
         text_row=wx.BoxSizer(wx.HORIZONTAL)
         text_row.Add(wx.StaticText(panel,label='Text to arrange'),0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,8)
         text_row.Add(self.text_scope,0,wx.RIGHT,8)
@@ -155,6 +161,7 @@ class SilkscreenFrame(wx.Frame):
         self.details=wx.CollapsiblePane(panel,label='Review details');self.list=wx.ListCtrl(self.review_splitter,style=wx.LC_REPORT)
         self.list.InsertColumn(0,'Label',width=150);self.list.InsertColumn(1,'Result',width=730);self.list.SetMinSize((180,100))
         self.list.Hide();self.details.GetPane().SetSizer(wx.BoxSizer(wx.VERTICAL));root.Add(self.details,0,wx.EXPAND|wx.LEFT|wx.RIGHT,12)
+        bind_viewport_focus(focus, ((self.review_splitter,self.list),),panel_controls=(self.details,))
         self.details.Bind(wx.EVT_COLLAPSIBLEPANE_CHANGED,self.toggle_details)
         self.list.Bind(wx.EVT_MOTION,self.detail_tooltip)
         self.list.Bind(wx.EVT_LIST_ITEM_ACTIVATED,self.locate_label)
@@ -234,7 +241,7 @@ class SilkscreenFrame(wx.Frame):
     def toggle_details(self,event):
         if self.details.IsExpanded():
             if not self.review_splitter.IsSplit():
-                self.list.Show();self.review_splitter.SplitHorizontally(self.canvas,self.list,-180)
+                self.list.Show();self.review_splitter.SplitHorizontally(self.canvas,self.list,-self.FromDIP(128))
         elif self.review_splitter.IsSplit():self.review_splitter.Unsplit(self.list)
         self.Layout()
     def detail_tooltip(self,event):

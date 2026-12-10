@@ -150,7 +150,7 @@ def run_job(request, cancelled=None, timeout=300):
         root=Path(temporary); source=root/'request.json';target=root/'response.json'
         source.write_text(json.dumps(request,allow_nan=False),encoding='utf-8')
         with (root/'worker.log').open('w+',encoding='utf-8') as log:
-            from wayricad_runtime.analysis_process import worker_options, stop_worker
+            from wayricad_runtime.analysis_process import wait_for_worker, worker_options, stop_worker
             environment=child_environment()
             environment['WAYRICAD_ANALYSIS_SCRATCH']=str(root)
             # Leave CPU capacity for the foreground PCB Editor.
@@ -161,12 +161,10 @@ def run_job(request, cancelled=None, timeout=300):
             command=[str(python),'-I',str(Path(__file__).with_name('quickmain.py')),'--worker',str(source),str(target)]
             process=subprocess.Popen(command,env=environment,stdin=subprocess.DEVNULL,
                 stdout=log,stderr=log,**options)
-            started=time.monotonic()
             try:
-                while process.poll() is None:
-                    if cancelled and cancelled():raise InterruptedError('Quick PI cancelled. No board files were changed.')
-                    if time.monotonic()-started>timeout:raise TimeoutError('Quick PI exceeded its time budget. Use a coarser mesh or smaller net.')
-                    time.sleep(.1)
+                wait_for_worker(process, timeout, cancelled=cancelled,
+                                cancel_message='Quick PI cancelled. No board files were changed.',
+                                timeout_message='Quick PI exceeded its time budget. Use a coarser mesh or smaller net.')
             finally:
                 if process.poll() is None:
                     stop_worker(process)

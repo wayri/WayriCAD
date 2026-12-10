@@ -93,6 +93,77 @@ class TouchstoneValidationTests(unittest.TestCase):
             self.analyze('# Hz S RI R 50\n0 0 0 1 0 1 0 0 0\n', to_port=3)
 
 
+class Touchstone2Tests(unittest.TestCase):
+    def analyze(self, text, *, filename='network.ts', **ports):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder)/filename
+            source.write_text(text, encoding='ascii')
+            return analyze_touchstone(source, **ports)
+
+    def two_port(self, *, order='12_21', reference='60 60', data='0 0 0 .9 -.1 .5 -.3 0 0'):
+        return (f'! optional comment\n[Version] 2.1\n# GHz S RI R 50\n[Number of Ports] 2\n'
+                f'[Two-Port Data Order] {order}\n[Number of Frequencies] 1\n'
+                f'[Reference]\n{reference}\n[Network Data]\n{data}\n[End]\n')
+
+    def test_two_port_explicit_orders_and_common_reference_override(self):
+        for text in (self.two_port(), self.two_port(order='21_12', data='0 0 0 .5 -.3 .9 -.1 0 0')):
+            with patch.dict('sys.modules', {'SignalIntegrity': None}):
+                forward = self.analyze(text)
+                reverse = self.analyze(text, to_port=1, from_port=2)
+                diagonal = self.analyze(text, to_port=1)
+            self.assertEqual(forward['frequency_hz'], [0.])
+            self.assertEqual(forward['reference_ohm'], 60.)
+            self.assertEqual(forward['backend']['format_version'], '2.1')
+            self.assertEqual((forward['response_real'], forward['response_imag']), ([.5], [-.3]))
+            self.assertEqual((reverse['response_real'], reverse['response_imag']), ([.9], [-.1]))
+            self.assertEqual(diagonal['phase_deg'], [None])
+            self.assertEqual(diagonal['magnitude_db'], [None])
+
+    def test_full_three_port_row_order_and_db_angle_conversion(self):
+        text = ('[Version] 2.0\n# MHz S DB R 50\n[Number of Ports] 3\n'
+                '[Number of Frequencies] 1\n[Matrix Format] Full\n[Network Data]\n'
+                '90    -10 0 -20 0 -30 0\n'
+                '      -40 0 -50 0 -60 0\n'
+                '      -20 90 -80 0 -90 0\n[End]\n')
+        result = self.analyze(text, filename='network.s3p', to_port=3, from_port=1)
+        self.assertEqual(result['frequency_hz'], [90e6])
+        self.assertAlmostEqual(result['response_real'][0], 0.)
+        self.assertAlmostEqual(result['response_imag'][0], .1)
+        self.assertAlmostEqual(result['phase_deg'][0], 90.)
+
+    def test_cli_reads_ma_and_returns_selected_coefficient(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder)/'network.ts'
+            output = Path(folder)/'network.json'
+            text = self.two_port(data='2 0 0 .5 180 .75 -90 0 0').replace('GHz S RI', 'GHz S MA')
+            source.write_text(text, encoding='ascii')
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = main(['network', str(source), '--to-port', '2', '--from-port', '1',
+                             '--output', str(output)])
+            result = json.loads(output.read_text(encoding='utf-8'))
+            self.assertEqual(code, 0)
+            self.assertEqual(result['frequency_hz'], [2e9])
+            self.assertAlmostEqual(result['response_real'][0], 0.)
+            self.assertAlmostEqual(result['response_imag'][0], -.75)
+            self.assertAlmostEqual(result['phase_deg'][0], -90.)
+
+    def test_unsupported_metadata_and_malformed_data_fail_closed(self):
+        valid = self.two_port()
+        cases = [self.two_port(reference='50 75'),
+                 self.two_port(order='ambiguous'),
+                 self.two_port(data='1 0 0 .5 -.3 .9 nan 0 0'),
+                 self.two_port(data='1 0 0 .5 -.3 .9'),
+                 valid.replace('[Number of Frequencies] 1', '[Number of Frequencies] 2'),
+                 valid.replace('[Network Data]', '[Mixed-Mode Order] D1,2 C1,2\n[Network Data]'),
+                 valid.replace('[Network Data]', '[Matrix Format] Lower\n[Network Data]'),
+                 valid + '1 0 0 0 0 0 0 0 0\n']
+        for text in cases:
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                self.analyze(text)
+        with self.assertRaisesRegex(ValueError, 'file extension'):
+            self.analyze(valid, filename='not-two.s3p')
+
+
 class DesktopLaunchTests(unittest.TestCase):
     def probe(self, returncode=0):
         return subprocess.CompletedProcess([], returncode, '{"version":"1.5.2"}\n', 'missing Tk' if returncode else '')

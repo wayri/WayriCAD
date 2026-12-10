@@ -55,6 +55,14 @@ with patch.object(QuickThermFrame,'_inspect'):
         with patch.object(frame,'_job',lambda request,*args:requests.append(request)):
             frame.on_quick_therm()
         assert requests[-1]['thermal_network_settings']['mesh_mode']=='manual'
+        frame._fixed_temperature_boundaries=[{'kind':'edge','target':'outer','temperature_c':21}]
+        frame._step_packages={'U1':{'file':'C:/Projects/Example/pkg.step','sha256':'a'*64,
+            'mesh_mm':.25,'contact_face':'min_z','contact_pad_number':'1',
+            'conductivity_w_m_k':10.,'contact_r_k_per_w':.5}}
+        with patch.object(frame,'_job',lambda request,*args:requests.append(request)):
+            frame.on_quick_therm()
+        assert requests[-1]['thermal_network_settings']['fixed_temperature_boundaries']==frame._fixed_temperature_boundaries
+        assert requests[-1]['thermal_network_settings']['step_component_models']==frame._step_packages
         # Old saved studies retain their advanced choices; new studies round-trip the flag.
         state=setup_file.capture(frame)
         assert state['controls']['flags']['therm_auto_setup'] is False
@@ -63,6 +71,11 @@ with patch.object(QuickThermFrame,'_inspect'):
         assert migrated['controls']['flags']['therm_auto_setup'] is False
         assert 'therm_auto_setup' not in state['controls']['flags'],'Validation must not mutate input'
         setup_file.restore(frame,migrated)
+        assert frame.therm_fixed_boundaries.GetLabel().endswith('(1)…')
+        assert frame.therm_step_packages.GetLabel().endswith('(1)…')
+        del state['data']['_fixed_temperature_boundaries'],state['data']['_step_packages']
+        legacy=setup_file.validate(frame,state)
+        assert legacy['data']['_fixed_temperature_boundaries']==[] and legacy['data']['_step_packages']=={}
         # An explicit scope with unknown power cannot be silently reduced.
         frame.therm_auto_setup.SetValue(True)
         frame.therm_inputs.model.set_included('U2',True)

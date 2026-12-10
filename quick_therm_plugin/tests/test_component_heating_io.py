@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from types import SimpleNamespace
 
-from quick_therm_plugin.component_model_worker import native_vertex,resolve_model
+from quick_therm_plugin.component_model_worker import display_topology, model_token, native_vertex, resolve_model
 from quick_therm_plugin.component_storage_inputs import storage_from_rows
 from quick_therm_plugin.copper_loss_import import import_losses,validate_layer_binding
 from quick_therm_plugin.thermal_review import transient_frame_network,frame_limit_status
@@ -41,6 +41,24 @@ class ComponentHeatingIOTests(unittest.TestCase):
             self.assertEqual(resolve_model('${KIPRJMOD}/part.wrl',{'KIPRJMOD':str(root)},root),root/'part.step')
             self.assertIsNone(resolve_model('${UNSET}/part.step',{},root))
         self.assertEqual(native_vertex(SimpleNamespace(x=10,y=-20,z=-3),1.6),[10,20,-3])
+
+    def test_step_solid_uses_closest_stamped_assembly_owner(self):
+        outer = SimpleNamespace(Label='QTM000001M001', getParentGeoFeatureGroup=lambda: None)
+        assembly = SimpleNamespace(Label='QTM000001M000', getParentGeoFeatureGroup=lambda: outer)
+        compound = SimpleNamespace(Label='COMPOUND678', getParentGeoFeatureGroup=lambda: assembly)
+        leaf = SimpleNamespace(Label='COMPOUND', getParentGeoFeatureGroup=lambda: compound)
+        self.assertEqual(model_token(leaf, {'QTM000001M000', 'QTM000001M001'}), 'QTM000001M000')
+        self.assertIsNone(model_token(leaf, {'QTM000003M000'}))
+
+    def test_step_display_keeps_all_small_assemblies_and_reduces_dense_ball_array(self):
+        body, substrate, ball = (SimpleNamespace(Volume=size) for size in (800., 500., .1))
+        def compound(solids):
+            return SimpleNamespace(Solids=list(solids))
+        def mesh_shape(*, Shape, LinearDeflection, AngularDeflection, Relative):
+            return SimpleNamespace(Topology=([1], [1] * (len(Shape.Solids) * 40)))
+        self.assertEqual(display_topology(compound([body, substrate, ball]), mesh_shape, compound)[2], 0)
+        _, triangles, omitted = display_topology(compound([body, substrate] + [ball] * 676), mesh_shape, compound)
+        self.assertEqual((len(triangles), omitted), (80, 676))
 
     def test_loss_import_preserves_conductor_power_and_excludes_load_power(self):
         imported=import_losses(pi_report(),'board')

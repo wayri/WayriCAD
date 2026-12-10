@@ -17,7 +17,7 @@ def run_job(request, cancelled=None, timeout=1800, progress=None):
     from wayricad_runtime.runtime_setup import (
         REQUIREMENTS_QUICK_THERM, child_environment, ensure_runtime,
     )
-    from wayricad_runtime.analysis_process import worker_options, stop_worker
+    from wayricad_runtime.analysis_process import wait_for_worker, worker_options, stop_worker
 
     requirements = {name: spec for name, spec in REQUIREMENTS_QUICK_THERM.items()
                     if name != "kipy"}
@@ -26,6 +26,8 @@ def run_job(request, cancelled=None, timeout=1800, progress=None):
         import shutil
         if not shutil.which("gmsh"):
             requirements["gmsh"] = "gmsh>=4.11,<5"
+    if (request.get("thermal_network_settings") or {}).get("step_component_models"):
+        requirements["gmsh"] = "gmsh>=4.11,<5"
     python = ensure_runtime(requirements)
     with tempfile.TemporaryDirectory(prefix="wayricad-quick-therm-") as temporary:
         root = Path(temporary)
@@ -43,7 +45,6 @@ def run_job(request, cancelled=None, timeout=1800, progress=None):
                 stdout=log, stderr=log,
                 **worker_options(),
             )
-            started = time.monotonic()
             progress_offset = 0
 
             def read_progress():
@@ -63,13 +64,9 @@ def run_job(request, cancelled=None, timeout=1800, progress=None):
                             except Exception:
                                 pass
             try:
-                while process.poll() is None:
-                    if cancelled and cancelled():
-                        raise InterruptedError("QuickTherm cancelled. No PCB files were changed.")
-                    if time.monotonic() - started > timeout:
-                        raise TimeoutError("QuickTherm exceeded its time budget. Review mesh resolution and progress before retrying.")
-                    read_progress()
-                    time.sleep(0.1)
+                wait_for_worker(process, timeout, cancelled=cancelled, progress=read_progress,
+                                cancel_message="QuickTherm cancelled. No PCB files were changed.",
+                                timeout_message="QuickTherm exceeded its time budget. Review mesh resolution and progress before retrying.")
                 read_progress()
             finally:
                 if process.poll() is None:
@@ -91,10 +88,11 @@ def run_job(request, cancelled=None, timeout=1800, progress=None):
             if request.get('action')=='quick_therm' and request.get('load_step_models'):
                 from .component_models import load_component_models
                 try:
-                    models=load_component_models(request['board_path'],result['source_sha256'],cancelled,progress)
-                except (InterruptedError,TimeoutError,ValueError):
+                    models=load_component_models(request['board_path'],result['source_sha256'],cancelled,progress,
+                                                 references=request.get('step_display_references'))
+                except (InterruptedError,ValueError):
                     raise
-                except (RuntimeError,OSError) as exc:
+                except (RuntimeError,OSError,TimeoutError) as exc:
                     models={'components':{},'coverage':{'loaded':[],'missing':[]},
                             'diagnostic':str(exc)}
                 result['board_thermal_view']['component_models']=models
@@ -160,6 +158,9 @@ def execute(request):
             thermal_stackup={'available':True,'reason':'Explicit saved stackup'}
         except (ValueError,AttributeError) as exc:
             thermal_stackup={'available':False,'reason':str(exc)}
+        from .thermal_geometry import filled_zone_rows
+        fixed_zone_candidates = sorted((row for _, row in filled_zone_rows(board, footprints)),
+                                       key=lambda row: (row["label"], row["id"]))
         if hashlib.sha256(path.read_bytes()).hexdigest() != before:
             raise ValueError("The board changed during inspection. Reload and run again.")
         assert_current(board)
@@ -176,6 +177,7 @@ def execute(request):
                 "properties": properties[fp.m_Uuid.AsString()],
             } for fp in components), key=lambda row: row["reference"]),
             "field_names": field_names, "mounting_holes": mounting_holes,
+            "fixed_zone_candidates": fixed_zone_candidates,
             'thermal_stackup':thermal_stackup,
             "source_sha256": before,
             **source_evidence,
@@ -185,7 +187,25 @@ def execute(request):
 
     if request.get("thermal_model_kind", "thin_sheet") not in ("thin_sheet", "multilayer", "calculix"):
         raise ValueError("Choose a supported QuickTherm board model; unknown models are not substituted.")
-    storage=(request.get('thermal_network_settings') or {}).get('component_storage',{})
+    network_settings = request.get("thermal_network_settings") or {}
+    if "rejection_paths" in network_settings and request.get("thermal_model_kind") != "multilayer":
+        raise ValueError("External heat-rejection switches require the multilayer thermal board model.")
+    fixed_boundary_rows = network_settings.get("fixed_temperature_boundaries", [])
+    if "fixed_temperature_boundaries" in network_settings:
+        from .fixed_boundaries import targets
+        targets(fixed_boundary_rows)
+        if request.get("thermal_model_kind") != "multilayer":
+            raise ValueError("Fixed-temperature outline and zone boundaries require the multilayer board model.")
+    storage=network_settings.get('component_storage',{})
+    step_models = {}
+    if "step_component_models" in network_settings:
+        from .step_packages import normalize_models
+        step_models = normalize_models(network_settings["step_component_models"])
+    if step_models:
+        if request.get("thermal_model_kind") != "multilayer" or request.get("transient_settings") is not None:
+            raise ValueError("STEP package conduction requires the steady multilayer board model.")
+        if request.get("heatsinks"):
+            raise ValueError("STEP packages require board contacts. Remove virtual sinks from this study.")
     from wayricad_runtime.package_conduction import normalize_paths
     contacts = normalize_paths((request.get('thermal_network_settings') or {}).get('package_conduction', []), physics='thermal')
     if contacts and request.get('thermal_model_kind') != 'multilayer':
@@ -195,14 +215,15 @@ def execute(request):
 
     from .quick_therm import analyze_board, analyze_manual_board, analyze_power_sources
     from .thermal_board_view import build_board_thermal_view
+    from .thermal_environments import SPATIAL_ONLY_ENVIRONMENTS
 
     options = dict(environment=request["environment"], ambient_c=request.get("ambient_c", 20.0),
                    references=request.get("references"),
                    vacuum_board_to_environment_k_per_w=request.get("vacuum_board_to_environment_k_per_w"),
                    heatsinks=request.get("heatsinks"))
     copper_sources=(request.get('thermal_network_settings') or {}).get('copper_loss_sources',[])
-    spatial_power_only = (bool(storage) or bool(copper_sources) or request.get("transient_settings") is not None or
-                          request["environment"] in ("forced_air", "potting", "sealed") or
+    spatial_power_only = (bool(storage) or bool(step_models) or bool(copper_sources) or request.get("transient_settings") is not None or
+                          request["environment"] in SPATIAL_ONLY_ENVIRONMENTS or
                           (request["environment"] == "vacuum" and
                            request.get("thermal_model_kind") == "multilayer"))
     if spatial_power_only and request.get("thermal_network_settings") is None:
@@ -318,6 +339,14 @@ def execute(request):
         raise ValueError("CalculiX board mode needs thermal_network_settings.")
     if request.get("thermal_network_settings") is not None:
         settings = dict(request["thermal_network_settings"])
+        adhesives = {}
+        if step_models:
+            selected = {row["reference"] for row in result["components"] if row.get("heat_path") == "board"}
+            if set(step_models)-selected:
+                raise ValueError("STEP packages must identify selected board heat sources: "+
+                                 ", ".join(sorted(set(step_models)-selected)))
+            from .step_packages import bind_board_contacts
+            adhesives = bind_board_contacts(settings, step_models, contacts)
         if request.get("transient_settings") is not None:
             settings["transient_settings"] = request["transient_settings"]
         settings["board_thickness_mm"] = view.get("board_thickness_mm")
@@ -360,7 +389,27 @@ def execute(request):
             geometry = collect_thermal_geometry(
                 board, path, contact_pads=settings.get("source_contact_pad_numbers"),
                 package_contacts=[item['definition'] for item in contacts],
+                **({'adhesives': adhesives} if adhesives else {}),
+                **({'fixed_boundaries': fixed_boundary_rows} if fixed_boundary_rows else {}),
                 progress=emit_progress)
+            step_pad_uuids = {}
+            if step_models:
+                sides={part["reference"]: part["side"] for part in view["components"]
+                       if part["reference"] in step_models}
+                for ref, model in step_models.items():
+                    side = sides.get(ref)
+                    if side not in ("top","bottom"):
+                        raise ValueError(f"{ref}: saved board side is unavailable for the STEP package contact.")
+                    if model.get('contact_mode') == 'physical':
+                        continue
+                    layer_id=geometry["layers"][0 if side=="top" else -1]["id"]
+                    matches={contact["pad_uuid"] for contact in geometry["source_contacts"]
+                             if contact["reference"]==ref
+                             and contact["pad_number"]==model["contact_pad_number"]
+                             and contact["layer_id"]==layer_id}
+                    if len(matches)!=1:
+                        raise ValueError(f"{ref}: STEP package needs one unambiguous saved pad on its mounting side.")
+                    step_pad_uuids[ref]=next(iter(matches))
             if settings.get('copper_loss_sources') or settings.get('package_joule_losses'):
                 from .copper_loss_import import validate_layer_binding
                 binding=request.get('copper_loss_binding') or {}
@@ -417,18 +466,34 @@ def execute(request):
             from .thermal_network import solve_thermal_network
 
             thermal_network = solve_thermal_network(view, result, settings)
+        if step_models:
+            from .step_packages import annotate_step_temperatures, solve_step_package
+            started = time.monotonic()
+            emit_progress("STEP package conduction", 0, len(step_models), 0., None)
+            packages = {}
+            for index, (ref, model) in enumerate(step_models.items(),1):
+                try:
+                    packages[ref] = solve_step_package(model)
+                    if ref in step_pad_uuids:
+                        packages[ref]["contact_pad_uuid"] = step_pad_uuids[ref]
+                except (ValueError,OSError) as exc:
+                    raise ValueError(f"{ref}: {exc}") from exc
+                elapsed=time.monotonic()-started
+                emit_progress("STEP package conduction", index, len(step_models), elapsed,
+                              elapsed*(len(step_models)-index)/index)
+            annotate_step_temperatures(thermal_network, packages)
         thermal_network["junction_mapping"] = {
             "board_field": board_field,
             "board_references_with_field": sorted(settings.get("component_to_board_k_per_w", {})),
             "board_references_missing_field": missing,
             "sink_references_from_explicit_rtheta_jc_and_contact": sorted(sink_resistances),
         }
-        if (board_power_only or storage) and request.get("thermal_model_kind") != "calculix":
+        if (board_power_only or storage or step_models) and request.get("thermal_model_kind") != "calculix":
             modeled = {row["reference"]: row for row in thermal_network.get("components", [])}
             for row in result["components"]:
                 model=modeled.get(row['reference'],{})
                 junction = model.get("junction_c")
-                if model.get('storage_node') is not None:
+                if model.get('storage_node') is not None or model.get("step_package"):
                     row.update({key:model.get(key) for key in ('junction_c','body_c','component_temperature_c','temperature_kind','component_model')})
                 if junction is not None:
                     resistance = model.get('resistance_k_per_w',settings.get('component_to_board_k_per_w',{}).get(row['reference']))

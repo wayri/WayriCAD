@@ -1,10 +1,14 @@
 """Top-side saved-board display of lumped QuickTherm component estimates."""
 from __future__ import annotations
 
+from collections import defaultdict
+
 import numpy as np
 from matplotlib import colormaps
-from matplotlib.colors import Normalize
+from matplotlib.colors import Normalize, to_rgba
 from matplotlib.patches import Polygon, Rectangle
+from matplotlib.transforms import Bbox
+from mpl_toolkits.mplot3d import Axes3D
 from wayricad_runtime.thermal_field import field_available, _draw_field
 
 
@@ -120,6 +124,12 @@ def _install_component_hover(ax, targets, selected_id, three_d=False):
     ax._thermal_hover_id=None;ax._thermal_hover_3d=three_d
     ax._thermal_hover_event=None
     if three_d:
+        boxes = [(i, row['bbox'], row['position'][2]) for i, row in enumerate(targets)
+                 if len(row.get('bbox') or ()) == 4]
+        ax._thermal_3d_box_indices = np.asarray([i for i, _, _ in boxes], dtype=int)
+        ax._thermal_3d_box_points = np.asarray(
+            [[(a,b,z),(c,b,z),(c,d,z),(a,d,z)] for _, (a,b,c,d), z in boxes],
+            dtype=float).reshape(-1, 3)
         label=ax.text(0,0,0,'',fontsize=8,zorder=1e6,
                       bbox={'facecolor':'white','alpha':.95,'edgecolor':'none','pad':2})
     else:
@@ -130,7 +140,10 @@ def _install_component_hover(ax, targets, selected_id, three_d=False):
     ax._thermal_hover_label=label
 
 
-def update_component_hover(ax, event=None, *, redraw=True):
+_PICK_HOVER = object()
+
+
+def update_component_hover(ax, event=None, *, redraw=True, hit=_PICK_HOVER):
     """Label only the footprint/marker under the pointer, without rebuilding maps.
 
     Marker proximity is measured in display pixels so it follows pan, zoom and
@@ -139,7 +152,8 @@ def update_component_hover(ax, event=None, *, redraw=True):
     label=getattr(ax,'_thermal_hover_label',None)
     if label is None:return None
     ax._thermal_hover_event=event if event is not None and event.inaxes is ax else None
-    hit=component_at_event(ax,event)
+    if hit is _PICK_HOVER:
+        hit=component_at_event(ax,event)
     identifier=hit['id'] if hit and hit['id']!=ax._thermal_selected_id else None
     if identifier==ax._thermal_hover_id:return identifier
     ax._thermal_hover_id=identifier;label.set_visible(identifier is not None)
@@ -205,25 +219,28 @@ def component_at_event(ax, event=None):
         projection=ax.get_proj()
         x,y,depth=proj3d.proj_transform(*positions.T,projection)
         pixels=ax.transData.transform(np.column_stack((x,y)))
-        inside=[]
-        for row in targets:
-            box=row.get('bbox')
-            if not box:
-                inside.append(False);continue
-            z=row['position'][2]
-            corners=np.asarray([(box[0],box[1],z),(box[2],box[1],z),
-                                (box[2],box[3],z),(box[0],box[3],z)])
-            px,py,_=proj3d.proj_transform(*corners.T,projection)
-            polygon=ax.transData.transform(np.column_stack((px,py)))
-            inside.append(Path(polygon).contains_point((event.x,event.y)))
-        inside=np.asarray(inside)
+        points = ax._thermal_3d_box_points
+        inside = np.zeros(len(targets), dtype=bool)
+        if len(points):
+            px,py,_=proj3d.proj_transform(*points.T,projection)
+            polygons=ax.transData.transform(np.column_stack((px,py))).reshape(-1,4,2)
+            cursor = np.array([event.x,event.y])
+            # Use the same exact Path test for boxes that could contain the cursor.
+            candidates = np.flatnonzero(np.all((polygons.min(axis=1) <= cursor)
+                                               & (cursor <= polygons.max(axis=1)), axis=1))
+            for index in candidates:
+                inside[ax._thermal_3d_box_indices[index]] = Path(polygons[index]).contains_point(cursor)
     else:
         pixels=ax.transData.transform(positions[:,:2]);depth=np.zeros(len(targets))
         inside=np.asarray([bool(row.get('bbox') and event.xdata is not None and event.ydata is not None and
                            row['bbox'][0]<=event.xdata<=row['bbox'][2] and row['bbox'][1]<=event.ydata<=row['bbox'][3])
                            for row in targets])
     distances=((pixels-[event.x,event.y])**2).sum(axis=1)
-    candidates=np.flatnonzero(inside | (distances<=14**2))
+    eligible = inside | (distances<=14**2)
+    if getattr(ax, '_thermal_side_artists', ()):
+        near_side = 'top' if ax.elev >= 0 else 'bottom'
+        eligible &= np.asarray([target['side'] == near_side for target in targets])
+    candidates=np.flatnonzero(eligible)
     return targets[min(candidates,key=lambda i:(distances[i],depth[i]))] if len(candidates) else None
 
 
@@ -280,7 +297,7 @@ def _field_planes(view,network,thickness):
             z=thickness-float(depth) if depth is not None else (0. if side=='bottom' else thickness)
             source=' imported CalculiX surface field' if 'CalculiX' in network.get('model','') else ' layer model'
             planes.append({'field':field,'z_mm':z,'side':side,
-                           'source':field.get('name','Unnamed layer')+source})
+                           'name':field.get('name'),'source':field.get('name','Unnamed layer')+source})
     elif network.get('board_field'):
         planes.append({'field':network['board_field'],'z_mm':thickness/2,'side':'midplane',
                        'source':'thin-sheet board midplane model (one shared field)'})
@@ -293,7 +310,37 @@ def _field_planes(view,network,thickness):
     return planes
 
 
-def fit_thermal_3d(ax):
+class _ThermalViewport(Axes3D):
+    """Use the full canvas for events and keep projected millimetres isotropic."""
+
+    def apply_aspect(self, position=None):
+        position = self.get_position(original=True) if position is None else position
+        self._set_position(position, "active")
+        width, height = self.bbox.width, self.bbox.height
+        if min(width, height) <= 0:
+            return
+        # Axes3D uses a square projection window. Expand it on the long
+        # screen axis while retaining the centre and the same pixels per unit.
+        centre = -.0025
+        half = .0925 * np.array([width, height]) / min(width, height)
+        self.viewLim.set(Bbox.from_extents(*(centre-half), *(centre+half)))
+        self._pseudo_w, self._pseudo_h = 2 * half
+
+
+    def draw(self, renderer):
+        if getattr(self, '_thermal_auto_fit', False):
+            key = (self.elev, self.azim, self.roll, self.bbox.width, self.bbox.height,
+                   self.get_xlim(), self.get_ylim(), self.get_zlim())
+            if key != getattr(self, '_thermal_fit_key', None):
+                fit_thermal_3d(self)
+                self._thermal_fit_key = key
+        near_side = 'top' if self.elev >= 0 else 'bottom'
+        for side, artist in getattr(self, '_thermal_side_artists', ()):
+            artist.set_visible(side == near_side)
+        super().draw(renderer)
+
+
+def fit_thermal_3d(ax, *, reset_limits=False):
     """Fit complete saved geometry for the current camera without changing units.
 
     A fixed Matplotlib zoom crops long or tall boards at some orbit angles.
@@ -303,10 +350,15 @@ def fit_thermal_3d(ax):
     from mpl_toolkits.mplot3d import proj3d
     aspect=getattr(ax,'_thermal_fit_aspect',None)
     if aspect is None:return
+    if reset_limits and hasattr(ax, '_thermal_fit_limits'):
+        x, y, z = ax._thermal_fit_limits
+        ax.set_xlim(x)
+        ax.set_ylim(y)
+        ax.set_zlim(z)
     ax.apply_aspect()
     limits=[ax.get_xlim(),ax.get_ylim(),ax.get_zlim()]
     corners=np.asarray([(x,y,z) for x in limits[0] for y in limits[1] for z in limits[2]])
-    zoom=1.7 if getattr(ax,'_thermal_viewport',False) else .92
+    zoom=1. if getattr(ax,'_thermal_viewport',False) else .92
     for _ in range(4):
         ax.set_box_aspect(aspect,zoom=zoom)
         x,y,_=proj3d.proj_transform(*corners.T,ax.get_proj())
@@ -315,26 +367,149 @@ def fit_thermal_3d(ax):
         extent=np.max(np.abs(pixels-center),axis=0)
         ratio=min((ax.bbox.width*.46)/max(extent[0],1.),
                   (ax.bbox.height*.46)/max(extent[1],1.))
+        if getattr(ax, '_thermal_viewport', False):
+            # The native orthographic projection scales linearly with zoom.
+            ax.set_box_aspect(aspect, zoom=zoom * ratio * .98)
+            break
         if ratio>=1.:break
         zoom*=ratio*.98
 
 
+def _compact_field_collection(field, z, tiles, **kwargs):
+    """Project one compound board clip instead of thousands of fragmented 3D faces."""
+    from matplotlib.path import Path
+    from mpl_toolkits.mplot3d import proj3d
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+    cells = _supported_3d_cells(field)
+    if not tiles or not cells:
+        return None, []
+    vertices = np.asarray([point for tile in tiles for point in (*tile, tile[0])])
+    depths = np.full(len(vertices), z)
+    codes = np.array([code for tile in tiles
+                      for code in (Path.MOVETO, *([Path.LINETO]*(len(tile)-1)), Path.CLOSEPOLY)],
+                     dtype=np.uint8)
+
+    class ClippedPlane(Poly3DCollection):
+        def do_3d_projection(self):
+            x, y, _ = proj3d.proj_transform(vertices[:,0], vertices[:,1], depths, self.axes.M)
+            self.set_clip_path(Path(np.column_stack((x,y)), codes), self.axes.transData)
+            return super().do_3d_projection()
+
+    faces = [[(x0,y0,z), (x1,y0,z), (x1,y1,z), (x0,y1,z)] for x0,y0,x1,y1,_ in cells]
+    mesh = ClippedPlane(faces, **kwargs)
+    mesh._thermal_cell_bounds = tuple(cell[:4] for cell in cells)
+    return mesh, [cell[-1] for cell in cells]
+
+
+def update_compact_3d_frame(ax, view, network, temperature_limits_c, probes):
+    """Recolor an existing 3D scene when only the sampled temperatures change."""
+    if not getattr(ax, '_thermal_fast_field', False) or not temperature_limits_c:
+        return False
+    if tuple(temperature_limits_c) != (ax._thermal_norm.vmin, ax._thermal_norm.vmax):
+        return False
+    if not all(view.get(key) is previous for key, previous in ax._thermal_geometry_inputs.items()):
+        return False
+    probe_updates = []
+    if len(probes) != len(ax._thermal_probe_artists):
+        return False
+    for probe, (anchor, label) in zip(probes, ax._thermal_probe_artists):
+        if (probe['x_mm'], probe['y_mm'], probe.get('side')) != anchor:
+            return False
+        probe_updates.append((label, _thermal_probe_label(probe)))
+    planes = [plane for plane in _field_planes(view, network, ax._thermal_board_z['top'])
+              if plane['side'] != 'internal']
+    if len(planes) != len(ax._thermal_field_planes):
+        return False
+    plane_updates = []
+    for plane, previous, mesh in zip(planes, ax._thermal_field_planes, ax._thermal_compact_meshes):
+        if any(plane[key] != previous[key] for key in ('side', 'source', 'z_mm')):
+            return False
+        cells = _supported_3d_cells(plane['field']) if field_available(plane['field']) else []
+        if mesh is None:
+            if cells:
+                return False
+            continue
+        if tuple(cell[:4] for cell in cells) != mesh._thermal_cell_bounds:
+            return False
+        plane_updates.append((mesh, [cell[-1] for cell in cells]))
+    modeled = {row['reference']: row for row in network.get('components', [])}
+    parts = {item['id']: item for item in view.get('components', [])}
+    target_updates = []
+    for target in ax._thermal_targets:
+        item = parts.get(target['id'])
+        if item is None:
+            return False
+        model = modeled.get(target['reference'], {})
+        value = model.get('component_temperature_c', model.get('junction_c'))
+        if (value is None) != (target['junction_c'] is None):
+            return False  # A change in coverage needs to redraw the markers.
+        text = _component_label({**item, 'temperature_kind':model.get('temperature_kind')}, value)
+        target_updates.append((target, value, text))
+    for mesh, values in plane_updates:
+        mesh.set_facecolor(colormaps['inferno'](ax._thermal_norm(values)))
+    for label, text in probe_updates:
+        label.set_text(text)
+    for target, value, text in target_updates:
+        target.update(junction_c=value, label=text)
+        if target['id'] == ax._thermal_hover_id:
+            ax._thermal_hover_label.set_text(text)
+        if target['id'] == ax._thermal_selected_id:
+            for label in ax.texts:
+                if label.get_gid() == 'quicktherm-component-selected':
+                    label.set_text(text)
+    return True
+
+
+def _thermal_probe_label(probe):
+    value = probe.get('temperature_c')
+    return probe['label'] + (' unknown' if value is None else f' {value:.2f} °C')
+
+
 def _draw_3d(figure,view,selected_id,network,azim,elev,probes=None,
-             temperature_limits_c=None,viewport=False):
+             temperature_limits_c=None,viewport=False,full_detail=False):
     """Saved board, actual placed STEP meshes and reviewed part temperatures."""
     from matplotlib.cm import ScalarMappable
     from mpl_toolkits.mplot3d.art3d import Poly3DCollection
     from .thermal_mesh import board_tiles
-    network=network or {};ax=figure.add_subplot(111,projection='3d')
+    network = network or {}
+    if viewport:
+        ax = _ThermalViewport(figure, [.01, .04, .87, .91], proj_type='ortho')
+        ax._thermal_auto_fit = True
+        figure.add_axes(ax)
+    else:
+        ax = figure.add_subplot(111, projection='3d')
     saved_thickness=view.get('board_thickness_mm')
     thickness=float(saved_thickness) if saved_thickness is not None and np.isfinite(saved_thickness) and saved_thickness>0 else 0.
-    planes=_field_planes(view,network,thickness)
+    all_planes=_field_planes(view,network,thickness)
+    drills = view.get('drills', [])
+    source_models = view.get('component_models', {}).get('components', {})
+    compact = viewport and not full_detail and (
+        len(drills) > 512 or sum(len(item['triangles']) for item in source_models.values()) > 12000)
+    if compact:
+        # Retain Edge.Cuts and mechanical holes in the interactive exterior
+        # overview. The exact source, pick targets and numerical field stay intact.
+        drills = sorted((row for row in drills if min(row.get('size_mm') or (0, 0)) >= 1.),
+                        key=lambda row: -min(row['size_mm']))[:32]
+    planes = [plane for plane in all_planes if not compact or plane['side'] != 'internal']
     available=[plane for plane in planes if field_available(plane['field'])]
     has_model=bool(network.get('layers') or network.get('board_field'))
-    temperatures=[float(value) for plane in available for row in plane['field'].get('values_c',[])
+    temperatures=[float(value) for plane in all_planes if field_available(plane['field'])
+                  for row in plane['field'].get('values_c',[])
                   for value in row if value is not None and np.isfinite(value)]
     modeled={row['reference']:row for row in network.get('components',[])}
-    models=view.get('component_models',{}).get('components',{})
+    models = source_models
+    if compact and source_models:
+        # Preserve real heated parts first within the interactive face budget.
+        models = {}
+        budget = 12000
+        priority = sorted(source_models, key=lambda ref: (not bool(modeled.get(ref, {}).get('power_w')), ref))
+        for ref in priority:
+            count = len(source_models[ref]['triangles'])
+            if count <= budget:
+                models[ref] = source_models[ref]
+                budget -= count
+    fast_field = compact and not models
     temperatures.extend(float(row['component_temperature_c']) for row in modeled.values()
                         if row.get('component_temperature_c') is not None)
     if not temperatures and not has_model:
@@ -347,7 +522,7 @@ def _draw_3d(figure,view,selected_id,network,azim,elev,probes=None,
             solid_faces.extend(faces)
             solid_colors.extend(colors if not isinstance(colors,str) else [colors]*len(faces))
         else:ax.add_collection3d(artist)
-    tiles=board_tiles(view)
+    tiles=board_tiles({**view, 'drills': drills}) if compact else board_tiles(view)
     # Both faces and the walls use the same saved contours. Holes are open from
     # either camera direction; no background-colored caps simulate a void.
     if tiles and not available:
@@ -355,36 +530,69 @@ def _draw_3d(figure,view,selected_id,network,azim,elev,probes=None,
         substrate=Poly3DCollection(surfaces,facecolor='#c6d2d0',edgecolor='none',antialiased=False)
         substrate.set_gid('quicktherm-board-faces');add_surface(substrate,surfaces,'#c6d2d0')
     rings=[ring for shape in view.get('outline',[]) for ring in [shape.get('outer_mm',[]),*shape.get('holes_mm',[])]]
-    rings.extend(drill.get('contour_mm',[]) for drill in view.get('drills',[]))
+    perimeter_count = len(rings)
+    rings.extend(drill.get('contour_mm',[]) for drill in drills)
     walls=[]
-    for ring in rings:
+    contour_batch = []
+    for index, ring in enumerate(rings):
         if len(ring)<3:continue
         for z in sorted({0.,thickness}):
-            ax.plot([p[0] for p in ring]+[ring[0][0]],
-                    [p[1] for p in ring]+[ring[0][1]],zs=z,color='#567578',linewidth=.55)
-        if thickness:
+            if compact:
+                contour_batch.extend([(x,y,z) for x,y in (*ring,ring[0])])
+                contour_batch.append((np.nan,)*3)
+            else:
+                ax.plot([p[0] for p in ring]+[ring[0][0]],
+                        [p[1] for p in ring]+[ring[0][1]],zs=z,color='#567578',linewidth=.55)
+        if thickness and (not compact or index < perimeter_count):
             walls.extend([[(a[0],a[1],0.),(b[0],b[1],0.),
                            (b[0],b[1],thickness),(a[0],a[1],thickness)]
                           for a,b in zip(ring,ring[1:]+ring[:1])])
+    if contour_batch:
+        ax.plot(*np.asarray(contour_batch).T,color='#567578',linewidth=.55)
     if walls:
         wall_artist=Poly3DCollection(walls,facecolor='#668185',edgecolor='none',antialiased=False)
         wall_artist.set_gid('quicktherm-board-walls');add_surface(wall_artist,walls,'#668185')
     ax._thermal_field_planes=[]
+    ax._thermal_compact_meshes=[]
     for plane in planes:
-        faces,values=_clipped_field_faces(plane['field'],plane['z_mm'],tiles) if field_available(plane['field']) else ([],[])
+        field = plane['field']
+        faces, values = [], []
+        mesh = None
+        if field_available(field):
+            if fast_field:
+                mesh, values = _compact_field_collection(
+                    field, plane['z_mm'], tiles, antialiased=False, edgecolor='none')
+                if mesh is not None:
+                    mesh.set_facecolor(colormaps['inferno'](norm(values)))
+            else:
+                faces, values = _clipped_field_faces(field, plane['z_mm'], tiles)
+                if faces:
+                    mesh = Poly3DCollection(faces, facecolors=colormaps['inferno'](norm(values)),
+                                            antialiased=False, edgecolor='none',
+                                            alpha=1. if plane['side']!='internal' else .5)
         metadata={key:value for key,value in plane.items() if key!='field'}
-        metadata.update(available=bool(faces),face_count=len(faces))
+        metadata.update(available=mesh is not None,face_count=len(values))
         ax._thermal_field_planes.append(metadata)
-        if faces:
-            mesh=Poly3DCollection(faces,facecolors=colormaps['inferno'](norm(values)),antialiased=False,
-                                  edgecolor='none',alpha=1. if plane['side']!='internal' else .5)
+        if fast_field:
+            ax._thermal_compact_meshes.append(mesh)
+        if mesh is not None:
             mesh.set_gid('quicktherm-field-'+plane['side']+'-'+plane['source'])
             add_surface(mesh,faces,colormaps['inferno'](norm(values)))
     targets=[];extent_points=[]
+    footprint_paths = defaultdict(list)
+    stems = defaultdict(list)
+    marker_groups = defaultdict(list)
+    ax._thermal_side_artists = []
+
+    def register_overlay(side, artist):
+        if viewport and models:
+            ax._thermal_side_artists.append((side, artist))
     for item in view.get('components',[]):
         position=item.get('position_mm')
         if not position:continue
-        x,y=position;top=item.get('side','top' if item.get('top_side',True) else 'bottom')=='top'
+        x,y=position
+        side=item.get('side','top' if item.get('top_side',True) else 'bottom')
+        top=side=='top'
         # Marker offset is for reading/picking only, never package height.
         z=thickness+.8 if top else -.8
         model=modeled.get(item['reference'],{})
@@ -395,31 +603,49 @@ def _draw_3d(figure,view,selected_id,network,azim,elev,probes=None,
             z=float(solid['bounds_mm'][5] if top else solid['bounds_mm'][2])
             x,y=np.mean(vertices,axis=0)[:2]
             fill='#697985' if value is None else colormaps['inferno'](norm(value))
-            artist=Poly3DCollection(faces,facecolors=fill,edgecolors='#00d3b1' if item['id']==selected_id else 'none',
-                                    linewidths=.25,antialiased=False)
-            artist.set_gid('quicktherm-step-'+item['id'])
-            # Sort every physical face together. Separate collections sort by
-            # average depth and can incorrectly hide a package behind the PCB.
-            add_surface(artist,faces,[fill]*len(faces))
+            # Keep the temperature color on horizontal faces and use light
+            # shading on the walls to separate physical bodies from the field.
+            edges = faces[:, 1:] - faces[:, :1]
+            normals = np.cross(edges[:, 0], edges[:, 1])
+            lengths = np.linalg.norm(normals, axis=1)
+            vertical = np.divide(np.abs(normals[:, 2]), lengths, out=np.zeros_like(lengths), where=lengths > 0)
+            colors = np.repeat([to_rgba(fill)], len(faces), axis=0)
+            colors[:, :3] *= (.58 + .42 * vertical[:, None])
+            # Sort all physical faces together at the current camera depth.
+            solid_faces.extend(faces)
+            solid_colors.extend(colors)
             extent_points.extend([solid['bounds_mm'][:3],solid['bounds_mm'][3:]])
         color=('#f7fafc' if value is not None else '#697985') if has_model or available else (
             '#697985' if value is None else colormaps['inferno'](norm(value)))
         current=item['id']==selected_id
         box=item.get('bbox_mm')
+        if solid:
+            bounds = solid['bounds_mm']
+            box = [bounds[0], bounds[1], bounds[3], bounds[4]]
         if box and len(box)==4 and not solid:
             corners=[(box[0],box[1],z),(box[2],box[1],z),(box[2],box[3],z),(box[0],box[3],z)]
-            bounds_artist,=ax.plot(*np.asarray(corners+[corners[0]]).T,
-                                   color='#00ad94' if current else '#547079',
-                                   linewidth=1.5 if current else .55,zorder=1e5)
-            bounds_artist.set_gid('quicktherm-footprint-'+item['id'])
+            if compact and not current:
+                footprint_paths[side].extend([*corners, corners[0], (np.nan,)*3])
+            else:
+                bounds_artist,=ax.plot(*np.asarray(corners+[corners[0]]).T,
+                                       color='#00ad94' if current else '#547079',
+                                       linewidth=1.5 if current else .55,zorder=1e5)
+                bounds_artist.set_gid('quicktherm-footprint-'+item['id'])
+                register_overlay(side, bounds_artist)
             extent_points.extend(corners)
         # Line3D markers retain their explicit overlay order, unlike scatter's
         # automatic depth ordering against a whole-board Poly3DCollection.
         # Both sides remain inspectable; these are data markers, not package solids.
-        if not solid:
-            ax.plot([x],[y],[z],color=color,marker='o',linestyle='none',
-                    markersize=11 if current else (7.5 if item.get('in_scope') else 3.5),
-                    markeredgecolor='#00d3b1' if current else '#344b56',zorder=1e5)
+        show_marker = not solid and (current or item.get('in_scope') or (not viewport and not compact))
+        if show_marker:
+            size = 11 if current else (7.5 if item.get('in_scope') else 3.5)
+            edge = '#00d3b1' if current else '#344b56'
+            if compact and not current:
+                marker_groups[side, color, size, edge].append((x, y, z))
+            else:
+                marker, = ax.plot([x],[y],[z],color=color,marker='o',linestyle='none',
+                                  markersize=size,markeredgecolor=edge,zorder=1e5)
+                register_overlay(side, marker)
         text=_component_label({**item,'temperature_kind':model.get('temperature_kind')},value)
         targets.append({'id':item['id'],'reference':item['reference'],'side':'top' if top else 'bottom',
                         'junction_c':value,'position':(x,y,z),'bbox':box,'label':text})
@@ -427,17 +653,40 @@ def _draw_3d(figure,view,selected_id,network,azim,elev,probes=None,
             label=ax.text(x,y,z+.12,text,fontsize=8,zorder=1e6,
                           bbox={'facecolor':'white','alpha':.9,'edgecolor':'none','pad':2})
             label.set_gid('quicktherm-component-selected')
-        if not solid:ax.plot([x,x],[y,y],[thickness if top else 0.,z],color='#64817e',linewidth=.6,zorder=1e4)
+        if show_marker:
+            if compact:
+                stems[side].extend([(x,y,thickness if top else 0.),(x,y,z),(np.nan,)*3])
+            else:
+                stem, = ax.plot([x,x],[y,y],[thickness if top else 0.,z],color='#64817e',linewidth=.6,zorder=1e4)
+                register_overlay(side, stem)
         extent_points.append((x,y,z))
+    for side, vertices in footprint_paths.items():
+        outline, = ax.plot(*np.asarray(vertices).T,color='#547079',linewidth=.55,zorder=1e5)
+        register_overlay(side, outline)
+    for side, vertices in stems.items():
+        stem, = ax.plot(*np.asarray(vertices).T,color='#64817e',linewidth=.6,zorder=1e4)
+        register_overlay(side, stem)
+    for (side,color,size,edge), positions in marker_groups.items():
+        markers, = ax.plot(*np.asarray(positions).T,color=color,marker='o',linestyle='none',
+                           markersize=size,markeredgecolor=edge,zorder=1e5)
+        register_overlay(side, markers)
     if solid_faces:
         combined=Poly3DCollection(solid_faces,facecolors=solid_colors,edgecolor='none',antialiased=False,zsort='average')
         combined.set_gid('quicktherm-step-scene');ax.add_collection3d(combined)
     ax._thermal_step_parts=sorted(models)
+    ax._thermal_compact_3d = compact
+    ax._thermal_fast_field = fast_field
+    if fast_field:
+        ax._thermal_geometry_inputs = {key: view.get(key) for key in ('outline', 'drills', 'component_models')}
+    ax._thermal_probe_artists = []
     for probe in probes or []:
-        x,y=probe['x_mm'],probe['y_mm'];z=thickness+.12 if probe.get('side')!='bottom' else -.12
+        x,y=probe['x_mm'],probe['y_mm']
+        depth = probe.get('field_z_mm')
+        z = thickness-depth if depth is not None else thickness+.12 if probe.get('side')!='bottom' else -.12
         ax.scatter([x],[y],[z],color='#00d3b1',marker='+',s=90,depthshade=False)
-        value=probe.get('temperature_c');label=probe['label']+(' unknown' if value is None else f' {value:.2f} °C')
-        ax.text(x,y,z,label,fontsize=8);extent_points.append((x,y,z))
+        label = ax.text(x,y,z,_thermal_probe_label(probe),fontsize=8)
+        ax._thermal_probe_artists.append(((x,y,probe.get('side')),label))
+        extent_points.append((x,y,z))
     extent_points.extend((p[0],p[1],z) for ring in rings for p in ring for z in (0.,thickness))
     extent_points.extend((p[0],p[1],plane['z_mm']) for ring in rings for p in ring for plane in planes)
     bbox=view.get('bbox_mm')
@@ -454,6 +703,7 @@ def _draw_3d(figure,view,selected_id,network,azim,elev,probes=None,
         ax.set_box_aspect((1,1,.1))
     ax.view_init(elev=elev,azim=azim)
     ax._thermal_norm=norm
+    ax._thermal_fit_limits = (ax.get_xlim(), ax.get_ylim(), ax.get_zlim())
     ax._thermal_viewport=viewport
     ax._thermal_board_z={'top':thickness,'bottom':0.,'midplane':thickness/2}
     ax._thermal_thickness_known=bool(thickness)
@@ -480,13 +730,19 @@ def _draw_3d(figure,view,selected_id,network,azim,elev,probes=None,
                             label=meaning,pad=.07,fraction=.032,shrink=.72)
     note=(f'{len(models)} actual STEP parts · each RC part has one uniform temperature · gray is unknown' if models else
           'Saved footprint bounds · marker offsets illustrative · blank/gray regions unknown')
+    if compact:
+        note = (f'{len(models)} of {len(source_models)} loaded STEP bodies shown' if source_models
+                else 'Footprint outlines and powered-part markers')
+        note += ' · Exterior fields · Full 3D detail in Details'
+    omitted = sum(row.get('omitted_display_solids', 0) for row in models.values())
+    if omitted:
+        note += f' · {omitted} small STEP solids omitted from display'
     if not thickness:note+=' · board thickness unknown'
     if has_model and not available:note+=' · thermal field unavailable'
     if viewport:
         ax.set_axis_off()
         ax.text2D(.02,.98,meaning,transform=ax.transAxes,va='top',fontsize=9)
         ax.text2D(.02,.02,note,transform=ax.transAxes,fontsize=8,wrap=True)
-        figure.subplots_adjust(left=.005,right=.865,bottom=.005,top=.995)
         ax.set_anchor('C')
     else:
         ax.set_xlabel('X mm');ax.set_ylabel('Y mm');ax.set_zlabel('Board Z mm')
@@ -500,9 +756,11 @@ def _draw_3d(figure,view,selected_id,network,azim,elev,probes=None,
 
 def draw_thermal_view(figure, view, mode='Top-side map', selected_id=None,
                       network=None,azim=-60,elev=28,probes=None,
-                      temperature_limits_c=None,viewport=False):
+                      temperature_limits_c=None,viewport=False,full_3d_detail=False):
     figure.clear()
-    if mode=='3D overview':return _draw_3d(figure,view,selected_id,network,azim,elev,probes,temperature_limits_c,viewport)
+    if mode=='3D overview':
+        return _draw_3d(figure,view,selected_id,network,azim,elev,probes,
+                        temperature_limits_c,viewport,full_3d_detail)
     ax=figure.add_subplot(111)
     components=view.get('components',[])
     field=view.get('field',{})
@@ -601,7 +859,12 @@ def draw_thermal_view(figure, view, mode='Top-side map', selected_id=None,
                         bbox={'facecolor':'white','alpha':.8,'edgecolor':'none','pad':1})
             label.set_gid('quicktherm-component-selected')
     for probe in probes or []:
-        if probe.get('side') != side:
+        sampled_layer = probe.get('field_layer') or probe.get('layer')
+        source = probe.get('source')
+        if (probe.get('side') != side
+                or sampled_layer and sampled_layer != display_layer_name
+                or source == 'component_junction_interpolation' and board_model
+                or source in ('thin_sheet_board_model', 'layered_board_model') and not board_model):
             continue
         x,y=probe['x_mm'],probe['y_mm']
         ax.scatter([x],[y],s=120,marker='x',color='#00d3b1',linewidth=2.5,zorder=6)

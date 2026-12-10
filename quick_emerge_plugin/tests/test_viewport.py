@@ -42,6 +42,21 @@ class ViewportTests(unittest.TestCase):
         self.frame.Destroy()
         wx.Yield()
 
+    def test_software_3d_uses_rectangular_canvas_and_keeps_bounds(self):
+        self.frame.SetSize((1320,540));self.frame.Layout();wx.Yield()
+        self.view.refresh_canvas();self.view.canvas.draw()
+        ax=self.view.axes()
+        self.assertGreater(ax.bbox.width,1.6*ax.bbox.height)
+        origin,right,up=ax.transData.transform([(0,0),(.01,0),(0,.01)])
+        self.assertAlmostEqual(right[0]-origin[0],up[1]-origin[1],places=6)
+        from itertools import product
+        for elevation,azimuth in ((28,-55),(90,0),(-45,145)):
+            ax.view_init(elev=elevation,azim=azimuth)
+            self.view.canvas.draw()
+            for point in product(ax.get_xlim(),ax.get_ylim(),ax.get_zlim()):
+                x,y,_=proj3d.proj_transform(*point,ax.get_proj())
+                self.assertTrue(ax.bbox.contains(*ax.transData.transform((x,y))))
+
     def test_camera_zoom_redraw_fit_and_markers(self):
         row = {'kind': 'field', 'x_mm': 1, 'y_mm': 1, 'z_mm': 2}
         self.view.set_selection(row, pins=[row])

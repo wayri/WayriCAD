@@ -18,14 +18,22 @@ class RadiationOverview(wx.Panel):
         self.cut_choice.Bind(wx.EVT_CHOICE, self.change_cut)
         bar = wx.BoxSizer(wx.HORIZONTAL)
         bar.Add(self.caption,1,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,8)
-        bar.Add(self.cut_choice,0)
+        bar.Add(self.cut_choice,0,wx.RIGHT,6)
+        self.view_choice = wx.Choice(self, choices=['Auto', '3D + 2D', '3D only', '2D cut only'])
+        self.view_choice.SetSelection(0)
+        self.view_choice.SetToolTip('Auto uses both views when they fit and a full-size 3D view when narrow.')
+        self.view_choice.Bind(wx.EVT_CHOICE, lambda event:self._layout_views())
+        bar.Add(self.view_choice,0)
         self.splitter = wx.SplitterWindow(self,style=wx.SP_LIVE_UPDATE|wx.SP_NOBORDER)
         self.splitter.SetMinimumPaneSize(160)
         self.splitter.SetSashGravity(.55)
         self.scene_view = (scene_class or PlotViewport)(self.splitter,'3D radiation',self._probe)
         self.cut_view = PlotViewport(self.splitter,'Radiation pattern',self._probe)
         self.scene_view.show_controls(True);self.cut_view.show_controls(True)
-        self.splitter.SplitVertically(self.scene_view,self.cut_view)
+        for view in (self.scene_view,self.cut_view):
+            if isinstance(view,PlotViewport):view.defer_hidden=True
+        self.splitter.Initialize(self.scene_view)
+        self.cut_view.Hide()
         self.readout = wx.StaticText(self,label='Orbit the 3D pattern; hover or Probe original samples in either view.',style=wx.ST_ELLIPSIZE_END)
         self.readout.SetMinSize((1,-1))
         layout = wx.BoxSizer(wx.VERTICAL)
@@ -37,16 +45,39 @@ class RadiationOverview(wx.Panel):
         self.clear()
 
     def _resize(self, event):
-        vertical = self.GetClientSize().width >= self.FromDIP(850)
-        if self.splitter.IsSplit() and (self.splitter.GetSplitMode()==wx.SPLIT_VERTICAL) != vertical:
-            self.splitter.Unsplit()
-            self.scene_view.Show();self.cut_view.Show()
-            if vertical:self.splitter.SplitVertically(self.scene_view,self.cut_view)
-            else:self.splitter.SplitHorizontally(self.scene_view,self.cut_view)
-        self.Layout()
-        wx.CallAfter(self.scene_view.refresh_canvas)
-        wx.CallAfter(self.cut_view.refresh_canvas)
+        self._layout_views()
         event.Skip()
+
+    def _layout_views(self):
+        width = self.GetClientSize().width
+        choice = self.view_choice.GetSelection()
+        wide = width >= self.FromDIP(1000)
+        both = choice == 1 or (choice == 0 and wide)
+        desired = self.cut_view if choice == 3 else self.scene_view
+        mode = wx.SPLIT_VERTICAL if wide else wx.SPLIT_HORIZONTAL
+        changed = False
+        if self.splitter.IsSplit():
+            if both and self.splitter.GetSplitMode() == mode:
+                return  # Preserve the user's split position on this orientation.
+            self.splitter.Unsplit(self.splitter.GetWindow2())
+            changed = True
+        current = self.splitter.GetWindow1()
+        if current is not desired:
+            self.splitter.ReplaceWindow(current, desired)
+            current.Hide()
+            desired.Show()
+            changed = True
+        if both:
+            self.cut_view.Show()
+            if wide:
+                self.splitter.SplitVertically(self.scene_view,self.cut_view,round(width*.55))
+            else:
+                self.splitter.SplitHorizontally(self.scene_view,self.cut_view,self.splitter.GetClientSize().height//2)
+            changed = True
+        if changed:
+            self.Layout()
+            wx.CallAfter(self.scene_view.refresh_canvas)
+            wx.CallAfter(self.cut_view.refresh_canvas)
 
     def clear(self):
         self.result = self.samples = None

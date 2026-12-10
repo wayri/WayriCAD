@@ -55,7 +55,7 @@ from .route_watch import RouteWatchMixin
 class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
     def __init__(self, parent: Any, board: Any, saved_board: bool = False) -> None:
         super().__init__(parent, title="WayriCAD Trace RLC / Impedance Analyzer", size=(1180, 760), style=wx.DEFAULT_FRAME_STYLE | wx.RESIZE_BORDER)
-        self.SetMinSize((940, 650))
+        self.SetMinSize(self.FromDIP((760, 520)))
         self.board = board
         self.saved_board = saved_board
         self.source_dirty = False
@@ -86,15 +86,12 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
     def _build_ui(self) -> None:
         panel = wx.Panel(self); root = wx.BoxSizer(wx.VERTICAL)
         self.workflow = add_workflow(panel, root, "Trace RLC / Impedance Analyzer", "Choose a route and stackup context, preview measured geometry, then export the engineering estimate.", ("Configure path", "Review result", "Export"), help_handler=lambda event:open_help(self))
-        if self.saved_board:
-            banner = wx.StaticText(panel, label="Saved PCB for manual analysis · Live path analysis uses the originating editor.")
-            root.Add(banner, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         self.workspace_splitter=wx.SplitterWindow(panel,style=wx.SP_LIVE_UPDATE|wx.SP_3D)
-        self.workspace_splitter.SetMinimumPaneSize(self.FromDIP(130));self.workspace_splitter.SetSashGravity(0.)
+        self.workspace_splitter.SetMinimumPaneSize(self.FromDIP(190));self.workspace_splitter.SetSashGravity(0.)
         config_host=wx.ScrolledWindow(self.workspace_splitter,style=wx.VSCROLL|wx.HSCROLL)
         config_host.SetScrollRate(10,10);self.config_scroll=config_host
         config_box = wx.BoxSizer(wx.VERTICAL)
-        config = wx.FlexGridSizer(0, 4, 6, 8)
+        config = wx.FlexGridSizer(0, 2, 6, 8)
         self.net = ReadableComboBox(config_host, style=wx.CB_READONLY)
         self.start = ReadableComboBox(config_host, style=wx.CB_READONLY)
         self.end = ReadableComboBox(config_host, style=wx.CB_READONLY)
@@ -110,7 +107,6 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
         for label, control in (("Mode", self.mode), ("Net", self.net), ("Start terminal", self.start), ("End terminal", self.end), ("Frequency (MHz)", self.frequency), ("Filled island", self.zone_layer)):
             config.Add(wx.StaticText(config_host, label=label), 0, wx.ALIGN_CENTER_VERTICAL); config.Add(searchable_row(control) if control in (self.net,self.start,self.end,self.zone_layer) else control, 1, wx.EXPAND)
         config.AddGrowableCol(1, 1)
-        config.AddGrowableCol(3, 1)
         config_box.Add(config, 0, wx.EXPAND | wx.ALL, 4)
         self.net_search = wx.SearchCtrl(config_host, style=wx.TE_PROCESS_ENTER)
         self.net_search.SetDescriptiveText("Search nets by name; clear to show all")
@@ -134,13 +130,13 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
         self.auto_pair = wx.CheckBox(options_panel, label="Detect differential mate")
         self.auto_pair.SetValue(True)
         self.auto_pair.SetToolTip("Detect pair mates via _P/_N, +/-, _DP/_DM and P/N suffix patterns")
-        advanced = wx.FlexGridSizer(0, 4, 6, 8)
+        advanced = wx.FlexGridSizer(0, 2, 6, 8)
         for label, control in (("Reference layer", self.reference), ("Differential mate", self.diff_net)):
             advanced.Add(wx.StaticText(options_panel, label=label), 0, wx.ALIGN_CENTER_VERTICAL); advanced.Add(searchable_row(control), 1, wx.EXPAND)
         advanced.Add(self.auto_refresh); advanced.Add(self.auto_pair)
         advanced.Add(wx.StaticText(options_panel, label="Zone current width (mm)"), 0, wx.ALIGN_CENTER_VERTICAL)
         advanced.Add(self.corridor_width, 1, wx.EXPAND)
-        advanced.AddGrowableCol(1, 1); advanced.AddGrowableCol(3, 1)
+        advanced.AddGrowableCol(1, 1)
         options_panel.SetSizer(advanced)
         config_box.Add(self.options, 0, wx.EXPAND | wx.ALL, 4)
         self.options.Bind(wx.EVT_COLLAPSIBLEPANE_CHANGED, lambda event:(config_host.Layout(),config_host.FitInside()))
@@ -162,30 +158,46 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
         export.Bind(wx.EVT_BUTTON, self.export_csv)
         more = wx.Button(panel, label="More")
         more.Bind(wx.EVT_BUTTON, self._more)
-        self.bulk_button = wx.Button(panel, label="All nets / Bundles…")
+        self.bulk_button = wx.Button(panel, label="Bundles…")
         self.bulk_button.Bind(wx.EVT_BUTTON, self.open_bulk)
-        self.protocol_button=wx.Button(panel,label='Protocol scan...')
+        self.protocol_button=wx.Button(panel,label='Protocols…')
         self.protocol_button.Bind(wx.EVT_BUTTON,self.open_protocols)
-        row = wx.BoxSizer(wx.HORIZONTAL)
-        row.Add(self.protocol_button,0,wx.ALL,5);row.Add(self.bulk_button, 0, wx.ALL, 5); row.Add(self.measure_button, 0, wx.ALL, 5); row.Add(export, 0, wx.ALL, 5); row.Add(more, 0, wx.ALL, 5)
+        self.setup_button = wx.ToggleButton(panel, label="Setup", style=wx.BU_EXACTFIT)
+        self.setup_button.SetValue(True)
+        self.setup_button.SetToolTip("Show or hide path inputs without changing the analysis.")
+        self.setup_button.Bind(wx.EVT_TOGGLEBUTTON, self._toggle_setup)
+        self.focus_button = wx.ToggleButton(panel, label="Focus view", style=wx.BU_EXACTFIT)
+        self.focus_button.SetToolTip("Expand the active view and restore the panels with F11.")
+        self.focus_button.Bind(wx.EVT_TOGGLEBUTTON, self._focus_view)
+        self.Bind(wx.EVT_CHAR_HOOK, self._focus_key)
+        row = wx.WrapSizer(wx.HORIZONTAL, flags=wx.REMOVE_LEADING_SPACES)
+        for button in (self.setup_button, self.focus_button, self.protocol_button,
+                       self.bulk_button, self.measure_button, export, more):
+            row.Add(button, 0, wx.ALL, self.FromDIP(4))
         if self.saved_board:
             self.watch_path = wx.CheckBox(panel, label="Live path analysis")
             self.watch_path.SetToolTip("Repeat the same path analysis in the background when its net or mate changes in the originating editor.")
             row.Insert(0, self.watch_path, 0, wx.ALL | wx.ALIGN_CENTER_VERTICAL, 5)
         self.measure_button.SetDefault()
-        root.Add(row, 0, wx.ALIGN_RIGHT)
+        root.Add(row, 0, wx.EXPAND | wx.LEFT, self.FromDIP(5))
         if self.saved_board:
-            self.watch_status = wx.StaticText(panel, label="")
+            self.watch_status = wx.StaticText(panel, label="", style=wx.ST_ELLIPSIZE_END)
+            self.watch_status.SetMinSize((1, -1))
+            self.watch_status.SetLabel("Manual analysis uses the saved PCB. Live analysis follows the originating editor.")
             root.Add(self.watch_status, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
-        self.summary = wx.StaticText(panel, label="Select a net and optional start/end pads.")
+        self.summary = wx.StaticText(panel, label="Select a net and optional start/end pads.",
+                                     style=wx.ST_ELLIPSIZE_END)
+        self.summary.SetMinSize((1, -1))
         root.Add(self.summary, 0, wx.EXPAND | wx.ALL, 8)
         notebook = wx.Notebook(self.workspace_splitter)
         preview_page = wx.Panel(notebook)
         preview_sizer = wx.BoxSizer(wx.VERTICAL)
-        self.route_preview = RoutePreview(preview_page, self.board)
-        self.route_preview.SetMinSize((-1, 145))
+        self.route_splitter = wx.SplitterWindow(preview_page, style=wx.SP_LIVE_UPDATE | wx.SP_3D)
+        self.route_splitter.SetMinimumPaneSize(self.FromDIP(80))
+        self.route_splitter.SetSashGravity(1.)
+        self.route_preview = RoutePreview(self.route_splitter, self.board)
+        self.route_preview.SetMinSize((-1, self.FromDIP(100)))
         self.route_preview.on_pick = self._on_route_pick
-        preview_sizer.Add(self.route_preview, 2, wx.EXPAND | wx.ALL, 6)
         add_zoom_toolbar(preview_page, self.route_preview, preview_sizer)
         display=wx.BoxSizer(wx.HORIZONTAL)
         display.Add(wx.StaticText(preview_page,label='Colour geometry by'),0,wx.ALL|wx.ALIGN_CENTER_VERTICAL,5)
@@ -193,7 +205,12 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
         self.route_colours.SetSelection(0)
         self.route_colours.Bind(wx.EVT_CHOICE,lambda e:self.route_preview.set_colour_mode(self.route_colours.GetSelection()))
         display.Add(self.route_colours,0,wx.ALL,5)
+        self.sections_button = wx.ToggleButton(preview_page, label="Sections", style=wx.BU_EXACTFIT)
+        self.sections_button.SetToolTip("Show the linked route sections below the board.")
+        self.sections_button.Bind(wx.EVT_TOGGLEBUTTON, self._toggle_sections)
+        display.Add(self.sections_button,0,wx.ALL,5)
         preview_sizer.Add(display,0,wx.EXPAND)
+        preview_sizer.Add(self.route_splitter, 1, wx.EXPAND)
         preview_page.SetSizer(preview_sizer)
         result_page = wx.Panel(notebook)
         result_sizer = wx.BoxSizer(wx.VERTICAL)
@@ -212,11 +229,13 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
         for index, label in enumerate(("Metric", "Value")):
             self.table.InsertColumn(index, label, width=260 if index == 0 else 620)
         result_sizer.Add(self.table, 1, wx.EXPAND | wx.ALL, 6)
-        self.sections = wx.ListCtrl(preview_page, style=wx.LC_REPORT)
-        self.sections.SetMinSize((-1, 100))
+        self.sections = wx.ListCtrl(self.route_splitter, style=wx.LC_REPORT)
+        self.sections.SetMinSize((-1, self.FromDIP(80)))
         for index, label in enumerate(("Section", "Layer / transition", "Reference", "Length mm", "R DC Ω", "R AC Ω", "L nH", "C pF", "Z₀ Ω")):
             self.sections.InsertColumn(index, label, width=135 if index < 3 else 88)
-        preview_sizer.Add(self.sections, 1, wx.EXPAND | wx.ALL, 6)
+        self.route_splitter.Initialize(self.route_preview)
+        self.sections.Hide()
+        self.sections_height = self.FromDIP(125)
         self.sections.Bind(wx.EVT_LIST_ITEM_SELECTED,self._section_selected)
         self.sections.Bind(wx.EVT_LIST_ITEM_ACTIVATED,self.locate_section)
         self.sections.SetToolTip("Double-click a section to locate its copper item in PCB Editor.")
@@ -224,14 +243,21 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
         self.notes = wx.TextCtrl(notes_page, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
         notes_sizer.Add(self.notes, 1, wx.EXPAND | wx.ALL, 6)
         notes_page.SetSizer(notes_sizer)
-        model_row = wx.BoxSizer(wx.HORIZONTAL)
-        self.model_table = wx.ListCtrl(model_page, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
+        self.model_splitter = wx.SplitterWindow(model_page, style=wx.SP_LIVE_UPDATE | wx.SP_3D)
+        self.model_splitter.SetMinimumPaneSize(self.FromDIP(120))
+        self.model_splitter.SetSashGravity(1.)
+        self.model_table = wx.ListCtrl(self.model_splitter, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
         for index, label in enumerate(("Model quantity", "Value")):
             self.model_table.InsertColumn(index, label, width=280 if index == 0 else 300)
-        model_row.Add(self.model_table, 0, wx.EXPAND | wx.ALL, 6)
-        self.sweep_canvas = SweepCanvas(model_page)
-        model_row.Add(self.sweep_canvas, 1, wx.EXPAND | wx.ALL, 6)
-        model_sizer.Add(model_row, 1, wx.EXPAND | wx.ALL, 6)
+        self.sweep_canvas = SweepCanvas(self.model_splitter)
+        self.model_splitter.Initialize(self.sweep_canvas)
+        self.model_table.Hide()
+        self.model_width = self.FromDIP(300)
+        self.model_button = wx.ToggleButton(model_page, label="Model values", style=wx.BU_EXACTFIT)
+        self.model_button.SetToolTip("Show the model quantities next to the plot.")
+        self.model_button.Bind(wx.EVT_TOGGLEBUTTON, self._toggle_model_table)
+        model_sizer.Add(self.model_button, 0, wx.ALL, self.FromDIP(4))
+        model_sizer.Add(self.model_splitter, 1, wx.EXPAND)
         model_page.SetSizer(model_sizer)
         notebook.AddPage(preview_page, "Copper & sections")
         notebook.AddPage(result_page, "Results")
@@ -241,14 +267,98 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
         notebook.AddPage(self.cross_section_panel, "Line cross section")
         from .frequency_ui import FrequencyPanel
         self.frequency_panel=FrequencyPanel(notebook,self.board.GetFileName(),self.check_source)
-        notebook.AddPage(self.frequency_panel,"AC loss sweep")
+        notebook.AddPage(self.frequency_panel,"AC / RLGC sweep")
         notebook.AddPage(stackup_page, "Board Stackup")
         notebook.AddPage(notes_page, "Engineering Notes")
-        self.workspace_splitter.SplitHorizontally(config_host,notebook,self.FromDIP(240))
-        root.Add(self.workspace_splitter, 1, wx.EXPAND | wx.ALL, 8)
+        self.workspace_notebook = notebook
+        self.setup_width = self.FromDIP(285)
+        self.focus_panels = None
+        self.workspace_splitter.SplitVertically(config_host, notebook, self.setup_width)
+        root.Add(self.workspace_splitter, 1, wx.EXPAND | wx.ALL, self.FromDIP(4))
         panel.SetSizer(root)
         self._mode_changed(None)
         self.workflow.set_step(0, "Choose a net and two terminals. Auto reference searches ground copper by layer.")
+
+    def _toggle_setup(self, event=None):
+        show = self.setup_button.GetValue()
+        if self.focus_panels is not None:
+            self.focus_button.SetValue(False)
+            self._focus_view()
+        self._show_setup(show)
+
+    def _toggle_sections(self, event=None):
+        show = self.sections_button.GetValue()
+        if self.focus_panels is not None:
+            self.focus_button.SetValue(False)
+            self._focus_view()
+        self._show_sections(show)
+
+    def _show_setup(self, show):
+        split = self.workspace_splitter
+        if show and not split.IsSplit():
+            self.config_scroll.Show()
+            width = min(self.setup_width, max(split.GetMinimumPaneSize(),
+                                              split.GetClientSize().width * 2 // 5))
+            split.SplitVertically(self.config_scroll, self.workspace_notebook, width)
+        elif not show and split.IsSplit():
+            self.setup_width = split.GetSashPosition()
+            split.Unsplit(self.config_scroll)
+        self.setup_button.SetValue(show)
+
+    def _show_sections(self, show):
+        split = self.route_splitter
+        if show and not split.IsSplit():
+            self.sections.Show()
+            height = min(self.sections_height, max(split.GetMinimumPaneSize(),
+                                                    split.GetClientSize().height // 3))
+            split.SplitHorizontally(self.route_preview, self.sections, -height)
+        elif not show and split.IsSplit():
+            self.sections_height = split.GetClientSize().height - split.GetSashPosition()
+            split.Unsplit(self.sections)
+        self.sections_button.SetValue(show)
+
+    def _toggle_model_table(self, event=None):
+        show = self.model_button.GetValue()
+        if self.focus_panels is not None:
+            self.focus_button.SetValue(False)
+            self._focus_view()
+        self._show_model_table(show)
+
+    def _show_model_table(self, show):
+        split = self.model_splitter
+        if show and not split.IsSplit():
+            self.model_table.Show()
+            width = min(self.model_width, max(split.GetMinimumPaneSize(),
+                                               split.GetClientSize().width * 2 // 5))
+            split.SplitVertically(self.sweep_canvas, self.model_table, -width)
+        elif not show and split.IsSplit():
+            self.model_width = split.GetClientSize().width - split.GetSashPosition()
+            split.Unsplit(self.model_table)
+        self.model_button.SetValue(show)
+
+    def _focus_view(self, event=None):
+        if self.focus_button.GetValue() and self.focus_panels is None:
+            self.focus_panels = (self.workspace_splitter.IsSplit(), self.route_splitter.IsSplit(),
+                                 self.model_splitter.IsSplit())
+            self._show_setup(False)
+            self._show_sections(False)
+            self._show_model_table(False)
+            self.focus_button.SetLabel("Restore panels")
+        elif self.focus_panels is not None:
+            setup, sections, model = self.focus_panels
+            self.focus_panels = None
+            self._show_setup(setup)
+            self._show_sections(sections)
+            self._show_model_table(model)
+            self.focus_button.SetLabel("Focus view")
+        self.focus_button.GetParent().Layout()
+
+    def _focus_key(self, event):
+        if event.GetKeyCode() == wx.WXK_F11:
+            self.focus_button.SetValue(not self.focus_button.GetValue())
+            self._focus_view()
+        else:
+            event.Skip()
 
     def open_protocols(self,_event=None):
         try:
@@ -420,13 +530,10 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
                 self.current = self.engine.measure_zone(self.net.GetValue(), self.start.GetValue(), self.end.GetValue(), self.zone_options[index]['id'], reference_layer=self.reference.GetValue(), frequency_mhz=frequency, corridor_width_mm=float(self.corridor_width.GetValue()))
             else:
                 self.current = self.engine.measure(self.net.GetValue(), self.start.GetValue(), self.end.GetValue(), frequency, self.reference.GetValue())
-            mate = self._mate_net() if self.mode.GetSelection() == 0 else ""
-            if mate:
-                pads = self.engine.pads_for_net(mate)
-                if len(pads) >= 2:
-                    self.mate_result = self.engine.measure(mate, pads[0], pads[-1], frequency, self.reference.GetValue())
-                elif pads:
-                    self.current.notes.append(f"Mate {mate} has fewer than two terminals; pair measurement unavailable.")
+            if self.mode.GetSelection() == 0:
+                from .path_signal_models import review_path
+                self.mate_result = review_path(self.engine, self.current, frequency,
+                                               self.reference.GetValue(), self._mate_net())
             self.check_source()
             self._show(self.current)
             self.workflow.set_step(2, "Review geometry, per-section estimates and notes; export when ready." if self.saved_board else "Review route geometry, skew, and notes; cross-select or highlight the pair; then export if appropriate.")
@@ -538,7 +645,8 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
         self.sections.DeleteAllItems()
         for section in getattr(result, "segments", []):
             values = self._section_values(section)
-            index = self.sections.InsertItem(self.sections.GetItemCount(), values[0])
+            index = self.sections.GetItemCount()
+            self.sections.InsertItem(index, f"{index + 1} · {values[0]}")
             for column, value in enumerate(values[1:], 1):
                 self.sections.SetItem(index, column, value)
         index = self.zone_layer.GetSelection()
@@ -546,18 +654,9 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
         self.route_preview.show_measurement(result, self.mate_result, selected_zone, fit_view=fit_view)
         if self.saved_board and self.auto_refresh.GetValue():
             self.follow_selection(self.selection_follower.state.last or ())
-        if self.mate_result:
-            skew_mm = abs(result.length_mm - self.mate_result.length_mm)
-            extra = (
-                ("Differential mate", f"{self.mate_result.net_name} ({self.mate_result.length_mm:.3f} mm)"),
-                ("Intra-pair skew", f"{skew_mm:.4f} mm"),
-                ("Skew scope", "Measured selected terminal paths; check timing budget and pair endpoint mapping."),
-                ("Differential impedance", "Unresolved — coupled P/N field model is not available."),
-            )
-            for key, value in extra:
-                index = self.table.InsertItem(self.table.GetItemCount(), key); self.table.SetItem(index, 1, str(value))
-            result.notes.append(f"Pair {result.net_name} + {self.mate_result.net_name}: intra-pair skew {skew_mm:.4f} mm.")
-            result.notes.append("Individual trace Z0 values are single-ended; they cannot establish the pair's odd-mode or differential impedance.")
+        for key, value in _rf_summary(result).items():
+            index = self.table.InsertItem(self.table.GetItemCount(), key)
+            self.table.SetItem(index, 1, value)
         self._show_model(result)
         self.notes.SetValue("\n".join(result.notes))
         self.Layout()
@@ -723,6 +822,10 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
                 if self.current is None:
                     raise ValueError("The result was cleared. Analyze the refreshed PCB before exporting.")
                 row = self.current.as_dict()
+                row.update(_rf_summary(self.current))
+                for field in ('differential_pair', 'via_transition_models'):
+                    if getattr(self.current, field, None):
+                        row[field] = json.dumps(getattr(self.current, field), allow_nan=False)
                 if self.saved_board and self.watch_evidence is not None:
                     raise ValueError("Save the board, turn off live path analysis and click Analyze before exporting.")
                 evidence = provenance(self.board)
@@ -733,6 +836,31 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
             except (OSError, ValueError) as exc:
                 wx.MessageBox(str(exc), "Export failed", parent=self); return
             self.workflow.set_step(3, "Validate critical results with a field solver or measurement before release.")
+
+
+def _rf_summary(result):
+    rows = {}
+    pair = getattr(result, "differential_pair", {})
+    if pair:
+        rows["Differential mate"] = pair["mate_net"]
+        if "length_skew_mm" in pair:
+            rows["Intra-pair length skew"] = f"{pair['length_skew_mm']:.4f} mm"
+        if pair.get("impedance_range_ohm"):
+            low, high = pair["impedance_range_ohm"]
+            rows["Differential impedance"] = (f"{low:.3g}–{high:.3g} Ω over "
+                                                f"{pair['modeled_length_mm']:.3g} mm of supported overlap")
+        else:
+            rows["Differential impedance"] = pair["reason"]
+        for index, section in enumerate(pair["sections"], 1):
+            rows[f"Pair span {index} · {section['layer']}"] = (
+                f"{section['differential_impedance_ohm']:.4g} Ω · gap {section['gap_mm']:.4g} mm"
+                if section["status"] == "estimated" else section["reason"])
+    for index, via in enumerate(getattr(result, "via_transition_models", ()), 1):
+        rows[f"Via transition {index} · {via['start_layer']} → {via['end_layer']}"] = (
+            f"{via['external_loop_inductance_nh']:.4g} nH external · "
+            f"{via['interbarrel_capacitance_pf']:.4g} pF between barrels · antipad unavailable"
+            if via["status"] == "estimate" else via["reason"])
+    return rows
 
 
 class RoutePreview(PanZoomCanvas):

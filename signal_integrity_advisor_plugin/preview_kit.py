@@ -132,6 +132,8 @@ class PanZoomCanvas(wx.Panel):
         self.hover_world: Optional[WorldPoint] = None
         self.hover_screen: Optional[Tuple[int, int]] = None
         self.scale = 1.0
+        self.refit_on_resize = False
+        self._fitted_camera = None
         self.center_x = 0.0
         self.center_y = 0.0
         self.y_direction = -1
@@ -192,10 +194,12 @@ class PanZoomCanvas(wx.Panel):
         min_x, min_y, max_x, max_y = bounds
         span_x = max(max_x - min_x, 1e-6)
         span_y = max(max_y - min_y, 1e-6)
-        margin = 46.0
+        margin = (min(self.FromDIP(32), min(size)*.08) if self.refit_on_resize
+                  else min(46.0, min(size)*.25))
         self.scale = min((size.width - margin * 2) / span_x, (size.height - margin * 2) / span_y)
         self.center_x = (min_x + max_x) / 2.0
         self.center_y = (min_y + max_y) / 2.0
+        self._fitted_camera = (self.scale, self.center_x, self.center_y)
         self.Refresh()
 
     # ------------------------------------------------------- subclass hooks
@@ -227,7 +231,10 @@ class PanZoomCanvas(wx.Panel):
 
     # -------------------------------------------------------------- events
     def on_resize(self, event: wx.SizeEvent) -> None:
-        self.Refresh()
+        if self.refit_on_resize and self._fitted_camera == (self.scale, self.center_x, self.center_y):
+            self.fit()
+        else:
+            self.Refresh()
         event.Skip()
 
     def on_wheel(self, event: wx.MouseEvent) -> None:

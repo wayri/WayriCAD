@@ -363,11 +363,69 @@ board power has been captured. It does not change when playback selects a frame.
 
 Component labels appear only for the selected part or the part under the pointer in the main map, paired top/bottom workspace and 3D overview. Selection keeps one label visible; hovering another component shows one temporary label, which clears when the pointer leaves. Hovering does not reset the view or change component selection. Unknown junction temperatures stay unknown.
 
-Choose top, bottom or 3D board views. Drag to orbit a 3D view, Shift-drag to pan, and use the wheel or plot toolbar to zoom. Hover to inspect the local board temperature and component estimates; click to pin a probe. Select a component in the view or table to cross-highlight it. Changing the time frame updates the board field, component power, junction estimate and temperature-limit status together. Camera movements do not modify the PCB. Enable STEP models to add the real saved component geometry to the computed board field.
+Choose Top, Bottom or 3D. The 3D view fits the full board and loaded parts as the camera orbits and the window resizes. Drag to orbit, Shift-drag to pan, and use the wheel to zoom. Fit restores the whole scene after a manual pan or zoom. Hover over a board cell or component. Click with Probe enabled to pin a board reading. Values follow the selected field and stored time frame.
+
+**STEP parts** loads the saved STEP geometry of the selected heat sources using KiCad and FreeCAD. It is enabled in the simple workflow and can be switched off for a board-only run. The viewport reports unavailable models and draws their saved footprint outlines. A gray STEP body has no temperature result. Small dots mark source locations when a body is unavailable. Choose **Details → Load all STEP parts** to add the available models for the rest of the PCB without a new solve. The fast view shows the exterior fields and prioritizes powered STEP bodies within its triangle budget. **Details → Full 3D detail** adds the omitted loaded bodies, drills and internal layers.
 
 The offline HTML report includes interactive board views, component temperature probes and time curves alongside printable snapshots. Saved spatial views default to **Smooth gradient**, using the native inferno color map and selected-field temperature scale. **Solver cells** exposes the raw cell display. Layer selection and computed transient frames retain the smooth view; probes still return the saved cell/sample values. Missing cells, board cutouts and drilled voids stay blank, and smoothing does not add a solved field to component-only results. Unknown junction temperatures remain unknown without explicit RθJB; coordinate probes in other analysis tools do not imply a solved field. See [analysis interactions](../docs/ANALYSIS_INTERACTIONS.md).
 
-Air, vacuum, forced air, potting and sealed-enclosure modes are available. For **forced air**, enter the effective board/sink convection coefficients. **Vacuum** requires zero convection and an explicit radiation or fixture path. **Potting** needs conductivity, thickness and outer convection, and models their series thermal resistance. **Sealed** needs a fixed enclosure temperature and effective heat-transfer coefficient. Potting heat capacity and lateral spreading, enclosure heating and airflow fields are not solved.
+Air, vacuum, forced air, potting, sealed-enclosure and low-pressure modes are available. For **forced air**, enter the effective board/sink convection coefficients. **Vacuum** requires zero convection and an explicit radiation or fixture path. **Potting** needs conductivity, thickness and outer convection, and models their series thermal resistance. **Sealed** needs a fixed enclosure temperature and effective heat-transfer coefficient. Potting heat capacity and lateral spreading, enclosure heating and airflow fields are not solved.
+
+For **Low pressure**, enter absolute pressure (0–101325 Pa, exclusive) and a reviewed effective gas heat-transfer coefficient (W/m²K) under **Environment boundaries**. The desktop applies that coefficient to board faces and exposed virtual sinks. A value of zero omits gas heat transfer; radiation and the selected fixture paths continue to use their declared inputs. Declare any direct component surface coefficient for the same pressure. The solver records pressure and uses the entered coefficient rather than computing it from pressure, gas species, flow or rarefaction. Use **Vacuum** for zero pressure. The CLI accepts this mode through `--config` with `environment: "low_pressure"`, `thermal_model_kind: "multilayer"` and `thermal_network_settings` containing `ambient_pressure_pa` and `board_h_w_m2k`. Configs may supply a separate `sink_h_w_m2k`.
+
+In multilayer mode, **Environment boundaries** also lets you switch off surface convection, surface radiation or heat rejection through the selected mounts independently. Unchecking mounts keeps the saved selection for later studies. Board spreading and package-to-board conduction remain active. A steady powered region still needs a heat-rejection path. CLI multilayer settings can use `rejection_paths` with Boolean `convection`, `radiation` and `fixtures` keys; omitted switches keep their default on state.
+
+### Fixed-temperature edges, zones and STEP packages
+
+In **Board model**, select **Multilayer** and open **Fixed-temperature edges /
+zones…**. Choose an exterior outline, a straight bounding edge, interior cutout
+edges, or a saved filled zone on a named copper layer. Set its fixture
+temperature. Edge settings apply through all modeled board layers. A zone
+setting applies only to its selected fill and layer. Refilling the board
+can change the geometric contact even if the zone UUID stays the same.
+QuickTherm applies the setpoint to finite-volume cells touched by the
+geometry. A coarse grid can clamp a cell only partly covered by a contact.
+Refine the mesh and check the reported heat flow. Shared contacts with the same
+setpoint count their heat reaction once, and conflicting setpoints fail.
+
+Use **STEP package conduction…** in the same pane to generate heat within a steady solid-body model. Select a powered footprint, one connected STEP solid, its local planar contact face, an effective thermal conductivity and a target tetrahedron size. Pick a single PCB pad with a reviewed contact resistance, or choose **Lead / solder paths and adhesive**. Define pin, lead, exposed-pad and BGA-ball paths to actual saved pads in **Lead / solder contacts…**. An optional adhesive patch models a reviewed width, height, through-thickness conductivity and bond thickness. It is centered on the saved footprint origin, aligned with the board axes, and excludes overlapping pads and drilled voids.
+
+The solver distributes the part's power through the STEP solid, uses an isothermal contact face, and resolves heat entering the board through the configured paths. Parallel paths share heat according to their conductances and local board temperatures. A board fill or via spreads heat after it enters the board. Clear overlapping body RC and junction-to-board inputs for a STEP source to avoid counting a heat path twice.
+
+The model records STEP SHA-256, mesh count, contact heat flow and balance. Other package faces are adiabatic. The result is peak package-body temperature. Die junction, internal die/lead-frame materials, solder wetting, glue coverage and transient solid temperatures need separate data and models. Display geometry is loaded independently. [Contact equations and units](../docs/PACKAGE_CONDUCTION.md)
+
+For CLI use, put the reviewed settings inside `thermal_network_settings`
+and select `"thermal_model_kind": "multilayer"`:
+
+```json
+{
+  "fixed_temperature_boundaries": [
+    {"kind": "edge", "target": "left", "temperature_c": 20},
+    {"kind": "zone", "zone_id": "actual-saved-zone-uuid", "layer_id": 0, "temperature_c": 24}
+  ],
+  "step_component_models": {
+    "U1": {
+      "file": "C:/Projects/Example/package.step",
+      "sha256": "replace-with-reviewed-file-sha256",
+      "conductivity_w_m_k": 10,
+      "mesh_mm": 0.15,
+      "contact_face": "min_z",
+      "contact_pad_number": "1",
+      "contact_r_k_per_w": 1.0
+    }
+  }
+}
+```
+
+The boundary portion also applies to multilayer transients. The **Fixture
+conduction** switch controls mounting-hole, edge and zone heat rejection.
+STEP model files must remain available alongside saved study inputs.
+The native regression solves a 2 × 2 × 1 mm uniformly heated STEP slab with
+conductivity 10 W/(m K). Refinement from 1,395 to 9,959 tetrahedra moves the
+peak resistance from 12.7088 to 12.5617 K/W, versus an analytical 12.5 K/W.
+The same solid contributes 0.2 W through one saved native PCB pad and the
+board outline fixture removes 0.2 W. The board and STEP source hashes survive
+the run. [Gmsh OpenCASCADE geometry and tetrahedral mesh documentation](https://gmsh.info/doc/texinfo/).
 
 Enable **Transient · watch board heating** on the board tab. This selects the multilayer board model and opens **Transient setup**. Review the saved stackup, copper/dielectric conductivity, plating, emissivity and boundaries in **Board heat model**. Enter copper and dielectric volumetric heat capacities, initial temperature, duration, maximum solver step and stored frame interval; the displayed capacity defaults are illustrative assumptions. Heatsinks additionally need explicit heat capacities. The native default is a 10 s study with 0.1 s solver steps and 0.1 s stored frames. The solver lands on stored-frame times and schedule events, so a frame interval shorter than the maximum solver step also makes integration steps shorter. Neither interval changes the spatial mesh or establishes numerical convergence.
 
@@ -469,7 +527,9 @@ The PCM action uses the native KiCad Python runtime and launches a separate boun
 
 ### Inspecting the saved board in a thermal report
 
-The offline HTML report opens with an interactive full-board viewport. **Top** and **Bottom** show the corresponding saved footprint bounds, reference labels, Edge.Cuts, mounting drills, slots and vias; the bottom view is mirrored. Only the selected component and the component under the pointer show a reference and junction estimate. Hover a part for a temporary label, or select it in the view or sortable table to keep its label visible. Moving away clears the hover label; missing junction values remain unknown. Wheel zooms, drag pans, and **Fit board** resets the view. Hover exposed board space to read the nearest valid thermal field cell. Drilled voids and space outside the saved outline have no probe temperature.
+The offline HTML report opens with an interactive full-board viewport. **Top** and **Bottom** show the corresponding saved footprint bounds, reference labels, Edge.Cuts, mounting drills, slots and vias; the bottom view is mirrored. Only the selected component and the component under the pointer show a reference and junction estimate. Hover a part for a temporary label, or select it in the view or sortable table to keep its label visible. Moving away clears the hover label; missing junction values remain unknown. Wheel zooms, drag pans, and **Fit board** resets the view. Hover exposed board space to see the modeled field or layer, board coordinates, containing cell or nearest saved sample, and selected frame time. Drilled voids and unsupported portions of the selected field have no probe temperature. A pin keeps its original field as you browse other layers or time steps.
+
+Native and HTML part hover identify the footprint and show the saved power, modeled junction or body temperature, contact and sink temperatures, heat path and junction-limit status when the study provides them. A modeled body temperature does not substitute for a missing junction temperature.
 
 **3D overview** provides an orbitable board extrusion and saved footprint bounds on both faces. Package heights are illustrative and no STEP models are loaded. The report also embeds three offline Matplotlib plots: top board overlay, bottom board overlay and component temperature comparison with available limits. Junction, package case and board contact temperatures are separate quantities; a missing case temperature stays unknown. A thin-sheet solve supplies one shared midplane field on both faces, not independently calculated top and bottom surface temperatures. Drilled slots can be displayed even when the multilayer thermal-contact model does not support solving them.
 

@@ -107,6 +107,39 @@ def sampled_cells(bundle, layer='All copper', quantity='current_density', limit=
     return centers[indices], values[indices], count
 
 
+def add_orbit_preview(canvas, axes, detailed, xyz, values):
+    """Use a representative sample during a drag and restore the detailed view on release."""
+    limit = 1000
+    if len(values) <= limit:
+        return lambda: None
+    indices = np.unique(np.r_[np.linspace(0,len(values)-1,limit-2,dtype=int),
+                             np.argmin(values),np.argmax(values)])
+    points=xyz[indices]
+    preview=axes.scatter(*points.T,c=values[indices],cmap=detailed.cmap,norm=detailed.norm,
+                         s=5,alpha=.85,rasterized=True,visible=False,depthshade=False)
+
+    def press(event):
+        if (event.inaxes is axes and event.button in (1,2,3) and
+                not getattr(getattr(canvas,'toolbar',None),'mode','')):
+            detailed.set_visible(False)
+            preview.set_visible(True)
+
+    def release(_event):
+        if preview.get_visible():
+            preview.set_visible(False)
+            detailed.set_visible(True)
+            canvas.draw_idle()
+
+    connections=[canvas.mpl_connect('button_press_event',press),
+                 canvas.mpl_connect('button_release_event',release)]
+
+    def disconnect():
+        for cid in connections:
+            canvas.mpl_disconnect(cid)
+
+    return disconnect
+
+
 def write_volume_report(path,bundle,*,pocket_kivi=False):
     """Export offline orbit/pan/zoom views and exact sampled cell probes."""
     import json

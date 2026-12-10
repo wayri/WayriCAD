@@ -337,8 +337,9 @@ def analyze_power_sources(board, *, environment, ambient_c, references,
     CalculiX solves a board surface field from power and its declared boundary.
     Package junction temperatures remain unknown until RÎ¸JB is supplied.
     """
-    if environment not in ("air", "vacuum", "forced_air", "potting", "sealed"):
-        raise ValueError("Environment must be 'air' or 'vacuum'.")
+    from .thermal_environments import ENVIRONMENTS
+    if environment not in ENVIRONMENTS:
+        raise ValueError("Choose a supported thermal environment.")
     ambient = _finite(ambient_c, "Ambient temperature")
     selected = [str(ref).strip() for ref in references or ()]
     if (not selected and not allow_empty) or len(set(selected)) != len(selected) or any(not ref for ref in selected):

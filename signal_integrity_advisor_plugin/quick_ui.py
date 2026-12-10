@@ -2,6 +2,7 @@
 from pathlib import Path
 from types import SimpleNamespace
 import threading
+import sys
 import copy
 from datetime import datetime
 from uuid import uuid4
@@ -210,6 +211,10 @@ class QuickSIPanel(wx.Panel):
         form.Add(self.blender,0,wx.EXPAND|wx.TOP,6)
         self.export_circuit_button=wx.Button(left,label='Export KiCad circuit…');self.export_circuit_button.Disable()
         self.export_circuit_button.Bind(wx.EVT_BUTTON,lambda event:self._start_circuit_export(False));form.Add(self.export_circuit_button,0,wx.EXPAND|wx.TOP,6)
+        self.run_ibis_button=wx.Button(left,label='Run IBIS transient…')
+        self.run_ibis_button.Disable()
+        self.run_ibis_button.Bind(wx.EVT_BUTTON,lambda event:self._start_circuit_export(False, run_native=True))
+        form.Add(self.run_ibis_button,0,wx.EXPAND|wx.TOP,6)
         self.copy_circuit_button=wx.Button(left,label='Copy circuit…');self.copy_circuit_button.Disable()
         self.copy_circuit_button.SetToolTip('Create a model bundle, then copy KiCad schematic clipboard text.')
         self.copy_circuit_button.Bind(wx.EVT_BUTTON,lambda event:self._start_circuit_export(True));form.Add(self.copy_circuit_button,0,wx.EXPAND|wx.TOP,6)
@@ -231,7 +236,8 @@ class QuickSIPanel(wx.Panel):
         self.results_splitter=wx.SplitterWindow(self.workspace_splitter,style=wx.SP_LIVE_UPDATE|wx.SP_3D)
         self.results_splitter.SetMinimumPaneSize(self.FromDIP(120));self.results_splitter.SetSashGravity(.7)
         view_host=wx.Panel(self.results_splitter);right=wx.BoxSizer(wx.VERTICAL);self.views=wx.Notebook(view_host)
-        route=wx.Panel(self.views);route_sizer=wx.BoxSizer(wx.VERTICAL);self.preview=preview_class(route);self.preview.on_pick=self._pick_route_item;route_sizer.Add(self.preview,1,wx.EXPAND)
+        route=wx.Panel(self.views);route_sizer=wx.BoxSizer(wx.VERTICAL);self.preview=preview_class(route);self.preview.on_pick=self._pick_route_item
+        self.preview.refit_on_resize=True;route_sizer.Add(self.preview,1,wx.EXPAND)
         from .preview_kit import add_zoom_toolbar
         add_zoom_toolbar(route,self.preview,route_sizer);route.SetSizer(route_sizer);self.views.AddPage(route,'Route')
         from .eye_ui import EyePanel
@@ -926,6 +932,11 @@ class QuickSIPanel(wx.Panel):
         event.Skip()
 
     def cancel_run(self,event=None):
+        if self._circuit_busy:
+            self._circuit_generation+=1
+            self.cancel_button.Disable()
+            self.status.SetLabel('Cancelling the circuit job…')
+            return
         self.changed(None);self.status.SetLabel('Cancelling analysis…')
 
     def _inputs(self):
@@ -1215,6 +1226,15 @@ class QuickSIPanel(wx.Panel):
         self.preview.Refresh()
         self.workspace.highlight_pcb_selection(self.workspace._follow_ids)
         rows=[('Line model','User assumptions' if values.get('z0_ohm') is not None or values.get('epsilon_eff') is not None else 'Board geometry / unresolved terms retained'),('Route',f'{path.net_name}: {path.start_pad} → {path.end_pad}'),('Length / geometry',f'{path.length_mm:.3f} mm; {path.track_count} tracks, {path.via_count} vias, {path.zone_count} zones')]
+        intent = report.get('path', {}).get('routing_intent', {})
+        if intent.get('profile_name'):
+            rows.append(('KiCad tuning profile', intent['profile_name']))
+            if intent.get('target_impedance_ohm') is not None:
+                rows.append(('KiCad impedance target', f"{intent['target_impedance_ohm']:g} Ω · {intent['profile_type']}"))
+            for layer in path.layers:
+                refs = intent.get('layers', {}).get(layer, {}).get('reference_layers')
+                if refs:
+                    rows.append((f'{layer} declared reference', ', '.join(refs)))
         from .setup_guide import readiness_rows
         rows += readiness_rows(report)
         for key,label,unit in [('delay_ns','One-way delay',' ns'),('electrical_length_deg','Electrical length',' deg'),('delay_to_rise_ratio','Delay / rise time',''),('z0_ohm','Uniform Z0',' ohm'),('source_reflection','Source reflection Γ',''),('load_reflection','Load reflection Γ',''),('first_load_step_per_source_step','First load step / source step',''),('series_match_candidate_ohm','Series-match candidate',' ohm')]:
@@ -1289,6 +1309,7 @@ class QuickSIPanel(wx.Panel):
         ready=self._analysis_board is None and not (self._closed or self._busy or self._circuit_busy) and (
             self.report is not None or bool(self.study_report and any('report' in case for case in self.study_report['cases'])))
         self.export_circuit_button.Enable(ready);self.copy_circuit_button.Enable(ready)
+        self.run_ibis_button.Enable(ready and sys.platform=='win32')
         if hasattr(self,'blender'):self.blender.Enable(ready)
 
     def export_blender(self,event=None):
@@ -1351,7 +1372,7 @@ class QuickSIPanel(wx.Panel):
             return [completed[index] for index in dialog.GetSelections()]
         finally:dialog.Destroy()
 
-    def _start_circuit_export(self,copy_to_clipboard):
+    def _start_circuit_export(self,copy_to_clipboard,*,run_native=False):
         if self._closed or self._busy or self._circuit_busy:return
         try:
             if not self.saved_board:
@@ -1389,8 +1410,9 @@ class QuickSIPanel(wx.Panel):
                 raise ValueError('Saved PCB or rules changed while configuring export. Refresh the saved PCB and rerun.')
             model_stamps=_model_source_stamps(record[role]['path'] for record in records for role in ('source','sink'))
             generation=self._circuit_generation
-            self._circuit_busy=True;self._update_circuit_buttons()
-            self.status.SetLabel('Building KiCad circuit and copying reviewed IBIS files in a worker…')
+            self._circuit_busy=True;self.cancel_button.Enable();self._update_circuit_buttons()
+            self.status.SetLabel('Building the KiCad circuit and running nonlinear IBIS…' if run_native else
+                                 'Building the KiCad circuit and bundling reviewed IBIS files…')
 
             def work():
                 result=error=None
@@ -1404,6 +1426,10 @@ class QuickSIPanel(wx.Panel):
                     guard()
                     result=export_circuit(records,destination,options,guard=guard)
                     guard()
+                    if run_native:
+                        from .native_ibis import run_native as simulate
+                        result['native_result']=simulate(result,cancelled=lambda:self._closed or generation!=self._circuit_generation)
+                    guard()
                 except Exception as caught:error=caught
                 if not self._closed:
                     try:wx.CallAfter(self._circuit_finished,generation,fingerprints,model_stamps,destination,copy_to_clipboard,result,error)
@@ -1413,11 +1439,48 @@ class QuickSIPanel(wx.Panel):
         except Exception as error:
             self.status.SetLabel(str(error))
 
+    def _show_ibis_waveforms(self, result):
+        try:
+            from matplotlib import colormaps
+            from matplotlib.figure import Figure
+            from wayricad_runtime.project_results_ui import _canvas_types
+            Canvas, Toolbar = _canvas_types()
+        except ImportError:
+            self.status.SetLabel(self.status.GetLabel()+' · Matplotlib required for the in-app plot.')
+            return
+
+        frame=wx.Frame(self,title='Quick SI · IBIS transient',size=(1000,650))
+        layout=wx.BoxSizer(wx.VERTICAL)
+        panel=wx.Panel(frame)
+        panel.SetSizer(layout)
+        figure=Figure(layout='constrained')
+        axes=figure.add_subplot()
+        time_ns=[value*1e9 for value in result['time_s']]
+        colors=colormaps['tab20']
+        cases={case:index for index,case in enumerate(dict.fromkeys(row['case_id'] for row in result['waveforms']))}
+        for row in result['waveforms']:
+            axes.plot(time_ns,row['voltage_v'],color=colors(cases[row['case_id']] % 20),
+                      linestyle='--' if row['role']=='sink' else '-',
+                      label=row['case_id']+' · '+('Receiver' if row['role']=='sink' else 'Driver'))
+        axes.set(xlabel='Time (ns)',ylabel='Pad voltage (V)')
+        axes.grid(alpha=.25)
+        axes.legend(fontsize='small')
+        canvas=Canvas(panel,-1,figure)
+        toolbar=Toolbar(canvas)
+        if hasattr(toolbar,'Realize'):
+            toolbar.Realize()
+        layout.Add(toolbar,0,wx.EXPAND)
+        layout.Add(canvas,1,wx.EXPAND)
+        frame.Show()
+        canvas.draw_idle()
+
     def _circuit_finished(self,generation,fingerprints,model_stamps,destination,copy_to_clipboard,result,error):
         if self._closed:return
         self._circuit_busy=False;self._update_circuit_buttons()
+        if hasattr(self,'cancel_button') and not self._busy:
+            self.cancel_button.Disable()
         if generation!=self._circuit_generation:
-            self.status.SetLabel('Inputs changed during circuit export. Any generated bundle needs review; clipboard was not changed.')
+            self.status.SetLabel('Circuit job cancelled or superseded. Clipboard contents retained. Review any generated circuit bundle before reuse.')
             return
         if error:
             self.status.SetLabel('Circuit export failed: '+str(error));return
@@ -1427,6 +1490,13 @@ class QuickSIPanel(wx.Panel):
                 raise ValueError('Saved PCB or rules changed after circuit export; clipboard was not changed.')
             if _model_source_stamps(model_stamps)!=model_stamps:
                 raise ValueError('IBIS model file changed after circuit export; clipboard was not changed. Reload the model and export again.')
+            if 'native_result' in result:
+                native=result['native_result']
+                from .native_ibis import write_result
+                waveform_path=write_result(result,native)
+                self.status.SetLabel('Native IBIS transient solved · '+str(waveform_path))
+                self._show_ibis_waveforms(native)
+                return
             if copy_to_clipboard:
                 if not wx.TheClipboard.Open():raise ValueError('Clipboard is busy; the circuit bundle was created but could not be copied.')
                 try:

@@ -55,6 +55,8 @@ class IbisNativeUITests(unittest.TestCase):
         self.pane._current['source'] = model
         self.pane._current['sink'] = model
         self.pane.set_context('DATA', 'U1.1', 'U2.2')
+        self.assertEqual(list(self.pane._controls['source']['pin'].GetItems()), ['1', '4', 'A.1'])
+        self.assertEqual(list(self.pane._controls['sink']['pin'].GetItems()), ['2'])
         self.assertIsNone(self.pane.assignment('DATA', 'source', 'U1.1'))
         self.assertEqual(self.pane.assignment('DATA', 'sink', 'U2.2')['model'], 'RX')
         self.pane._controls['source']['model'].SetStringSelection('TX')
@@ -78,8 +80,9 @@ class IbisNativeUITests(unittest.TestCase):
     def test_changed_file_requires_new_selection_and_stale_load_is_ignored(self):
         first = catalog()
         self.pane._catalogs[first['path']] = first
-        self.pane._current['source'] = first
+        self.pane._current.update(source=first, sink=first)
         self.pane.set_context('DATA', 'U1.1', 'U2.2')
+        self.assertEqual(self.pane.assignment('DATA', 'sink', 'U2.2')['sha256'], 'a'*64)
         self.pane._controls['source']['model'].SetStringSelection('TX')
         self.pane._selection_changed('source', 'model')
         self.assertIsNotNone(self.pane.assignment('DATA', 'source', 'U1.1'))
@@ -89,6 +92,10 @@ class IbisNativeUITests(unittest.TestCase):
         context = self.pane._context
         self.pane._loaded('source', serial, context, changed, None)
         self.assertIsNone(self.pane.assignment('DATA', 'source', 'U1.1'))
+        self.assertIsNone(self.pane.assignment('DATA', 'sink', 'U2.2'))
+        self.assertEqual(self.pane._current['sink']['sha256'], 'b'*64)
+        self.pane._selection_changed('sink', 'model')
+        self.assertEqual(self.pane.assignment('DATA', 'sink', 'U2.2')['sha256'], 'b'*64)
         self.pane._controls['source']['model'].SetStringSelection('TX')
         self.pane._selection_changed('source', 'model')
         self.assertEqual(self.pane.assignment('DATA', 'source', 'U1.1')['sha256'], 'b'*64)
@@ -104,7 +111,7 @@ class IbisNativeUITests(unittest.TestCase):
         labels = []
         QuickSIPanel._circuit_finished(fake, 3, {}, {}, 'unused', True,
                                        {'clipboard_text': 'must not copy'}, None)
-        self.assertIn('clipboard was not changed', labels[-1])
+        self.assertIn('Clipboard contents retained', labels[-1])
         fake.report = {'path': {'net_name': 'DATA', 'start_pad': 'U1.1', 'end_pad': 'U2.2'}}
         fake.study_report = None
         fake._circuit_generation = 4

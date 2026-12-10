@@ -1,5 +1,6 @@
 """Compact local routing forms: primary choices first, detailed controls on demand."""
 import wx
+from .layout import bind_viewport_focus
 from .readable_choice import ReadableComboBox
 from .preview import GeometryPreview
 from .routing import FanoutPlanner, StitchingPlanner, netclass_names, copper_layer_names
@@ -22,19 +23,21 @@ def _base(frame,title):
     panel=wx.Panel(frame);root=wx.BoxSizer(wx.VERTICAL)
     workspace=wx.SplitterWindow(panel,style=wx.SP_LIVE_UPDATE|wx.SP_3D);workspace.SetMinimumPaneSize(210);workspace.SetSashGravity(0)
     frame.workspace_splitter=workspace
-    left=wx.ScrolledWindow(workspace,style=wx.VSCROLL);left.SetScrollRate(0,12);left.SetMinSize((210,1))
+    left=wx.ScrolledWindow(workspace,style=wx.VSCROLL|wx.HSCROLL);left.SetScrollRate(8,12);left.SetMinSize((210,1))
     settings=wx.BoxSizer(wx.VERTICAL)
     frame.settings_pane=left
     heading=wx.StaticText(left,label=title);heading.SetFont(heading.GetFont().Bold())
     settings.Add(heading,0,wx.BOTTOM,12)
     right=wx.Panel(workspace);preview=wx.BoxSizer(wx.VERTICAL)
-    results=wx.SplitterWindow(right,style=wx.SP_LIVE_UPDATE|wx.SP_3D);results.SetMinimumPaneSize(80);results.SetSashGravity(.7)
+    results=wx.SplitterWindow(right,style=wx.SP_LIVE_UPDATE|wx.SP_3D);results.SetMinimumPaneSize(80);results.SetSashGravity(1)
     frame.results_splitter=results
     drawing=wx.Panel(results);drawing_sizer=wx.BoxSizer(wx.VERTICAL)
     bar=wx.BoxSizer(wx.HORIZONTAL);label=wx.StaticText(drawing,label='Board preview')
     label.SetFont(label.GetFont().Bold());bar.Add(label,1,wx.ALIGN_CENTER_VERTICAL)
     grid=wx.CheckBox(drawing,label='Grid');bar.Add(grid,0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,10)
-    fit=wx.Button(drawing,label='Fit',size=(58,-1));bar.Add(fit,0)
+    fit=wx.Button(drawing,label='Fit',size=(58,-1));bar.Add(fit,0,wx.RIGHT,6)
+    frame.viewport_focus=focus=wx.ToggleButton(drawing,label='Focus view',style=wx.BU_EXACTFIT)
+    bar.Add(focus,0)
     drawing_sizer.Add(bar,0,wx.EXPAND|wx.BOTTOM,8)
     frame.geometry_preview=GeometryPreview(drawing,'Choose pads or a net, then click Preview.')
     frame.geometry_preview.SetMinSize((160,100))
@@ -54,12 +57,15 @@ def _base(frame,title):
     toggle=wx.ToggleButton(right,label='Candidate details and rejected items');frame.details_toggle=toggle
     def show_details(event):
         if toggle.GetValue():
-            details.Show();results.SplitHorizontally(drawing,details,max(100,round(results.GetClientSize().height*.65)))
+            height = results.GetClientSize().height
+            drawer = min(frame.FromDIP(158), max(frame.FromDIP(96), height//4))
+            details.Show();results.SplitHorizontally(drawing,details,-drawer)
         elif results.IsSplit():results.Unsplit(details);details.Hide()
         right.Layout()
     toggle.Bind(wx.EVT_TOGGLEBUTTON,show_details);preview.Add(toggle,0,wx.EXPAND|wx.TOP,8)
-    right.SetSizer(preview);workspace.SplitVertically(left,right,320)
-    root.Add(workspace,1,wx.EXPAND|wx.ALL,16)
+    right.SetSizer(preview);workspace.SplitVertically(left,right,294)
+    bind_viewport_focus(focus, ((workspace,left),(results,details)),panel_controls=(toggle,))
+    root.Add(workspace,1,wx.EXPAND|wx.ALL,10)
     frame.status=wx.StaticText(panel,label='Preview changes before applying them to the board.')
     root.Add(frame.status,0,wx.EXPAND|wx.LEFT|wx.RIGHT,16)
     left.SetSizer(settings);panel.SetSizer(root)

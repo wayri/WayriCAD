@@ -391,6 +391,7 @@ class Window(wx.Frame):
         self.isolate_button.Bind(wx.EVT_TOGGLEBUTTON,self.toggle_isolation)
         toolbar.Add(self.isolate_button,0,wx.RIGHT|wx.BOTTOM,5)
         self.sidebar_button=wx.ToggleButton(p,label='Findings / tools');self.sidebar_button.SetValue(True)
+        self.sidebar_button.SetToolTip('Hide the review sidebar to give the board the full viewport.')
         self.sidebar_button.Bind(wx.EVT_TOGGLEBUTTON,self.toggle_review_sidebar)
         toolbar.Add(self.sidebar_button,0,wx.BOTTOM,5)
         s.Add(toolbar,0,wx.EXPAND)
@@ -486,21 +487,29 @@ class Window(wx.Frame):
         ds.Add(self.scene_legend,0,wx.BOTTOM,8);display.SetSizer(ds);tabs.AddPage(display,'Display')
         rs.Add(tabs,1,wx.EXPAND);right.SetSizer(rs);split.SetMinimumPaneSize(240);split.SetSashGravity(1)
         split.SplitVertically(left,right,800);s.Add(split,1,wx.EXPAND);p.SetSizer(s)
-        self._review_sidebar_width=300;self._updating_findings=False
+        self._review_sidebar_width=self.FromDIP(300);self._updating_findings=False
         wx.CallAfter(self.initial_review_layout)
         self.update_finding_actions()
 
     def initial_review_layout(self):
         if not self or self.IsBeingDeleted():return
-        self.review_split.SetSashPosition(max(240,self.review_split.GetClientSize().width-300))
+        self._position_review_sidebar(initial=True)
         self.finding_split.SetSashPosition(max(70,self.finding_split.GetClientSize().height-180))
+
+    def _position_review_sidebar(self, initial=False):
+        split=self.review_split
+        width=split.GetClientSize().width
+        minimum=split.GetMinimumPaneSize()
+        available=round(width*.34) if initial else width-minimum
+        inspector=max(minimum,min(self._review_sidebar_width,available))
+        split.SetSashPosition(max(minimum,width-inspector))
 
     def toggle_review_sidebar(self,event=None):
         split=self.review_split
         if self.sidebar_button.GetValue():
             if not split.IsSplit():
                 split.SplitVertically(self.review_canvas,self.review_sidebar)
-                split.SetSashPosition(max(240,split.GetClientSize().width-self._review_sidebar_width))
+                self._position_review_sidebar()
         elif split.IsSplit():
             self._review_sidebar_width=max(240,self.review_sidebar.GetSize().width)
             split.Unsplit(self.review_sidebar)

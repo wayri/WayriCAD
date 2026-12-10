@@ -1,0 +1,3 @@
+interface:
+  display_name: "WayriCAD"
+  short_description: "Run KiCad analyses, probe results, and review evidence"

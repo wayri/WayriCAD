@@ -2,6 +2,8 @@
 
 <img src="icon.png" width="64" height="64" alt="Trace Refiner icon">
 
+Use **Focus view** beside Compare to give Before, After or Side by side more space. **Exit focus** restores setup and proposals.
+
 Remove small routing jogs or center off-center track contacts on an open KiCad 10 PCB. Choose **Routing jogs** or the separate **Pad / via centering** tab, preview the changes, validate them with native KiCad connectivity and DRC, then apply. This tool adjusts existing tracks; it does not route missing connections or tune signals.
 
 | Start here | Reference |

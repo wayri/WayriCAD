@@ -2,6 +2,8 @@
 
 <img src="icon.png" width="64" height="64" alt="Component Arranger icon">
 
+Use **Focus view** beside the board-side selector to enlarge the arrangement. **Exit focus** restores setup and the summary.
+
 | Start here | Link |
 |---|---|
 | Download and install | [Latest release](https://github.com/wayri/WayriCAD/releases/latest) · [Installation guide](../docs/INSTALLATION.md) |

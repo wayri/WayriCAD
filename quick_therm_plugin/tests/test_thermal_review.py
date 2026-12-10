@@ -3,7 +3,7 @@
 import unittest
 
 from quick_therm_plugin.thermal_review import (
-    cursor_readout, evaluate_limits, parse_temperature, sample_probes,
+    ThermalProbeIndex, component_context, cursor_readout, cursor_text, evaluate_limits, parse_temperature, sample_probes,
 )
 
 
@@ -84,6 +84,59 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(bottom["temperature_c"], 29)
         self.assertIsNone(bottom["junction_c"])
         self.assertFalse(cursor_readout(view, network, 11, 3, "top")["on_board"])
+
+
+    def test_named_field_and_pin_use_exact_same_cell_even_at_shared_edge(self):
+        view = {"outline_status": "valid", "outline": [{
+            "outer_mm": [[0, 0], [10, 0], [10, 10], [0, 10]], "holes_mm": []}],
+            "drills": [{"contour_mm": [[5, 5], [6, 5], [6, 6], [5, 6]]}]}
+        field = {"name": "In1.Cu", "z_mm": 0.27,
+                 "x_centers_mm": [1, 6], "y_centers_mm": [1, 6],
+                 "x_edges_mm": [0, 2, 10], "y_edges_mm": [0, 2, 10],
+                 "values_c": [[31, 35], [33, None]]}
+        network = {"display_time_s": 0.1, "layers": [
+            {**field, "name": "F.Cu", "values_c": [[41, 45], [43, 40]]}, field]}
+        info = cursor_readout(view, network, 2, 1, "top", layer="In1.Cu")
+        pin = sample_probes(view, network, [{"x_mm": 2, "y_mm": 1, "layer": "In1.Cu"}])[0]
+        for key in ("temperature_c", "field_layer", "field_z_mm", "cell_center_mm",
+                    "cell_bounds_mm", "display_time_s"):
+            self.assertEqual(info[key], pin[key])
+        self.assertEqual(info["temperature_c"], 35)
+        self.assertEqual(info["cell_center_mm"], [6, 1])
+        self.assertEqual(info["cell_bounds_mm"], [2, 0, 10, 2])
+        self.assertEqual(info["field_z_mm"], 0.27)
+        self.assertEqual(info["field_method"], "containing cell")
+        self.assertEqual(cursor_readout(view, network, 2, 1, "top")["temperature_c"], 45)
+        self.assertIsNone(cursor_readout(view, network, 2, 1, "top", layer="B.Cu")["temperature_c"])
+        self.assertFalse(cursor_readout(view, network, 5.5, 5.5, "top")["on_board"])
+        index = ThermalProbeIndex(view)
+        for x, y in ((2, 1), (5.5, 5.5), (7, 7), (12, 7)):
+            self.assertEqual(cursor_readout(view, network, x, y, "top", layer="In1.Cu"),
+                             cursor_readout(view, network, x, y, "top", layer="In1.Cu", index=index))
+        unknown = cursor_readout(view, network, 7, 7, "top", layer="In1.Cu")
+        self.assertTrue(unknown["on_board"])
+        self.assertIsNone(unknown["temperature_c"])
+
+    def test_exact_projected_part_distinguishes_body_from_unknown_junction(self):
+        view = {"outline_status": "valid", "outline": [{
+            "outer_mm": [[0, 0], [10, 0], [10, 10], [0, 10]], "holes_mm": []}],
+            "components": [
+                {"id": "u1", "reference": "U1", "position_mm": [3, 3], "side": "top", "junction_c": 99},
+                {"id": "u2", "reference": "U2", "position_mm": [8, 8], "side": "bottom",
+                 "value": "Thermal pad", "junction_c": 54}]}
+        network = {"display_time_s": 0.2, "components": [{
+            "reference": "U2", "temperature_kind": "body", "component_temperature_c": 41.3,
+            "junction_c": None, "board_site_c": 38.1, "power_w": 0.75, "heat_path": "board"}]}
+        check = {"rows": [{"reference": "U2", "maximum_c": 80, "status": "PASS"}]}
+        info = cursor_readout(view, network, 3, 3, "top", component_id="u2", limits=check)
+        self.assertEqual(info["component"], component_context(view, network, "U2", limits=check))
+        self.assertEqual(info["component"]["body_c"], 41.3)
+        self.assertEqual(info["component"]["board_site_c"], 38.1)
+        self.assertEqual(info["component"]["limit_status"], "UNKNOWN")
+        self.assertIsNone(info["junction_c"])
+        self.assertIn("body 41.3 °C", cursor_text(info))
+        self.assertIn("Tj unknown", cursor_text(info))
+        self.assertIsNone(cursor_readout(view, network, 3, 3, "top", pick_component=False)["component"])
 
 
 if __name__ == "__main__":

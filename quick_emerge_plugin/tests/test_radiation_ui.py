@@ -136,13 +136,22 @@ class RadiationWorkspaceTests(unittest.TestCase):
         self.assertIsNone(overview.cut_view.renderer)
         self.assertFalse(f.radiation_overview_button.IsEnabled())
 
-    def test_overview_resize_stacks_views_on_narrow_window(self):
+    def test_overview_preserves_full_height_and_switches_on_narrow_window(self):
         f=self.frame;f.install_result(self.result());f.show_radiation_overview();wx.Yield()
-        f.SetSize((980,700));wx.Yield()
+        f.SetSize((980,700));f.Layout();wx.Yield()
         overview=f.radiation_overview
-        if overview.GetClientSize().width < overview.FromDIP(850):
-            self.assertEqual(overview.splitter.GetSplitMode(),wx.SPLIT_HORIZONTAL)
+        self.assertLess(overview.GetClientSize().width,overview.FromDIP(1000))
+        self.assertFalse(overview.splitter.IsSplit())
+        self.assertTrue(overview.scene_view.IsShownOnScreen())
+        self.assertGreater(overview.scene_view.GetSize().height,overview.GetClientSize().height*.7)
+        overview.view_choice.SetSelection(3);overview._layout_views();wx.Yield()
+        self.assertTrue(overview.cut_view.IsShownOnScreen())
+        self.assertFalse(overview.scene_view.IsShownOnScreen())
         self.assertIsNotNone(overview.cut_view.renderer)
+        overview.view_choice.SetSelection(1);overview._layout_views();wx.Yield()
+        self.assertEqual(overview.splitter.GetSplitMode(),wx.SPLIT_HORIZONTAL)
+        self.assertTrue(overview.cut_view.IsShownOnScreen())
+        self.assertTrue(overview.scene_view.IsShownOnScreen())
 
     def test_both_views_and_dimension_switch_preserve_radiation_kind(self):
         f=self.frame;result=self.result();before=copy.deepcopy(result);f.install_result(result)
