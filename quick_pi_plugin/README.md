@@ -1,5 +1,7 @@
 # WayriCAD Quick PI
 
+[Web quick start for PCB voltage drop and power integrity](https://wayri.github.io/wayricad/quick-pi/)
+
 Newer saved PCB files use the [shared read-only conversion adapter](../docs/SAVED_BOARD_ANALYSIS.md).
 KiCad 10 retains its direct native load path. The KiCad 10 helper is still
 required; unsupported newer-format features are refused without changing sources.

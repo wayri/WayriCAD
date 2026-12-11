@@ -1,5 +1,7 @@
 # WayriCAD Trace, Via and Plane RLC
 
+[Web quick start for PCB trace impedance and RLC extraction](https://wayri.github.io/wayricad/trace-rlc/)
+
 <img src="resources/icon-96.png" width="96" height="96" alt="WayriCAD Trace RLC / Impedance Analyzer icon">
 
 | Start here | Link |

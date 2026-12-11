@@ -1,5 +1,7 @@
 # WayriCAD Quick SI
 
+[Web quick start for KiCad signal integrity and return-path analysis](https://wayri.github.io/wayricad/quick-si/)
+
 
 ## KiCad tuning profiles and routing rules
 

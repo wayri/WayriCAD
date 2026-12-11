@@ -1,5 +1,7 @@
 # <img src="resources/icon-96.png" width="48" height="48" alt="QuickTherm icon"> WayriCAD QuickTherm
 
+[Web quick start for KiCad PCB thermal simulation](https://wayri.github.io/wayricad/quicktherm/)
+
 ## Quick start
 
 1. Open **Components** and enter dissipated watts for the heat-producing parts.

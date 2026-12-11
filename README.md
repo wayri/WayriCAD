@@ -13,10 +13,13 @@
 
 | Start with | Use |
 | --- | --- |
+| Check trace impedance or extract parasitics from a routed PCB | [Trace RLC getting started](trace_impedance_plugin/ReadMe.md) |
 | Check voltage drop on a power rail | [Quick PI getting started](quick_pi_plugin/README.md) |
 | Review a signal while routing in KiCad 10 | [Quick SI Native Live](signal_integrity_advisor_plugin/USER_GUIDE.md) |
 | Inspect PCB hotspots or thermal transients | [QuickTherm getting started](quick_therm_plugin/QUICK_THERM_USER_GUIDE.md) |
 | Generate a BGA or connector escape | [Fanout styles and examples](fanout_generator_plugin/ReadMe.md) |
+
+Web quick starts for [trace impedance and RLC extraction](https://wayri.github.io/wayricad/trace-rlc/), [PCB voltage drop and power integrity](https://wayri.github.io/wayricad/quick-pi/), [signal integrity and return paths](https://wayri.github.io/wayricad/quick-si/) and [PCB thermal simulation](https://wayri.github.io/wayricad/quicktherm/).
 
 [![WayriCAD in action: board-level power integrity, 3D thermal analysis, AESA beam steering, antenna fields, magnetic modelling and signal eye diagrams](docs/images/wayricad-showcase.png)](docs/images/wayricad-showcase.png)
 
