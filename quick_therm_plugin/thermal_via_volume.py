@@ -90,6 +90,8 @@ def build_via_coupon(via, layers, *, half_width_mm, pitch_mm, sector_count, plat
             or abs(strata[0][0]) > 1e-8 or any(a[2] >= b[0] for a, b in zip(strata, strata[1:]))):
         raise ValueError("The copper stack needs exterior flashed lands and separated physical foils.")
 
+    strata[0] = (0., *strata[0][1:])
+
     # Exact physical interfaces and copper midplanes are retained in every mesh.
     thickness = strata[-1][2]
     boundaries = sorted({0., thickness, *(max(0., depth) for slab in strata for depth in slab[:3])})

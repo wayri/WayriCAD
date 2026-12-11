@@ -27,6 +27,7 @@ def solve(mesh):
 class ViaVolumeTests(unittest.TestCase):
     def test_linear_solution_and_positive_downward_wall_heat(self):
         via,layers,settings = inputs()
+        layers[0]["z_mm"] = math.nextafter(layers[0]["z_mm"], math.inf)
         mesh,evidence,indices = build_via_coupon(via,layers,**settings)
         result,audit = solve(mesh)
         z = mesh["nodes_mm"][:,2]
