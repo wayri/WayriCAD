@@ -365,7 +365,7 @@ Component labels appear only for the selected part or the part under the pointer
 
 Choose Top, Bottom or 3D. The 3D view fits the full board and loaded parts as the camera orbits and the window resizes. Drag to orbit, Shift-drag to pan, and use the wheel to zoom. Fit restores the whole scene after a manual pan or zoom. Hover over a board cell or component. Click with Probe enabled to pin a board reading. Values follow the selected field and stored time frame.
 
-**STEP parts** loads the saved STEP geometry of the selected heat sources using KiCad and FreeCAD. It is enabled in the simple workflow and can be switched off for a board-only run. The viewport reports unavailable models and draws their saved footprint outlines. A gray STEP body has no temperature result. Small dots mark source locations when a body is unavailable. Choose **Details → Load all STEP parts** to add the available models for the rest of the PCB without a new solve. The fast view shows the exterior fields and prioritizes powered STEP bodies within its triangle budget. **Details → Full 3D detail** adds the omitted loaded bodies, drills and internal layers.
+Use the STEP selector above the board to choose **STEP: Analyzed parts**, **STEP: All parts** or **STEP: Off**. The default loads saved models for the analyzed parts through KiCad and FreeCAD. **STEP: All parts** includes other available board models while prioritizing analyzed parts within the mesh and display budgets. Switch scope after a solve to update the display without recomputing temperatures. Unavailable models retain their saved footprint outlines and coverage diagnostics. A gray STEP body carries no component temperature result. Small dots mark source locations where body geometry is unavailable. **Details → Full 3D detail** shows loaded bodies and internal copper layers beyond the fast exterior overview.
 
 The offline HTML report includes interactive board views, component temperature probes and time curves alongside printable snapshots. Saved spatial views default to **Smooth gradient**, using the native inferno color map and selected-field temperature scale. **Solver cells** exposes the raw cell display. Layer selection and computed transient frames retain the smooth view; probes still return the saved cell/sample values. Missing cells, board cutouts and drilled voids stay blank, and smoothing does not add a solved field to component-only results. Unknown junction temperatures remain unknown without explicit RθJB; coordinate probes in other analysis tools do not imply a solved field. See [analysis interactions](../docs/ANALYSIS_INTERACTIONS.md).
 
@@ -374,6 +374,37 @@ Air, vacuum, forced air, potting, sealed-enclosure and low-pressure modes are av
 For **Low pressure**, enter absolute pressure (0–101325 Pa, exclusive) and a reviewed effective gas heat-transfer coefficient (W/m²K) under **Environment boundaries**. The desktop applies that coefficient to board faces and exposed virtual sinks. A value of zero omits gas heat transfer; radiation and the selected fixture paths continue to use their declared inputs. Declare any direct component surface coefficient for the same pressure. The solver records pressure and uses the entered coefficient rather than computing it from pressure, gas species, flow or rarefaction. Use **Vacuum** for zero pressure. The CLI accepts this mode through `--config` with `environment: "low_pressure"`, `thermal_model_kind: "multilayer"` and `thermal_network_settings` containing `ambient_pressure_pa` and `board_h_w_m2k`. Configs may supply a separate `sink_h_w_m2k`.
 
 In multilayer mode, **Environment boundaries** also lets you switch off surface convection, surface radiation or heat rejection through the selected mounts independently. Unchecking mounts keeps the saved selection for later studies. Board spreading and package-to-board conduction remain active. A steady powered region still needs a heat-rejection path. CLI multilayer settings can use `rejection_paths` with Boolean `convection`, `radiation` and `fixtures` keys; omitted switches keep their default on state.
+
+### Thermal vias and laminate conductivity
+
+QuickTherm's layered model follows each saved plated via's layer span and uses the finished drill and entered plating thickness to compute the metal wall's axial conductance. Plated slots use the actual capsule-wall cross-section. The default uses the global plating input and models the bore as unfilled. Use the saved via ID from `board_thermal_view.drills` in a previous JSON result to attach fabrication-specific overrides.
+
+In a multilayer `--config` JSON, add these entries to the existing `thermal_network_settings` object. The via ID is an example.
+
+```json
+{
+  "dielectric_k_w_mk": 0.7,
+  "dielectric_through_k_w_mk": 0.3,
+  "via_construction": {
+    "00000000-0000-0000-0000-000000000001": {
+      "plating_mm": 0.025,
+      "fill_k_w_mk": 3.0
+    }
+  }
+}
+```
+
+Use reviewed material data. The optional laminate entry controls through-plane conduction independently of the in-plane value and defaults to the in-plane value when omitted. A positive fill conductivity models a uniformly filled bore with perfect contact to the barrel and adds a parallel axial path. The model does not infer fill from tenting, via size or proximity to a powered part. The report lists the saved span, cross-section areas and axial conductance. Partial fills, backdrills and separate cap geometry need additional modeling. The layered solver uses a reduced-order contact stencil. When cell centers miss a circular barrel, it clips the plated wall to the active cells. The result reports subcell wall mappings and unresolved contacts separately. A recovered wall mapping alone cannot establish imported barrel Joule-loss coverage. Use mesh refinement to check a dense via field. The separate CalculiX board bridge has a narrower supported geometry and currently rejects drilled boards.
+
+### Coupled 3D volume studies
+
+In the board toolbar choose **Coupled 3D…**, then **Open mesh…** and **Solve**. The window keeps the layered board result and runs the coupled mesh independently. Switch between **3D temperature**, **Section temperature** and **Section materials** where supported by the mesh. Select the plane normal and position in millimetres, then click **Show section**. Click a section to probe its temperature. **Open via profiles…** accepts a profile file tied to the loaded mesh hash. Choose **Via profile** to see wall and land temperatures and axial heat flow where the prepared model supplies them.
+
+The standalone conformal via model uses a selected saved circular through-via, a hollow bore, copper wall and flashed lands as separate tetrahedral regions. Its local temperature field depends on the declared coupon boundaries. The whole-board Marble reference uses an equivalent axial representation at its coarser scale.
+
+Replay a reviewed steady conduction mesh with `python -m quick_therm_plugin.cli --coupled-mesh input.npz --output temperatures.npz`. The input arrays are `nodes_mm`, zero-based `tetrahedra` with four node indices each, `conductivity_w_mk` per element, `loads_w` per node, `fixed_nodes` and `fixed_c`, and contact arrays `link_nodes` and `link_w_k`. Use empty arrays of shape (0, 2) and (0,) for a conformal mesh with no discrete links.
+
+The solver computes board and package temperatures together across the declared thermal contacts. A contact can represent an axial via or solder path. The solver validates thermal connectivity and reports heat balance, assembly time and solve time. The result contains nodal temperatures bound to the input mesh hash. The normal saved-board workflow continues to use its layered solver. Prepare and refine the coupled mesh with explicit material properties and contact evidence.
 
 ### Fixed-temperature edges, zones and STEP packages
 

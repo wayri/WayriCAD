@@ -98,7 +98,11 @@ class ThermalPlotReportTests(unittest.TestCase):
             self.assertEqual(tuple(figure.axes[1].get_ylim()), (20., 40.))
 
     def test_report_contains_map_analytics_and_excluded_row(self):
-        bundle={'board_thermal_view':VIEW,
+        mesh={'bounds_mm':[1.,1.,.0,2.,2.,1.],'vertices_mm':[[1.,1.,1.],[2.,1.,1.],[1.,2.,1.]],
+              'triangles':[[0,1,2]]}
+        view={**VIEW,'component_models':{'components':{'U1':mesh},
+                   'coverage':{'loaded':['U1'],'missing':[{'reference':'U2','reason':'No enabled STEP model'}]}}}
+        bundle={'board_thermal_view':view,
                 'quick_therm':{'model':'Lumped steady-state screen','environment':'air','ambient_c':25,
                     'board_c':None,'coverage':{'scoped':2,'solved':1,
                         'excluded':[{'reference':'U2','issues':['missing power']}]},
@@ -113,6 +117,9 @@ class ThermalPlotReportTests(unittest.TestCase):
             self.assertIn('Bottom-side map',html)
             self.assertIn('3D overview',html)
             self.assertIn('Temperature analytics',html)
+            self.assertIn('STEP model coverage',html)
+            self.assertIn('U2: No enabled STEP model',html)
+            self.assertIn('"triangles":[[0,1,2]]',html)
             self.assertIn('missing power',html)
             self.assertIn('data:image/png;base64,',html)
 

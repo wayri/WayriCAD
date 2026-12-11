@@ -1,6 +1,7 @@
 """Complete editable thermal study inputs, kept separate from solver results."""
 from copy import deepcopy
 from wayricad_runtime.setup_controls import capture_controls,validate_controls,restore_controls
+from .component_models import STEP_SCOPE_CHOICES
 
 TEXT=('therm_ambient','therm_board_r','therm_explicit_h','therm_enclosure_c','therm_potting_k',
       'therm_pressure_pa','therm_low_pressure_h',
@@ -10,8 +11,9 @@ TEXT=('therm_ambient','therm_board_r','therm_explicit_h','therm_enclosure_c','th
       'therm_plating','therm_ccx_mesh','therm_ccx_bottom','therm_ccx_executable','therm_emissivity',
       'therm_air_board','therm_air_sink','therm_sink_area','therm_mount_temp','therm_mount_r')
 CHOICES=('therm_input_mode','therm_env','therm_schedule_interpolation','therm_power','therm_ja',
-         'therm_jb','therm_jc','therm_limit_min','therm_limit_max','therm_model_kind','therm_model_jb','therm_blur')
-FLAGS=('therm_time_enabled','therm_model_enabled','therm_auto_mesh','therm_mount_mechanical','therm_step_models','therm_auto_setup',
+         'therm_jb','therm_jc','therm_limit_min','therm_limit_max','therm_model_kind','therm_model_jb','therm_blur',
+         'therm_step_scope')
+FLAGS=('therm_time_enabled','therm_model_enabled','therm_auto_mesh','therm_mount_mechanical','therm_auto_setup',
        'therm_convection_on','therm_radiation_on','therm_fixtures_on')
 OPTIONS=dict(text=TEXT,choices=CHOICES,flags=FLAGS,integers=('therm_grid',))
 DATA=('manual_values','manual_temperature_limits','virtual_heatsinks','_component_storage',
@@ -40,11 +42,20 @@ def validate(frame,state):
     if isinstance(flags,dict):
         for key in ('therm_convection_on','therm_radiation_on','therm_fixtures_on'):
             flags.setdefault(key,True)
+        if 'therm_step_models' in flags:
+            checked = flags.pop('therm_step_models')
+            if type(checked) is not bool:
+                raise ValueError('Invalid legacy STEP display setting.')
+            choices = controls.get('choices')
+            if isinstance(choices, dict):
+                choices.setdefault('therm_step_scope', STEP_SCOPE_CHOICES[0 if checked else 2])
     text=controls.get('text') if isinstance(controls,dict) else None
     if isinstance(text,dict):
         text.setdefault('therm_pressure_pa','')
         text.setdefault('therm_low_pressure_h','')
     validate_controls(frame,state['controls'],**OPTIONS)
+    if controls['choices']['therm_step_scope'] not in STEP_SCOPE_CHOICES:
+        raise ValueError('Select a supported STEP display scope.')
     data=state['data'];inputs=state['component_inputs']
     if isinstance(data,dict):
         data.setdefault('_fixed_temperature_boundaries',[])

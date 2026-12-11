@@ -132,6 +132,33 @@ def write_diagnostic_report(path,bundle,*,pocket_kivi=False):
             if bundle.get('request',{}).get('copper_loss_binding'):
                 imported=bundle['request']['copper_loss_binding']
                 html+='<h2>Copper I²R heat</h2><p>'+_number(imported['input_w'],'W')+' · '+escape(imported['meaning'])+'</p>'
+            materials = network.get('settings', {})
+            if 'dielectric_through_k_w_mk' in materials:
+                html += ('<h2>Directional laminate conductivity</h2><p>In-plane '
+                         + _number(materials['dielectric_k_w_mk'], 'W/m K') + ' · through-plane '
+                         + _number(materials['dielectric_through_k_w_mk'], 'W/m K') + '.</p>')
+            if network.get('via_construction'):
+                html += ('<h2>Declared via construction</h2><p>Axial conductance over the saved span. '
+                         'The reported value excludes pad and land spreading resistance.</p>'
+                         '<table><tr><th>Saved via ID</th><th>Layer IDs</th><th>Plating mm</th>'
+                         '<th>Fill W/m K</th><th>Copper mm²</th><th>Fill mm²</th><th>Axial W/K</th></tr>')
+                for via in network['via_construction']:
+                    values = (via['id'], ', '.join(map(str, via['span_layers'])),
+                              _number(via['plating_mm']), _number(via['fill_k_w_mk']),
+                              _number(via['copper_area_mm2']), _number(via['fill_area_mm2']),
+                              _number(via['axial_conductance_w_k']))
+                    html += '<tr>' + ''.join('<td>'+escape(str(value))+'</td>' for value in values) + '</tr>'
+                html += ('</table><details><summary>Axial heat flow by via interval</summary>'
+                         '<p>Positive values flow from the upper layer toward the lower layer.</p>'
+                         '<table><tr><th>Saved via ID</th><th>Upper layer ID</th>'
+                         '<th>Lower layer ID</th><th>Heat flow W</th><th>Stencil fallback</th></tr>')
+                for via in network['via_construction']:
+                    for section in via['segments']:
+                        values = (via['id'], section['top_layer_id'], section['bottom_layer_id'],
+                                  _number(section['top_to_bottom_heat_w']),
+                                  'Used' if section['unresolved_stencil'] else '—')
+                        html += '<tr>' + ''.join('<td>'+escape(str(value))+'</td>' for value in values) + '</tr>'
+                html += '</table></details>'
             if network.get('settings',{}).get('component_storage'):
                 html+='<h2>Reviewed component thermal RC</h2><pre>'+escape(json.dumps(network['settings']['component_storage'],indent=2,sort_keys=True))+'</pre>'
             if network.get('package_conduction'):

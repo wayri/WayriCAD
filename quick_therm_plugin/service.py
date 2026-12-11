@@ -89,7 +89,8 @@ def run_job(request, cancelled=None, timeout=1800, progress=None):
                 from .component_models import load_component_models
                 try:
                     models=load_component_models(request['board_path'],result['source_sha256'],cancelled,progress,
-                                                 references=request.get('step_display_references'))
+                                                 references=request.get('step_display_references'),
+                                                 priority_references=request.get('step_priority_references', ()))
                 except (InterruptedError,ValueError):
                     raise
                 except (RuntimeError,OSError,TimeoutError) as exc:
@@ -101,6 +102,9 @@ def run_job(request, cancelled=None, timeout=1800, progress=None):
 
 def execute(request):
     """Return a source-hashed inventory or a scoped thermal result."""
+    if request.get("action") == "coupled_mesh":
+        from .thermal_volume import solve_mesh_file
+        return solve_mesh_file(Path(request["mesh_path"]), Path(request["result_path"]))
     if request.get('action') == 'transient':
         from .transient import solve_transient
         from wayricad_runtime.transient_study import execute_study

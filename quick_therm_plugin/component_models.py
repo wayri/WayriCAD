@@ -17,6 +17,9 @@ import tempfile
 import time
 
 
+STEP_SCOPE_CHOICES = ('STEP: Analyzed parts', 'STEP: All parts', 'STEP: Off')
+
+
 def discover():
     cli = os.environ.get('WAYRICAD_THERM_KICAD_CLI') or shutil.which('kicad-cli')
     native = os.environ.get('WAYRICAD_THERM_KICAD_PYTHON')
@@ -75,7 +78,8 @@ def _run(args, root, cancelled, deadline):
             raise RuntimeError('STEP model process failed: '+log.read()[-2000:])
 
 
-def load_component_models(board_path, expected_source_sha256, cancelled=None, progress=None, *, references=None):
+def load_component_models(board_path, expected_source_sha256, cancelled=None, progress=None, *,
+                          references=None, priority_references=()):
     """Return placed triangle meshes in KiCad XY, bottom Z=0, top Z=thickness.
 
     Results contain hashes and coverage, without private file paths. No source
@@ -95,7 +99,8 @@ def load_component_models(board_path, expected_source_sha256, cancelled=None, pr
     with tempfile.TemporaryDirectory(prefix='wayricad-thermal-models-') as temporary:
         root = Path(temporary)
         job = {'board_path':str(path), 'source_sha256':before, 'root':str(root),
-               'references':sorted(set(references)) if references is not None else None}
+               'references':sorted(set(references)) if references is not None else None,
+               'priority_references':sorted(set(priority_references))}
         job_path = root/'job.json'
         job_path.write_text(json.dumps(job), encoding='utf-8')
         show_progress('Resolve STEP models',0)
@@ -114,8 +119,8 @@ def load_component_models(board_path, expected_source_sha256, cancelled=None, pr
         # Source/model races invalidate the result instead of showing old solids.
         if hashlib.sha256(path.read_bytes()).hexdigest() != before:
             raise ValueError('Saved board changed while loading STEP models; reload it.')
-        for model in prepared['model_files']:
-            if hashlib.sha256(Path(model['path']).read_bytes()).hexdigest() != model['sha256']:
+        for model_path, sha256 in {(model['path'], model['sha256']) for model in prepared['model_files']}:
+            if hashlib.sha256(Path(model_path).read_bytes()).hexdigest() != sha256:
                 raise ValueError('A STEP model changed while loading; run again.')
         evidence = prepared.get('saved_board_provenance')
         if evidence is not None:
@@ -127,8 +132,9 @@ def load_component_models(board_path, expected_source_sha256, cancelled=None, pr
             if hashlib.sha256(Path(evidence['converter_path']).read_bytes()).hexdigest() != evidence['converter_sha256']:
                 raise ValueError('Analysis CLI changed while loading STEP models; run again.')
         return {'components':output['components'], 'source_sha256':before,
+                'requested_references':job['references'],
                 **({'saved_board_provenance': evidence} if evidence is not None else {}),
                 'coverage':{'loaded':sorted(output['components']),
                             'missing':prepared['missing']+output['missing']},
                 'coordinate_system':'KiCad XY mm; board bottom Z=0, top Z=board thickness',
-                'thermal_meaning':'One reviewed RC temperature per component; geometry has no material model.'}
+                'thermal_meaning':'Display surfaces use available component temperatures. Material models and solved thermal contacts are defined separately.'}

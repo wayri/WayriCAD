@@ -6,7 +6,7 @@ import math
 import unittest
 
 from quick_therm_plugin.thermal_multilayer import (
-    _source_weights, solve_multilayer_thermal,
+    _plated_wall_stencil, _source_weights, solve_multilayer_thermal,
     solve_multilayer_thermal_convergence,
 )
 
@@ -266,6 +266,38 @@ class MultilayerThermalTests(unittest.TestCase):
         self.assertIn("source:U1", accepted["mesh_acceptance"]["drill_center_peaks"])
         self.assertEqual(accepted["mesh_acceptance"]["status"], "FAIL")
 
+    def test_subcell_plated_wall_wraps_bore_without_contaminating_joule_map(self):
+        geometry, view, result, settings = inputs()
+        land = {"outer": [[6.13, 6.13], [6.37, 6.13], [6.37, 6.37], [6.13, 6.37]],
+                "holes": []}
+        geometry["barrels"] = [{"id": "V1", "kind": "via", "x_mm": 6.25, "y_mm": 6.25,
+                                 "drill_mm": .152, "span_layers": [0, 31],
+                                 "outer_diameters_mm": {"0": .24, "31": .24},
+                                 "land_polygons_mm": {"0": [land], "31": [land]}}]
+        settings["via_construction"] = {"V1": {"plating_mm": .025}}
+        solved = solve_multilayer_thermal(geometry, view, result, settings)
+        self.assertEqual(solved["mesh"]["unresolved_barrel_stencils"], 0)
+        self.assertEqual(solved["mesh"]["subcell_barrel_stencils"], 1)
+        self.assertEqual(solved["mesh"]["barrel_stencil_edges"], 1)
+        self.assertGreater(solved["via_construction"][0]["segments"][0]["top_to_bottom_heat_w"], 0)
+        self.assertAlmostEqual(solved["heat_balance"]["residual_w"], 0, places=7)
+        settings["copper_loss_sources"] = [
+            {"id": "copper:via:V1:0-31", "barrel_id": "V1", "top_layer": 0, "bottom_layer": 31, "power_w": .2}]
+        with self.assertRaisesRegex(ValueError, "resolved barrel contact"):
+            solve_multilayer_thermal(geometry, view, result, settings)
+
+    def test_subcell_wall_checks_actual_coverage_and_conserves_weights(self):
+        via = {"x_mm": 1, "y_mm": 1, "drill_size_mm": [.35, .8], "drill_angle_deg": 37}
+        edges = [0, 1, 2]
+        active = {(0,0): 0, (1,0): 1, (0,1): 2, (1,1): 3}
+        stencil = _plated_wall_stencil(via, .025, edges, edges, active)
+        self.assertEqual(len(stencil), 4)
+        self.assertAlmostEqual(math.fsum(weight for _, weight in stencil), 1, places=14)
+        self.assertAlmostEqual(dict(stencil)[0], dict(stencil)[3], places=13)
+        self.assertAlmostEqual(dict(stencil)[1], dict(stencil)[2], places=13)
+        del active[(1,1)]
+        self.assertEqual(_plated_wall_stencil(via, .025, edges, edges, active), [])
+
     def test_air_energy_conservation_and_distinct_layer_field(self):
         geometry, view, result, settings = inputs()
         events = []
@@ -299,6 +331,40 @@ class MultilayerThermalTests(unittest.TestCase):
         self.assertEqual(with_via["mesh"]["via_vertical_edges"], 1)
         self.assertAlmostEqual(with_via["mounts"][0]["heat_flux_w"], 1, places=5)
         self.assertLess(abs(with_via["heat_balance"]["residual_w"]), 1e-6)
+
+    def test_declared_via_construction_matches_parallel_axial_reference(self):
+        geometry, view, result, settings = inputs("vacuum")
+        geometry["barrels"] = [{"id": "via-1", "kind": "via", "x_mm": 6, "y_mm": 6,
+                                 "drill_mm": .3, "span_layers": [0, 31]}]
+        settings.update(board_emissivity=0, mount_boundaries=[
+            {"id": "MH1", "side": "bottom", "temperature_c": 20, "contact_r_k_w": 0}])
+        hollow = solve_multilayer_thermal(geometry, view, result, settings)
+        settings["via_construction"] = {"via-1": {"plating_mm": .025, "fill_k_w_mk": 385}}
+        filled = solve_multilayer_thermal(geometry, view, result, settings)
+        row = filled["via_construction"][0]
+        expected = 385*math.pi*(.175e-3)**2/1.565e-3
+        self.assertAlmostEqual(row["axial_conductance_w_k"], expected, places=13)
+        self.assertGreater(row["segments"][0]["top_to_bottom_heat_w"], 0)
+        self.assertLess(filled["components"][0]["board_site_c"], hollow["components"][0]["board_site_c"])
+        self.assertAlmostEqual(filled["heat_balance"]["residual_w"], 0, places=7)
+        settings["via_construction"] = {"stale-via": {"fill_k_w_mk": 385}}
+        with self.assertRaisesRegex(ValueError, "existing saved via ID"):
+            solve_multilayer_thermal(geometry, view, result, settings)
+
+    def test_through_plane_conductivity_controls_fixed_face_slab(self):
+        geometry, view, result, settings = inputs("vacuum")
+        for layer in geometry["layers"]:
+            layer["polygons_mm"] = []
+        view["components"][0]["bbox_mm"] = geometry["bbox_mm"]
+        geometry["boundary_zones"] = [
+            {"id": "fixed", "layer_id": 31, "label": "Bottom fixture", "polygons_mm": [rectangle()]}]
+        settings.update(dielectric_through_k_w_mk=.5, board_emissivity=0,
+                        fixed_temperature_boundaries=[
+                            {"kind": "zone", "zone_id": "fixed", "layer_id": 31, "temperature_c": 20}])
+        solved = solve_multilayer_thermal(geometry, view, result, settings)
+        expected_rise = 1.53e-3/(.5*(12e-3)**2)
+        self.assertAlmostEqual(solved["layers"][0]["sampled_max_c"], 20+expected_rise, places=8)
+        self.assertAlmostEqual(solved["heat_balance"]["prescribed_boundary_flux_w"], 1, places=8)
 
     def test_four_layer_barrel_connects_all_adjacent_stackup_intervals(self):
         geometry, view, result, settings = inputs("vacuum")

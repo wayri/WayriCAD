@@ -15,7 +15,7 @@ from wayricad_runtime.thermal_contacts import add_fixed_contact, resolve_mount_f
 from wayricad_runtime.thermal_linear import solve_thermal_linear
 
 from .thermal_board_view import _inside
-from .thermal_drills import drill_dimensions, drill_wall_distance, barrel_area_mm2
+from .thermal_drills import barrel_area_mm2, drill_area_mm2, drill_dimensions, drill_wall_distance
 from .fixed_boundaries import map_boundaries, resolve_fluxes
 
 
@@ -459,6 +459,90 @@ def _drill_at(point, layer_id, geometry):
     return None
 
 
+def _via_construction(overrides, barrels, default_plating):
+    """Bind explicit manufacturing overrides to saved via IDs only."""
+    if not isinstance(overrides, Mapping):
+        raise ValueError("via_construction must map saved via IDs to manufacturing properties.")
+    by_id = {str(via["id"]): via for via in barrels if via.get("kind") == "via"}
+    construction = {}
+    for identity, raw in overrides.items():
+        if identity not in by_id:
+            raise ValueError(f"{identity}: via_construction requires an existing saved via ID.")
+        if (not isinstance(raw, Mapping) or not raw
+                or set(raw) - {"plating_mm", "fill_k_w_mk"}
+                or any(isinstance(value, bool) for value in raw.values())):
+            raise ValueError(f"{identity}: expected plating_mm and/or fill_k_w_mk.")
+        plating = _num(raw.get("plating_mm", default_plating),
+                       f"{identity} plating (mm)", low=1e-9)
+        fill_k = _num(raw.get("fill_k_w_mk", 0),
+                      f"{identity} fill conductivity (W/m/K)", low=0)
+        construction[identity] = {"plating_mm": plating, "fill_k_w_mk": fill_k}
+    return construction
+
+
+def _nearest_grid_cell(x, y, xs, ys, cells, by_cell):
+    """Find the existing nearest center, using a full scan only at cutouts/boundaries."""
+    def index(values, coordinate):
+        right = bisect_left(values, coordinate)
+        left = max(0, right - 1)
+        right = min(right, len(values) - 1)
+        return left if coordinate - values[left] <= values[right] - coordinate else right
+
+    cell = by_cell.get((index(xs, x), index(ys, y)))
+    if cell is not None:
+        return cell
+    return min(range(len(cells)), key=lambda i: (xs[cells[i][0]] - x)**2 +
+                                               (ys[cells[i][1]] - y)**2)
+
+
+def _plated_wall_stencil(via, plating, x_edges, y_edges, by_cell):
+    """Map the barrel's metal cross-section to active finite volumes.
+
+    A cell whose center is inside the bore may still contain part of the
+    conductive wall. Use the clipped metal area, never the void or a
+    remote cell center. A complete wall must belong to active cells.
+    """
+    drill_x, drill_y = drill_dimensions(via)
+    radius = min(drill_x, drill_y)/2
+    half_length = abs(drill_x-drill_y)/2
+    angle = -math.radians(float(via.get("drill_angle_deg", 0)))
+    if drill_y > drill_x:
+        angle += math.pi/2
+    cos_angle, sin_angle = math.cos(angle), math.sin(angle)
+
+    def ring(r):
+        # Both semicircles include their tangent points for plated slots.
+        points = []
+        for cx, start_angle in ((half_length, -math.pi/2), (-half_length, math.pi/2)):
+            for step in range(33):
+                phi = start_angle + step*math.pi/32
+                xx, yy = cx + r*math.cos(phi), r*math.sin(phi)
+                points.append((xx*cos_angle - yy*sin_angle, xx*sin_angle + yy*cos_angle))
+        return points
+
+    outer, inner = ring(radius+plating), ring(radius)
+    area = _ring_area(outer)-_ring_area(inner)
+    x, y = float(via["x_mm"]), float(via["y_mm"])
+    x0, y0, x1, y1 = _ring_bounds(outer)
+    rows = []
+    for iy in range(max(0,bisect_right(y_edges,y+y0)-1),
+                    min(len(y_edges)-1,bisect_left(y_edges,y+y1))):
+        for ix in range(max(0,bisect_right(x_edges,x+x0)-1),
+                        min(len(x_edges)-1,bisect_left(x_edges,x+x1))):
+            cell = by_cell.get((ix, iy))
+            if cell is None:
+                continue
+            box = (x_edges[ix]-x, y_edges[iy]-y, x_edges[ix+1]-x, y_edges[iy+1]-y)
+            contact_area = (_ring_area(_clip_ring_to_cell(outer, *box)) -
+                            _ring_area(_clip_ring_to_cell(inner, *box)))
+            if contact_area > area*1e-12:
+                rows.append((cell, contact_area))
+    covered = math.fsum(weight for _, weight in rows)
+    if covered < area*(1-1e-8):
+        return []
+    return [(cell, weight/covered) for cell, weight in rows]
+
+
 def _face_copper_fraction(start, end, polygon, normal, offset):
     """Fraction of a cell face crossed by continuous copper on both sides."""
     dx, dy = end[0]-start[0], end[1]-start[1]
@@ -625,6 +709,8 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
     if any(layers[i+1]["z_mm"] <= layers[i]["z_mm"] for i in range(len(layers)-1)):
         raise ValueError("Copper stackup Z positions must increase from top to bottom.")
     dielectric_k = _num(settings.get("dielectric_k_w_mk"), "Dielectric conductivity (W/m/K)", low=1e-9)
+    through_k = _num(settings.get("dielectric_through_k_w_mk", dielectric_k),
+                     "Through-plane dielectric conductivity (W/m/K)", low=1e-9)
     copper_k = _num(settings.get("copper_k_w_mk", 385), "Copper conductivity (W/m/K)", low=1e-9)
     plating = _num(settings.get("via_plating_mm"), "Via plating thickness (mm)", low=1e-9)
     ambient = _num(settings.get("ambient_c", result.get("ambient_c", 20)), "Ambient (°C)", low=-273.15)
@@ -836,18 +922,24 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
     for li, gap in enumerate(intervals):
         for ci in range(ncell):
             add_edge(node(li, ci), node(li+1, ci),
-                     dielectric_k*cell_areas[ci]/gap)
+                     through_k*cell_areas[ci]/gap)
     layer_ids = {row["id"]: i for i, row in enumerate(layers)}
     via_edges = 0
     annulus_edges = 0
     unresolved_barrel_stencils = 0
+    subcell_barrel_stencils = 0
     barrel_loss_stencils = {}
     barrel_mode = settings.get("barrel_contact_mode", "annulus_stencil")
     if barrel_mode not in ("annulus_stencil", "nearest_cell"):
         raise ValueError("barrel_contact_mode must be annulus_stencil or nearest_cell.")
     barrel_started = time.monotonic()
     barrels = geometry.get("barrels", [])
+    construction = _via_construction(settings.get("via_construction", {}), barrels, plating)
+    unmodeled_overrides = set(construction)
+    via_construction_results = []
+    via_flux_edges = {}
     cell_reaches = [math.hypot(x_widths[ix], y_widths[iy])*500 for ix, iy in cells]
+    max_reach = max(cell_reaches)
     for barrel_index, via in enumerate(barrels):
         if progress and barrel_index % max(1, len(barrels)//100) == 0:
             elapsed = time.monotonic()-barrel_started
@@ -858,25 +950,44 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
             continue
         span.sort()
         drill = _num(via["drill_mm"], "Barrel drill (mm)", low=1e-9)
-        if plating*2 >= drill:
-            raise ValueError(f"{via['id']}: plating thickness is implausible for its drill.")
-        barrel_area = barrel_area_mm2(via, plating)/1e6
+        identity = str(via["id"])
+        override = construction.get(identity)
+        via_plating = override["plating_mm"] if override else plating
+        try:
+            barrel_area = barrel_area_mm2(via, via_plating)
+        except ValueError as exc:
+            raise ValueError(f"{identity}: {exc}") from exc
+        fill_area = drill_area_mm2(via) if override and override["fill_k_w_mk"] else 0.0
+        axial_k_area = (copper_k*(barrel_area/1e6) +
+                        (override["fill_k_w_mk"] if override else 0)*(fill_area/1e6))
         x, y = float(via["x_mm"]), float(via["y_mm"])
-        ci = min(range(ncell), key=lambda ci: (xs[cells[ci][0]]-x)**2+(ys[cells[ci][1]]-y)**2)
+        ci = _nearest_grid_cell(x, y, xs, ys, cells, by_cell)
         if (abs(xs[cells[ci][0]]-x)>x_widths[cells[ci][0]]*1000 or
                 abs(ys[cells[ci][1]]-y)>y_widths[cells[ci][1]]*1000):
             continue
         circular_stencils = {}
-        circular_distances = None
+        wall_stencil = None
+        drill_x, drill_y = drill_dimensions(via)
+        circular = drill_x == drill_y
+        if override:
+            unmodeled_overrides.remove(identity)
+            via_construction_results.append({
+                "id": identity, **override, "span_layers": [layers[index]["id"] for index in span],
+                "copper_area_mm2": barrel_area, "fill_area_mm2": fill_area,
+                "axial_conductance_w_k": axial_k_area/((z[span[-1]]-z[span[0]])/1000),
+                "segments": [],
+            })
+            via_flux_edges[identity] = []
         for a, b in zip(span, span[1:]):
             unresolved_before = unresolved_barrel_stencils
+            used_subcell_wall = False
             if b != a+1:
                 raise ValueError(f"{via['id']}: barrel span is not continuous through the stackup.")
-            if barrel_mode == "nearest_cell" and drill_dimensions(via)[0] != drill_dimensions(via)[1]:
+            if barrel_mode == "nearest_cell" and not circular:
                 raise ValueError("Plated slots require the distributed annulus_stencil contact mode.")
             if barrel_mode == "nearest_cell":
                 stencil = [(ci, 1.0)]
-            elif drill_dimensions(via)[0] != drill_dimensions(via)[1]:
+            elif not circular:
                 # Apportion the exact slot-wall axial conductance among actual
                 # flashed land cells on both adjacent layers, outside the void.
                 lands = via.get("land_polygons_mm", {})
@@ -891,51 +1002,65 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
                                 for land in pair_lands]
                     if min(overlaps) > 0:
                         reach = math.hypot(x_widths[ix], y_widths[iy])*500
-                        candidates.append((candidate, min(overlaps)/max(wall, reach/2, plating)))
-                if not candidates:
-                    # On coarse meshes the entire land may lie in drill-centred
-                    # cells. Keep axial conductance with an explicit unresolved
-                    # proxy rather than dropping the slot or adding heat in it.
-                    distances = [(candidate, drill_wall_distance((xs[ix], ys[iy]), via))
-                                 for candidate, (ix, iy) in enumerate(cells)
-                                 if drill_wall_distance((xs[ix], ys[iy]), via) > 0]
-                    if not distances:
-                        raise ValueError(f"{via['id']}: no board cell center outside the slot.")
-                    distances.sort(key=lambda entry: entry[1])
-                    candidates = [(candidate, 1/max(distance, plating)) for candidate, distance in distances[:8]]
-                    unresolved_barrel_stencils += 1
-                total = math.fsum(weight for _, weight in candidates)
-                stencil = [(candidate, weight/total) for candidate, weight in candidates]
+                        candidates.append((candidate, min(overlaps)/max(wall, reach/2, via_plating)))
+                if not candidates and wall_stencil is None:
+                    wall_stencil = _plated_wall_stencil(via, via_plating, x_edges, y_edges, by_cell)
+                if not candidates and wall_stencil:
+                    stencil = wall_stencil
+                    used_subcell_wall = True
+                else:
+                    if not candidates:
+                        distances = [(candidate, wall) for candidate, (ix, iy) in enumerate(cells)
+                                     if (wall := drill_wall_distance((xs[ix], ys[iy]), via)) > 0]
+                        if not distances:
+                            raise ValueError(f"{via['id']}: no board cell center outside the slot.")
+                        distances.sort(key=lambda entry: entry[1])
+                        candidates = [(candidate, 1/max(distance, via_plating))
+                                      for candidate, distance in distances[:8]]
+                        unresolved_barrel_stencils += 1
+                    total = math.fsum(weight for _, weight in candidates)
+                    stencil = [(candidate, weight/total) for candidate, weight in candidates]
             else:
                 diameters = via.get("outer_diameters_mm", {})
-                diam_a = float(diameters.get(str(layers[a]["id"]), drill+2*plating))
-                diam_b = float(diameters.get(str(layers[b]["id"]), drill+2*plating))
+                diam_a = float(diameters.get(str(layers[a]["id"]), drill+2*via_plating))
+                diam_b = float(diameters.get(str(layers[b]["id"]), drill+2*via_plating))
                 outer_radius = max(drill/2, min(diam_a, diam_b)/2)
                 if outer_radius not in circular_stencils:
-                    if circular_distances is None:
-                        circular_distances = [math.hypot(xs[ix]-x, ys[iy]-y) for ix, iy in cells]
-                    candidates = [(candidate, distance) for candidate, (distance, reach) in
-                                  enumerate(zip(circular_distances, cell_reaches))
-                                  if drill/2 < distance <= outer_radius+reach]
-                    unresolved = not candidates
-                    if unresolved:
-                        candidates = [(candidate, distance) for candidate, distance in enumerate(circular_distances)
-                                      if distance > drill/2]
-                        if not candidates:
-                            raise ValueError(f"{via['id']}: no board cell center outside the drill.")
-                    candidates.sort(key=lambda entry: entry[1])
-                    candidates = candidates[:8]
-                    raw = [1/max(distance, drill/2) for _, distance in candidates]
-                    total = math.fsum(raw)
-                    stencil = [(candidate, weight/total)
-                               for (candidate, _), weight in zip(candidates, raw)]
-                    circular_stencils[outer_radius] = (stencil, unresolved)
-                stencil, unresolved = circular_stencils[outer_radius]
+                    extent = math.nextafter(outer_radius + max_reach, math.inf)
+                    candidates = []
+                    for iy in range(bisect_left(ys, y-extent), bisect_right(ys, y+extent)):
+                        for ix in range(bisect_left(xs, x-extent), bisect_right(xs, x+extent)):
+                            candidate = by_cell.get((ix, iy))
+                            if candidate is None:
+                                continue
+                            distance = math.hypot(xs[ix]-x, ys[iy]-y)
+                            if drill/2 < distance <= outer_radius+cell_reaches[candidate]:
+                                candidates.append((candidate, distance))
+                    if not candidates and wall_stencil is None:
+                        wall_stencil = _plated_wall_stencil(via, via_plating, x_edges, y_edges, by_cell)
+                    if not candidates and wall_stencil:
+                        circular_stencils[outer_radius] = (wall_stencil, False, True)
+                    else:
+                        unresolved = not candidates
+                        if unresolved:
+                            candidates = [(candidate, distance) for candidate, (ix, iy) in enumerate(cells)
+                                          if (distance := math.hypot(xs[ix]-x, ys[iy]-y)) > drill/2]
+                            if not candidates:
+                                raise ValueError(f"{via['id']}: no board cell center outside the drill.")
+                        candidates.sort(key=lambda entry: entry[1])
+                        candidates = candidates[:8]
+                        raw = [1/max(distance, drill/2) for _, distance in candidates]
+                        total = math.fsum(raw)
+                        stencil = [(candidate, weight/total)
+                                   for (candidate, _), weight in zip(candidates, raw)]
+                        circular_stencils[outer_radius] = (stencil, unresolved, False)
+                stencil, unresolved, used_subcell_wall = circular_stencils[outer_radius]
                 unresolved_barrel_stencils += int(unresolved)
+            subcell_barrel_stencils += int(used_subcell_wall)
             lands = via.get("land_polygons_mm", {})
             pair_lands = [lands.get(str(layers[index]["id"]), []) for index in (a,b)]
             verified = (barrel_mode == "annulus_stencil" and unresolved_before == unresolved_barrel_stencils
-                        and all(pair_lands) and all(
+                        and not used_subcell_wall and all(pair_lands) and all(
                             _drill_at((xs[cells[ci][0]],ys[cells[ci][1]]),layers[li]["id"],geometry) is None
                             and any(_polygon_cell_fraction(poly,x_edges[cells[ci][0]],y_edges[cells[ci][1]],
                                                           x_edges[cells[ci][0]+1],y_edges[cells[ci][1]+1]) > 0
@@ -946,11 +1071,18 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
                 raise ValueError("Repeated barrel segment identity in thermal geometry.")
             barrel_loss_stencils[key] = {"verified": bool(verified), "nodes": [
                 (node(li,ci),.5*weight) for li in (a,b) for ci,weight in stencil]}
-            conductance = copper_k*barrel_area/((z[b]-z[a])/1000)
+            conductance = axial_k_area/((z[b]-z[a])/1000)
+            edge_start = len(edges)
             for target, weight in stencil:
                 add_edge(node(a, target), node(b, target), conductance*weight)
+            if override:
+                via_flux_edges[identity].append((a, b, edges[edge_start:],
+                                                  unresolved_before != unresolved_barrel_stencils))
             annulus_edges += len(stencil)
             via_edges += 1
+    if unmodeled_overrides:
+        raise ValueError("Via construction overrides have no modeled barrel: " +
+                         ", ".join(sorted(unmodeled_overrides)))
     if progress:
         progress("plated barrel contact assembly", len(barrels), len(barrels),
                  time.monotonic()-barrel_started, 0.0)
@@ -1481,6 +1613,13 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
             transient["components"].append(definition)
         if storage_nodes:
             transient["assumptions"].append("Selected component nodes store heat using explicit lumped capacities and contact resistances; body and junction temperatures are distinct declared quantities, with no internal solid gradients.")
+    for via in via_construction_results:
+        for a, b, contacts, fallback in via_flux_edges[via["id"]]:
+            via["segments"].append({
+                "top_layer_id": layers[a]["id"], "bottom_layer_id": layers[b]["id"],
+                "top_to_bottom_heat_w": math.fsum(g*float(temp[i]-temp[j]) for i,j,g in contacts),
+                "unresolved_stencil": fallback,
+            })
     return {"model": "steady-state layer-resolved finite-volume board screen",
             **({"transient": transient} if transient is not None else {}),
             "status": "converged" if abs(residual) <= tolerance else "imbalanced",
@@ -1505,8 +1644,11 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
                              "relative_residual": abs(residual)/max(abs(input_w), 1e-12),
                              "tolerance_w": tolerance},
             "settings": {"dielectric_k_w_mk": dielectric_k, "copper_k_w_mk": copper_k,
+                         **({"dielectric_through_k_w_mk": through_k}
+                            if "dielectric_through_k_w_mk" in settings else {}),
                          'mesh_mode': 'auto' if automatic else 'manual',
                          "via_plating_mm": plating, "grid_cells_long_axis": grid_n,
+                         **({"via_construction": construction} if construction else {}),
                          "source_refinement_factor": refinement,
                          "copper_raster_mode": copper_mode,
                          "barrel_contact_mode": barrel_mode,
@@ -1528,14 +1670,22 @@ def _solve_multilayer_thermal(geometry, view, result, settings, progress=None, *
                      "via_vertical_edges": via_edges,
                      "barrel_stencil_edges": annulus_edges,
                      "unresolved_barrel_stencils": unresolved_barrel_stencils,
+                     "subcell_barrel_stencils": subcell_barrel_stencils,
                      "unexcited_regions_anchored_at_ambient": unexcited_anchors,
                      "component_storage_nodes": len(storage_nodes)},
+            **({"via_construction": sorted(via_construction_results, key=lambda row: row["id"])}
+               if via_construction_results else {}),
             "assumptions": environment_notes + [
+                *(["Declared via fill occupies the finished bore and conducts axially in parallel "
+                   "with the copper barrel. This assumes uniform full fill, perfect thermal contact "
+                   "and no added transient heat capacity."] if construction else []),
                 "Copper area and shared-face occupancy are clipped from saved polygons in area_face mode; subcell conductance remains a finite-volume approximation.",
-                "Dielectric is homogeneous and isotropic between copper midplanes; no anisotropic laminate data are inferred.",
+                ("Dielectric uses the declared in-plane and through-plane conductivities, uniform across the stackup."
+                 if "dielectric_through_k_w_mk" in settings else
+                 "Dielectric is homogeneous and isotropic between copper midplanes; no anisotropic laminate data are inferred."),
                 "Via plating thickness, material conductivity and fixture contacts are explicit user inputs.",
                 "Barrel heat flow is a 1D axial approximation; individual land-to-barrel contact and package-pad spreading are unresolved.",
-                "The annulus stencil apportions axial barrel conductance among nearby cell centers outside circular or obround drills. Plated slots use exact capsule-wall metal area and actual flashed land polygons; this is not a resolved barrel/land solid mesh.",
+                "Annulus stencils use nearby cells and saved flashed lands where supported. If those samples miss the wall, a complete clipped wall cross-section can distribute axial conductance among intersecting finite volumes. That subcell correction does not certify a flashed land, void temperature, or imported Joule-heat footprint.",
                 "An explicitly declared NPTH mechanical contact couples to the nearest dielectric cell through entered contact resistance; no copper-plane contact is inferred.",
                 "Only top and bottom faces reject heat; edge radiation, package shadows, view factors, airflow fields are unresolved. Spatial transients require explicit volumetric heat capacities and time-step convergence.",
                 "Sources without explicit contacts use footprint bounding boxes as contact proxies, or a labelled point fallback; junction temperature needs a declared package-to-board path.",

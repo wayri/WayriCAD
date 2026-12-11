@@ -9,6 +9,7 @@ import unittest
 SCRIPT = r'''
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 sys.path.insert(0,sys.argv[1])
 import wx
@@ -48,6 +49,13 @@ with patch.object(QuickThermFrame,'_inspect'):
             frame.on_quick_therm()
         assert requests[-1]['thermal_model_kind']=='multilayer'
         assert requests[-1]['thermal_network_settings']['dielectric_k_w_mk']==.7
+        assert requests[-1]['step_display_references']==['U1']
+        frame.therm_step_scope.SetSelection(1)
+        with patch.object(frame,'_job',lambda request,*args:requests.append(request)):
+            frame.on_quick_therm()
+        assert requests[-1]['load_step_models'] and requests[-1]['step_priority_references']==['U1']
+        assert 'step_display_references' not in requests[-1]
+        frame.therm_step_scope.SetSelection(0)
         # Explicit model/mesh actions leave automatic mode rather than being overwritten.
         frame.therm_auto_mesh.SetValue(False)
         frame._manual_mesh_changed(wx.CommandEvent(wx.EVT_CHECKBOX.typeId,frame.therm_auto_mesh.GetId()))
@@ -70,7 +78,11 @@ with patch.object(QuickThermFrame,'_inspect'):
         migrated=setup_file.validate(frame,state)
         assert migrated['controls']['flags']['therm_auto_setup'] is False
         assert 'therm_auto_setup' not in state['controls']['flags'],'Validation must not mutate input'
-        setup_file.restore(frame,migrated)
+        del migrated['controls']['choices']['therm_step_scope']
+        migrated['controls']['flags']['therm_step_models']=False
+        setup_file.restore(frame,setup_file.validate(frame,migrated))
+        assert frame.therm_step_scope.GetSelection()==2,'Older unchecked STEP display restores as Off'
+        frame.therm_step_scope.SetSelection(0)
         assert frame.therm_fixed_boundaries.GetLabel().endswith('(1)…')
         assert frame.therm_step_packages.GetLabel().endswith('(1)…')
         del state['data']['_fixed_temperature_boundaries'],state['data']['_step_packages']
@@ -90,6 +102,47 @@ with patch.object(QuickThermFrame,'_inspect'):
         with patch.object(frame,'_job',lambda request,*args:requests.append(request)):
             frame.on_quick_therm()
         assert len(requests)==count and 'saved physical stackup' in frame.status.GetLabel()
+
+        analyzed=dict(components={'U1':{}},requested_references=['U1'],
+                      coverage=dict(loaded=['U1'],missing=[]))
+        all_parts=dict(components={'U1':{},'U2':{}},requested_references=None,
+                       coverage=dict(loaded=['U1','U2'],missing=[]))
+        bundle={'source_sha256':'a'*64,'thermal_network':{'model':'existing'},
+                'board_thermal_view':{'component_models':analyzed,
+                                      'components':[{'reference':'U1','in_scope':True},{'reference':'U2'}]}}
+        frame.thermal_bundle=bundle
+        frame._thermal_solve_summary='Solved'
+        revision=frame._input_revision
+        def perform(operation,callback,message,*,display_only):
+            assert display_only
+            callback(operation())
+        with patch('quick_therm_plugin.component_models.load_component_models',return_value=all_parts) as load, \
+             patch.object(frame,'_task',side_effect=perform),patch.object(frame,'_draw_thermal') as draw:
+            for index, expected in ((1,{'U1','U2'}),(0,{'U1'}),(2,set()),(1,{'U1','U2'})):
+                frame.therm_step_scope.SetSelection(index)
+                frame._thermal_step_scope_changed()
+                shown=frame._display_view().get('component_models',{}).get('components',{})
+                assert set(shown)==expected, (index,shown)
+            assert load.call_count==1 and load.call_args.kwargs==dict(references=None,priority_references=['U1'])
+            assert draw.call_count==4
+        assert frame.thermal_bundle is bundle and frame._input_revision==revision
+        assert frame.thermal_bundle['thermal_network']=={'model':'existing'}
+        assert frame.thermal_bundle['board_thermal_view']['component_models'] is all_parts
+
+        frame.thermal_bundle['board_thermal_view']['component_models']=analyzed
+        before_analytics=frame.therm_analytics.GetLabel()
+        queued=[]
+        with patch('quick_therm_plugin.component_models.load_component_models',return_value=all_parts), \
+             patch('quick_therm_plugin.ui.threading.Thread',side_effect=lambda **kw:SimpleNamespace(start=kw['target'])), \
+             patch('quick_therm_plugin.ui.wx.CallAfter',side_effect=lambda fn,*args:queued.append((fn,args))):
+            frame._thermal_step_scope_changed()
+        assert frame._busy and len(queued)==1
+        frame._input_revision+=1
+        deliver,args=queued.pop()
+        deliver(*args)
+        assert not frame._busy and 'stale result' in frame.status.GetLabel()
+        assert frame.therm_analytics.GetLabel()==before_analytics
+        assert frame.thermal_bundle['board_thermal_view']['component_models'] is analyzed
     finally:
         frame.Destroy();app.Yield()
 print('Native one-click Run checks passed')

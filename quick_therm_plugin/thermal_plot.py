@@ -728,7 +728,7 @@ def _draw_3d(figure,view,selected_id,network,azim,elev,probes=None,
         else:
             figure.colorbar(ScalarMappable(norm=norm,cmap='inferno'),ax=ax,
                             label=meaning,pad=.07,fraction=.032,shrink=.72)
-    note=(f'{len(models)} actual STEP parts · each RC part has one uniform temperature · gray is unknown' if models else
+    note=(f'{len(models)} saved STEP parts · gray bodies have no component temperature result' if models else
           'Saved footprint bounds · marker offsets illustrative · blank/gray regions unknown')
     if compact:
         note = (f'{len(models)} of {len(source_models)} loaded STEP bodies shown' if source_models

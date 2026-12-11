@@ -185,6 +185,14 @@ class QuickThermFrame(wx.Frame):
                 self._toggle_thermal_pane(self.therm_result_splitter,self.therm_visual_host,self.therm_inspector,False,-340,True)
         wx.CallAfter(adjust)
 
+    def _open_coupled_mesh(self, event=None):
+        from .coupled_mesh_ui import CoupledMeshFrame
+        frame = getattr(self, "_coupled_mesh_frame", None)
+        if not frame:
+            frame = self._coupled_mesh_frame = CoupledMeshFrame(self, self.board_path)
+        frame.Show()
+        frame.Raise()
+
     def _thermal_files(self,event=None):
         menu=wx.Menu()
         from wayricad_runtime.thermoelectric_ui import open_study
@@ -230,11 +238,11 @@ class QuickThermFrame(wx.Frame):
         self.therm_sankey.Enable(not self._busy and bool(self.thermal_bundle.get("quick_therm")))
         self.therm_sink_button.Enable(not self._busy)
         self.therm_sync.Enable(not self._busy and bool(self.thermal_bundle))
-        self.therm_all_step.Enable(not self._busy and bool(self.thermal_bundle.get('source_sha256')))
+        self.therm_step_scope.Enable(not self._busy)
         self.cancel.Enable(self._busy)
         self._therm_controls()
 
-    def _task(self, operation, finished, message="Working…"):
+    def _task(self, operation, finished, message="Working…", *, display_only=False):
         if self._busy or self._closed:
             return
         self._stop_thermal_playback()
@@ -247,7 +255,7 @@ class QuickThermFrame(wx.Frame):
         def deliver(answer,error):
             if revision!=getattr(self,'_input_revision',0):
                 error=ValueError('Inputs changed while working; the stale result was discarded. Run again.')
-            self._finish(finished,answer,error)
+            self._finish(finished,answer,error,display_only=display_only)
 
         def worker():
             try:
@@ -258,7 +266,7 @@ class QuickThermFrame(wx.Frame):
 
         threading.Thread(target=worker, name="WayriCAD QuickTherm job", daemon=True).start()
 
-    def _finish(self, finished, answer, error):
+    def _finish(self, finished, answer, error, *, display_only=False):
         if self._closed:
             return
         self._busy = False
@@ -266,8 +274,8 @@ class QuickThermFrame(wx.Frame):
             message = "Cancelled." if self._cancel.is_set() else str(error)
             self.status.SetLabel(message)
             self.therm_status.SetLabel(message)
-            self.therm_analytics.SetLabel('Analysis did not complete. '+message)
-            _wrap_text(self.therm_analytics,self.therm_analytics.GetLabel())
+            if not display_only:
+                _wrap_text(self.therm_analytics,'Analysis did not complete. '+message)
         else:
             try:
                 finished(answer)
@@ -275,8 +283,8 @@ class QuickThermFrame(wx.Frame):
             except Exception as exc:
                 self.status.SetLabel(str(exc))
                 self.therm_status.SetLabel(str(exc))
-                self.therm_analytics.SetLabel('Result could not be displayed. '+str(exc))
-                _wrap_text(self.therm_analytics,self.therm_analytics.GetLabel())
+                if not display_only:
+                    _wrap_text(self.therm_analytics,'Result could not be displayed. '+str(exc))
         self._buttons()
         if getattr(self,'_pending_thermal_selection',None):self._flush_thermal_selection()
 
@@ -756,11 +764,16 @@ class QuickThermFrame(wx.Frame):
             button.Bind(wx.EVT_BUTTON,lambda e,mode=mode:self._set_thermal_view(mode))
             switch.Add(button,0,wx.RIGHT,4)
             if mode=='3D overview':self.therm_3d_button=button
-        self.therm_step_models=wx.CheckBox(visual_host,label='STEP parts')
-        self.therm_step_models.SetValue(True)
-        self.therm_step_models.SetToolTip('Load saved STEP models for selected heat sources with KiCad and FreeCAD. Missing models use footprint outlines.')
-        self.therm_step_models.Bind(wx.EVT_CHECKBOX,self._invalidate_thermal)
-        switch.Add(self.therm_step_models,0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,5)
+        from .component_models import STEP_SCOPE_CHOICES
+        self.therm_step_scope=ReadableChoice(visual_host,choices=list(STEP_SCOPE_CHOICES))
+        self.therm_step_scope.SetSelection(0)
+        self.therm_step_scope.SetToolTip('Choose saved STEP geometry to display. This is independent of the thermal model.')
+        self.therm_step_scope.Bind(wx.EVT_CHOICE,self._thermal_step_scope_changed)
+        switch.Add(self.therm_step_scope,0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,5)
+        coupled = wx.Button(visual_host, label="Coupled 3D…", style=wx.BU_EXACTFIT)
+        coupled.SetToolTip("Open a reviewed 3D thermal mesh to solve it and inspect cross-sections")
+        coupled.Bind(wx.EVT_BUTTON, self._open_coupled_mesh)
+        switch.Add(coupled, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
         self.therm_mode=ReadableChoice(visual_host,choices=['Top-side map','Bottom-side map','Top-side contour','Bottom-side contour',
             'Top board model','Bottom board model','3D overview','Temperature chart']);self.therm_mode.SetSelection(0)
         switch.Add(self.therm_mode,0,wx.RIGHT,5)
@@ -826,10 +839,7 @@ class QuickThermFrame(wx.Frame):
         self.therm_full_3d.Disable()
         self.therm_full_3d.Bind(wx.EVT_CHECKBOX, lambda e:self._draw_thermal(preserve_camera=True))
         detail_layout.Add(self.therm_full_3d,0,wx.LEFT|wx.BOTTOM,8)
-        self.therm_all_step = wx.Button(details, label='Load all STEP parts')
-        self.therm_all_step.SetToolTip('Load available models for the whole saved PCB without rerunning the thermal solve.')
-        self.therm_all_step.Bind(wx.EVT_BUTTON, self._load_all_thermal_step)
-        detail_layout.Add(self.therm_all_step,0,wx.LEFT|wx.BOTTOM,8)
+
         self.therm_sync=wx.Button(details,label='Read PCB selection');self.therm_sync.Bind(wx.EVT_BUTTON,self._sync_thermal_selection)
         detail_layout.Add(self.therm_sync,0,wx.ALL,8)
         details.SetSizer(detail_layout);inspector.AddPage(details,'Details')
@@ -1103,7 +1113,6 @@ class QuickThermFrame(wx.Frame):
             self.therm_model_enabled.SetValue(True);self.therm_model_kind.SetSelection(1)
             if all(values.get('capacity_j_k',0)>0 for values in updated.values()):
                 self.therm_time_enabled.SetValue(True);self._transient_setup_changed()
-            self.therm_step_models.SetValue(True)
         self._invalidate_thermal()
         self.status.SetLabel(f'{len(updated)} component RC definitions. Run to compute their heating.')
 
@@ -1257,22 +1266,53 @@ class QuickThermFrame(wx.Frame):
         self._thermal_mode_changed()
         if not self.thermal_bundle:self.status.SetLabel('Run thermal first to inspect interactive board results.')
 
-    def _load_all_thermal_step(self, event=None):
+    def _thermal_step_scope_changed(self, event=None):
         fingerprint = self.thermal_bundle.get('source_sha256')
         if self._busy or not fingerprint:
             return
+        scope = self.therm_step_scope.GetSelection()
+        if scope == 2:
+            self._update_thermal_step_status()
+            self._draw_thermal(preserve_camera=True)
+            return
         from .component_models import load_component_models
+        view = self.thermal_bundle['board_thermal_view']
+        analyzed = sorted({item['reference'] for item in view['components'] if item.get('in_scope')})
+        references = None if scope == 1 else analyzed
+        models = view.get('component_models', {})
+        shown_references = models.get('requested_references', analyzed)
+        if models and not models.get('diagnostic') and (shown_references is None or shown_references == references):
+            self._show_thermal_step_view()
+            return
         board_path = self.board_path
 
         def apply_models(models):
-            self.thermal_bundle['board_thermal_view']['component_models'] = models
-            coverage = models['coverage']
-            _wrap_text(self.therm_status,
-                       f"STEP models · {len(coverage['loaded'])} loaded · {len(coverage['missing'])} gaps")
-            self._set_thermal_view('3D overview')
+            view['component_models'] = models
+            self._show_thermal_step_view()
 
-        self._task(lambda: load_component_models(board_path, fingerprint, self._cancel.is_set),
-                   apply_models, 'Loading saved STEP geometry…')
+        self._task(lambda: load_component_models(board_path, fingerprint, self._cancel.is_set,
+                                                 references=references, priority_references=analyzed),
+                   apply_models, 'Loading saved STEP geometry…', display_only=True)
+
+    def _show_thermal_step_view(self):
+        self._update_thermal_step_status()
+        already_3d = self.therm_mode.GetStringSelection() == '3D overview'
+        self.book.SetSelection(0)
+        self.therm_mode.SetStringSelection('3D overview')
+        self._thermal_default_view = False
+        self._draw_thermal(preserve_camera=already_3d)
+
+    def _update_thermal_step_status(self):
+        text = self._thermal_solve_summary
+        if self.therm_step_scope.GetSelection() == 2:
+            text += ' STEP display off.'
+        else:
+            models = self.thermal_bundle.get('board_thermal_view', {}).get('component_models', {})
+            coverage = models.get('coverage', {})
+            if models:
+                text += (f" STEP assets loaded for {len(coverage.get('loaded', []))} parts; "
+                         f"{len(coverage.get('missing', []))} asset or budget gaps. "+models.get('diagnostic', ''))
+        _wrap_text(self.therm_status, text)
 
     def _fit_thermal_view(self,event=None):
         if not self.therm_figure.axes:return
@@ -1444,9 +1484,12 @@ class QuickThermFrame(wx.Frame):
                          ('minimum_c',self.therm_limit_min.GetValue()),
                          ('maximum_c',self.therm_limit_max.GetValue())) if name},
                      'probes':list(self.therm_probe_definitions)}
-            request['load_step_models']=self.therm_step_models.GetValue()
-            if request['load_step_models']:
-                request['step_display_references']=references
+            step_scope = self.therm_step_scope.GetSelection()
+            request['load_step_models'] = step_scope != 2
+            if step_scope == 0:
+                request['step_display_references'] = references
+            elif step_scope == 1:
+                request['step_priority_references'] = references
             from wayricad_runtime.thermal_materials import matching_material_selections
             if self.therm_model_enabled.GetValue() and self.therm_model_kind.GetSelection() in (1,2):
                 request['material_library']=matching_material_selections(self._thermal_materials,self._thermal_material_values())
@@ -1587,7 +1630,8 @@ class QuickThermFrame(wx.Frame):
         from .thermal_plot import default_thermal_mode
         if self._thermal_default_view or original_mode not in modes:
             original_mode=default_thermal_mode(view,network,'bottom' if 'Bottom' in original_mode or original_mode.startswith('Layer model: B.') else 'top')
-            if view.get('component_models',{}).get('components'):original_mode='3D overview'
+            if self.therm_step_scope.GetSelection() != 2 and view.get('component_models',{}).get('components'):
+                original_mode='3D overview'
         self.therm_mode.SetStringSelection(original_mode)
         solved={row['reference']:row for row in result['components']}
         self._thermal_rows=[(item,solved.get(item['reference'])) for item in view.get('components',[]) if item.get('in_scope')]
@@ -1634,7 +1678,7 @@ class QuickThermFrame(wx.Frame):
                 field=network['board_field']
                 board+=(f" · modeled board {field['sampled_min_c']:.3g}–{field['sampled_max_c']:.3g} °C"
                         f" · {field['active_cells']} cells · heat residual {balance['residual_w']:.3g} W")
-        self.therm_status.SetLabel((
+        self._thermal_solve_summary = (
             f"{coverage.get('power_sources',0)} power sources modeled{board}. "
             f"Junction estimates: {coverage['solved']}/{coverage['scoped']} with declared RθJB."
             if network and 'power_sources' in coverage else
@@ -1644,15 +1688,8 @@ class QuickThermFrame(wx.Frame):
               'Board model is a thin-sheet screen, not CFD.' if network else
               'Lumped steady-state screen from entered assumptions; not a board temperature field.'
               if result.get('input_source') else
-              'Lumped steady-state screen; not a board temperature field.')))
-        _wrap_text(self.therm_status,self.therm_status.GetLabel())
-        models=view.get('component_models',{})
-        if models:
-            coverage=models.get('coverage',{})
-            self.therm_status.SetLabel(self.therm_status.GetLabel()+
-                f" STEP: {len(coverage.get('loaded',[]))} parts loaded; {len(coverage.get('missing',[]))} coverage gaps. "+
-                str(models.get('diagnostic','')))
-            _wrap_text(self.therm_status,self.therm_status.GetLabel())
+              'Lumped steady-state screen; not a board temperature field.'))
+        self._update_thermal_step_status()
         self._therm_input_page.Layout();self._therm_input_page.FitInside()
         self.therm_inspector.GetPage(0).Layout();self.therm_inspector.GetPage(0).FitInside()
         self._buttons()
@@ -1788,7 +1825,22 @@ class QuickThermFrame(wx.Frame):
 
     def _display_view(self,network=None):
         from .thermal_review import frame_view
-        return frame_view(self.thermal_bundle.get('board_thermal_view',{}),network if network is not None else self._display_network())
+        view = frame_view(self.thermal_bundle.get('board_thermal_view', {}),
+                          network if network is not None else self._display_network())
+        scope = self.therm_step_scope.GetSelection()
+        models = view.get('component_models')
+        if scope == 2:
+            view.pop('component_models', None)
+        elif scope == 0 and models and models.get('requested_references', []) is None:
+            allowed = {item['reference'] for item in view['components'] if item.get('in_scope')}
+            coverage = models['coverage']
+            view['component_models'] = {
+                **models,
+                'components': {ref: row for ref, row in models['components'].items() if ref in allowed},
+                'coverage': {'loaded': [ref for ref in coverage['loaded'] if ref in allowed],
+                             'missing': [gap for gap in coverage['missing'] if gap['reference'] in allowed]},
+            }
+        return view
 
     def _display_network(self):
         network=self.thermal_bundle.get('thermal_network')
@@ -1833,13 +1885,7 @@ class QuickThermFrame(wx.Frame):
             'Partial junction interpolation · component anchor hull only; not a board surface field.\nBlank regions are unknown · Whole-board study… opens materials and boundaries.' if partial else
             'Board/layer model: review declared materials, heat sources, boundaries and heat balance.' if 'board model' in mode.lower() or mode.startswith('Layer model: ') else
             'Component junction estimates and illustrative geometry; review the model assumptions.')
-        if mode=='3D overview':
-            self.therm_view_note.SetLabel('3D saved-board geometry · drag to orbit, Shift-drag to pan, wheel to zoom.\n'
-                f"STEP: {len(view.get('component_models',{}).get('components',{}))} real parts. Missing models remain footprint outlines.\n"
-                'Each RC part shows one uniform body/junction temperature; gray means unknown.')
         self.therm_full_3d.Enable(mode == '3D overview')
-        _wrap_text(self.therm_view_note,self.therm_view_note.GetLabel())
-        self.therm_view_note.GetParent().Layout();self.therm_view_note.GetParent().FitInside()
         camera=None
         if preserve_camera and self.therm_figure.axes:
             old=self.therm_figure.axes[0]
@@ -1851,6 +1897,25 @@ class QuickThermFrame(wx.Frame):
                           self._display_network(),self.therm_azim.GetValue(),self.therm_elev.GetValue(),
                           probes=probes,viewport=True, temperature_limits_c=limits,
                           full_3d_detail=self.therm_full_3d.GetValue())
+        if mode == '3D overview':
+            models = view.get('component_models') or {}
+            coverage = models.get('coverage', {})
+            loaded = len(coverage.get('loaded', []))
+            shown = len(getattr(axes, '_thermal_step_parts', ()))
+            gaps = len(coverage.get('missing', []))
+            if self.therm_step_scope.GetSelection() == 2:
+                step_note = 'STEP display off.'
+            else:
+                step_note = f'STEP: {shown}/{loaded} loaded parts shown; {gaps} asset or budget gaps.'
+                if shown < loaded:
+                    step_note += ' Full 3D detail shows more loaded parts.'
+                if models.get('diagnostic'):
+                    step_note += ' '+models['diagnostic']
+            self.therm_view_note.SetLabel('3D saved-board geometry · drag to orbit, Shift-drag to pan, wheel to zoom.\n'
+                +step_note+' Missing shapes use footprint outlines.\n'
+                'STEP surfaces show available component temperatures; gray means unknown.')
+        _wrap_text(self.therm_view_note,self.therm_view_note.GetLabel())
+        self.therm_view_note.GetParent().Layout();self.therm_view_note.GetParent().FitInside()
         if hasattr(axes,'_thermal_targets'):
             from .thermal_plot import update_component_selection
             update_component_selection(axes,getattr(self,'_thermal_selected_ids',()) or

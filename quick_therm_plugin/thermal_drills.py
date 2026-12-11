@@ -26,6 +26,13 @@ def drill_wall_distance(point, item):
     return math.hypot(max(abs(local_x) - half_run, 0), local_y) - min(x, y) / 2
 
 
+def drill_area_mm2(item):
+    """Cross-section inside the finished circular or obround drill."""
+    x, y = drill_dimensions(item)
+    minor = min(x, y)
+    return (math.pi / 4) * minor**2 + abs(x - y) * minor
+
+
 def barrel_area_mm2(item, plating_mm):
     """Axial metal area for a uniformly outward-plated circular/capsule wall.
 

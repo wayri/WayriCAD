@@ -92,9 +92,21 @@ def prepare(job):
                 model.m_Show = False
                 fp.Models()[model_index] = model
                 continue
-            raw = source.read_bytes()
-            if len(raw) > 100*1024*1024:
-                raise ValueError(ref+': STEP model exceeds 100 MiB.')
+            try:
+                size = source.stat().st_size
+                if size > 100*1024*1024:
+                    reason = 'STEP asset exceeds 100 MiB'
+                else:
+                    with source.open('rb') as asset:
+                        raw = asset.read(size+1)
+                    reason = 'STEP asset changed during preparation' if len(raw) != size else None
+            except OSError:
+                reason = 'Could not read enabled STEP asset'
+            if reason:
+                data['missing'].append({'reference':ref,'reason':reason})
+                model.m_Show = False
+                fp.Models()[model_index] = model
+                continue
             token = 'QTM%06dM%03d'%(index, model_index)
             literal = rb"'(?:[^']|'')*'"
             tagged, count = re.subn(rb'\bPRODUCT\s*\(\s*'+literal+rb'\s*,\s*'+literal,
@@ -182,8 +194,9 @@ def mesh(job):
             groups.setdefault(info['reference'],[]).append((shape,info['sha256']))
             imported.add(token)
         total = 0
-        for ref, items in groups.items():
-            shape = Part.makeCompound([item[0] for item in items])
+        priority = set(job.get('priority_references', ()))
+        for ref in sorted(groups, key=lambda ref: (ref not in priority, ref)):
+            shape = Part.makeCompound([item[0] for item in groups[ref]])
             if not shape.isValid() or not shape.Solids:
                 output['missing'].append({'reference':ref,'reason':'STEP import is invalid or has no solids'})
                 continue
@@ -198,7 +211,7 @@ def mesh(job):
             low = [min(p[i] for p in points) for i in range(3)]
             high = [max(p[i] for p in points) for i in range(3)]
             output['components'][ref] = {'vertices_mm':points,'triangles':[list(t) for t in triangles],
-                                         'bounds_mm':low+high,'model_sha256':sorted(set(item[1] for item in items))}
+                                         'bounds_mm':low+high,'model_sha256':sorted({item[1] for item in groups[ref]})}
             if omitted:
                 output['components'][ref]['omitted_display_solids'] = omitted
             total += len(triangles)
