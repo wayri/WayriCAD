@@ -34,30 +34,21 @@ def wait_for_worker(process, timeout, *, cancelled=None, progress=None, cancel_m
 def stop_worker(process):
     """Stop only the process/session created with worker_options, then reap it."""
     if os.name != 'nt':
+        # Kill the dedicated group before reaping its leader. A late second
+        # signal can encounter an already exiting, orphaned group on Darwin.
         try:
-            os.killpg(process.pid, signal.SIGTERM)
+            os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-    elif process.poll() is None:
+        process.wait(timeout=5)
+        return
+    if process.poll() is None:
         process.terminate()
     try:
         process.wait(timeout=5)
     except subprocess.TimeoutExpired:
-        if os.name != 'nt':
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-        else:
-            process.kill()
+        process.kill()
         process.wait(timeout=5)
-    finally:
-        if os.name != 'nt':
-            # A converter can outlive a worker that handled TERM first.
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
 
 
 def contain_converters():
