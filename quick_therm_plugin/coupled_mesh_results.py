@@ -73,6 +73,7 @@ class CoupledResult:
     tetrahedra: np.ndarray
     temperatures_c: np.ndarray
     material_ids: np.ndarray | None
+    material_names: tuple[str, ...]
     surface_faces: np.ndarray
     bounds_mm: np.ndarray
     color_range_c: tuple[float, float]
@@ -92,6 +93,7 @@ def read_coupled_result(mesh_path, result_path, *, evidence=None):
         nodes = np.asarray(mesh["nodes_mm"], dtype=float)
         tets = mesh["tetrahedra"]
         material = mesh["material_ids"] if "material_ids" in mesh.files else None
+        names = mesh["material_names"] if "material_names" in mesh.files else None
         if (nodes.ndim != 2 or nodes.shape[1] != 3 or not 4 <= len(nodes) <= 300_000
                 or not np.all(np.isfinite(nodes))):
             raise ValueError("The coupled mesh needs bounded finite 3D node coordinates.")
@@ -100,6 +102,12 @@ def read_coupled_result(mesh_path, result_path, *, evidence=None):
             raise ValueError("The coupled mesh needs valid zero-based four-node tetrahedra.")
         if material is not None and (material.shape != (len(tets),) or material.dtype.kind not in "iu"):
             raise ValueError("The material_ids array needs one integer label per tetrahedron.")
+        if names is not None and (names.ndim != 1 or names.dtype.kind != "U"
+                                  or not 1 <= len(names) <= 128 or names.dtype.itemsize > 256
+                                  or material is None or np.any(material < 0) or np.any(material >= len(names))
+                                  or any(not name.strip() for name in names)):
+            raise ValueError("Named mesh materials require a display name for every indexed material.")
+        material_names = () if names is None else tuple(names.tolist())
     with _snapshot(result_path, 16 * 1024**2) as (saved, _):
         if not {"mesh_sha256", "temperatures_c"}.issubset(saved.files):
             raise ValueError("Open a QuickTherm result with mesh identity and nodal temperatures.")
@@ -121,7 +129,7 @@ def read_coupled_result(mesh_path, result_path, *, evidence=None):
     physical_nodes = np.unique(tets)
     physical_xyz = nodes[physical_nodes]
     field = values[physical_nodes]
-    return CoupledResult(mesh_path, digest, nodes, tets, values, material, exterior_faces(nodes, tets),
+    return CoupledResult(mesh_path, digest, nodes, tets, values, material, material_names, exterior_faces(nodes, tets),
                          np.stack((physical_xyz.min(axis=0), physical_xyz.max(axis=0))),
                          (float(field.min()), float(field.max())), evidence)
 
@@ -196,5 +204,19 @@ def read_via_profiles(path, mesh_sha256):
             if xy[0] < -273.15 or xy[1] < depth[0] or xy[1] > depth[-1]:
                 raise ValueError("Via land samples must be within the modeled wall depth.")
             lands.append((label, float(xy[0]), float(xy[1])))
+        caps = row.get("caps", {})
+        if not isinstance(caps, Mapping) or set(caps) - {"top", "bottom"}:
+            raise ValueError("Via cap samples require named top or bottom faces.")
+        for side, sample in caps.items():
+            if not isinstance(sample, Mapping):
+                raise ValueError("Via cap samples require dimensions and temperatures.")
+            thickness, inner, outer = _finite_vector(
+                [sample.get("thickness_mm"), sample.get("inner_mean_temperature_c"),
+                 sample.get("outer_mean_temperature_c")], 3)
+            if thickness <= 0 or min(inner, outer) < -273.15:
+                raise ValueError("Via cap samples need positive thickness and valid temperatures.")
+            start, offset = (depth[0], -thickness) if side == "top" else (depth[-1], thickness)
+            lands.append((f"{side.title()} cap inner", inner, start))
+            lands.append((f"{side.title()} cap outer", outer, start+offset))
         result.append((identity, position, depth, temperature, heat_depth, heat, lands))
     return result

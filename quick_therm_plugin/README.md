@@ -375,7 +375,44 @@ For **Low pressure**, enter absolute pressure (0–101325 Pa, exclusive) and a r
 
 In multilayer mode, **Environment boundaries** also lets you switch off surface convection, surface radiation or heat rejection through the selected mounts independently. Unchecking mounts keeps the saved selection for later studies. Board spreading and package-to-board conduction remain active. A steady powered region still needs a heat-rejection path. CLI multilayer settings can use `rejection_paths` with Boolean `convection`, `radiation` and `fixtures` keys; omitted switches keep their default on state.
 
-### Thermal vias and laminate conductivity
+#### Build a detailed via study
+
+The QuickTherm CLI can solve a reviewed, circular plated via as a local 3D model. Supply a JSON file with `via`, `layers` and `settings`. Use the finished drill diameter, saved XY position, ordered layer IDs, and actual flashed land diameters. Enter distances in mm. Copper depth is measured from the model's first face. Use fabrication data and reviewed cooling conditions.
+
+```text
+python -m quick_therm_plugin.cli --via-coupon via.json --output via-study
+```
+
+Use a new output directory. In **Coupled 3D…**, open its `mesh.npz`, `temperatures.npz` and `via-profiles.json`. The material section shows the bore, barrel, lands, fill and caps where present. The depth plot gives wall and land temperatures and signed axial heat flow in the plated wall. Positive heat flow is toward increasing model depth. The `geometry.json` and `evidence.json` files keep the fabrication inputs and energy balance.
+
+For a two-layer circular coupon, this is a complete illustrative input.
+
+```json
+{
+  "via": {
+    "id": "reviewed-via-1", "kind": "via", "x_mm": 20.0, "y_mm": 15.0,
+    "drill_mm": 0.3, "span_layers": [0, 31], "contact_layers": [0, 31],
+    "outer_diameters_mm": {"0": 0.6, "31": 0.6}
+  },
+  "layers": [
+    {"id": 0, "name": "F.Cu", "z_mm": 0.0175, "thickness_mm": 0.035},
+    {"id": 31, "name": "B.Cu", "z_mm": 1.5825, "thickness_mm": 0.035}
+  ],
+  "settings": {
+    "half_width_mm": 0.6, "pitch_mm": 0.12, "sector_count": 32, "plating_divisions": 2,
+    "plating_mm": 0.025, "dielectric_k_w_mk": 0.3, "copper_k_w_mk": 385,
+    "heat_w": 0.02, "bottom_c": 25
+  }
+}
+```
+
+The default is an open bore. Use the reviewed `fill_k_w_mk` for a uniform fill that spans the entire modeled depth. For a cap, add `caps` in `settings`. Each `top` or `bottom` record supplies its reviewed `diameter_mm`, `thickness_mm` and `conductivity_w_mk`. For example, `"caps": {"top": {"diameter_mm": 0.48, "thickness_mm": 0.035, "conductivity_w_mk": 385}}` adds a copper cap with an open bore. Supply the other face independently for a two-sided cap.
+
+Use a face temperature or a uniform heat input on the first face. The opposite face requires a fixed temperature. The sides are adiabatic by default, or can follow temperatures supplied at the modeled layer depths. Compare mesh refinements before interpreting peak temperature or via heat flow.
+
+The built-in coupon generator supports circular through vias. The layered board model also follows saved blind and buried spans using axial links. For detailed tapered, partial-fill, blind, buried or backdrilled solids, prepare a reviewed mesh externally and open it under **Coupled 3D…**. The saved KiCad span alone does not specify the full drill or material geometry for those constructions. The layered extractor rejects backdrills that it cannot represent faithfully.
+
+## Thermal vias and laminate conductivity
 
 QuickTherm's layered model follows each saved plated via's layer span and uses the finished drill and entered plating thickness to compute the metal wall's axial conductance. Plated slots use the actual capsule-wall cross-section. The default uses the global plating input and models the bore as unfilled. Use the saved via ID from `board_thermal_view.drills` in a previous JSON result to attach fabrication-specific overrides.
 

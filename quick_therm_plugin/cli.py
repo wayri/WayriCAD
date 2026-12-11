@@ -10,6 +10,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", type=Path, nargs='?')
     parser.add_argument('--coupled-mesh', type=Path, help='Solve a reviewed steady 3D tetrahedral thermal mesh (NPZ). Use --output for new nodal temperature evidence.')
+    parser.add_argument('--via-coupon', type=Path, help='Solve a reviewed explicit via geometry and construction JSON. Use --output for a new results directory.')
     parser.add_argument('--thermoelectric-3d',type=Path,help='Explicit shared 3D solid current/heat study JSON; separate from reduced-order board analysis.')
     parser.add_argument('--transient', type=Path, help='Explicit independent thermal R/C power-step JSON; optional board supplies saved-file provenance. Returns 4 for temperature-limit violations.')
     parser.add_argument("--config", type=Path, help="Reviewed JSON analysis settings for jobsets")
@@ -46,6 +47,18 @@ def main(argv=None):
     meshing.add_argument('--mesh-mode',choices=('auto','manual'),help='Override mesh_mode in --config thermal_network_settings; auto uses geometry-based sizing, not a convergence guarantee.')
     meshing.add_argument('--auto-mesh',dest='mesh_mode',action='store_const',const='auto',help='Enable automatic sizing in --config thermal_network_settings.')
     args = parser.parse_args(argv)
+    if args.via_coupon:
+        words = sys.argv[1:] if argv is None else argv
+        if args.board or not args.output or any(word.split('=')[0] not in {'--via-coupon', '--output'}
+                                                for word in words if word.startswith('--')):
+            parser.error("Via coupon studies require --via-coupon and --output with a new directory.")
+        try:
+            from .via_coupon_study import run_via_coupon
+            print(json.dumps(run_via_coupon(args.via_coupon, args.output), indent=2, allow_nan=False))
+            return 0
+        except (KeyError, TypeError, ValueError, RuntimeError, OSError, ImportError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 2
     if args.coupled_mesh:
         words = sys.argv[1:] if argv is None else argv
         if args.board or any(word.split('=')[0] not in {'--coupled-mesh','--output'}

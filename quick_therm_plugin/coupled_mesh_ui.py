@@ -328,8 +328,9 @@ class CoupledMeshFrame(wx.Frame):
             color = axes.tripcolor(points[:, 0], points[:, 1], triangles, facecolors=index,
                                    cmap=ListedColormap(swatches),
                                    norm=BoundaryNorm(np.arange(len(ids) + 1) - .5, len(ids)))
-            bar = self.figure.colorbar(color, ax=axes, label="Mesh material ID", ticks=np.arange(len(ids)))
-            bar.ax.set_yticklabels([str(identity) for identity in ids])
+            title = "Mesh material" if self.result.material_names else "Mesh material ID"
+            bar = self.figure.colorbar(color, ax=axes, label=title, ticks=np.arange(len(ids)))
+            bar.ax.set_yticklabels([self._material_label(identity) for identity in ids])
         else:
             color = axes.tripcolor(points[:, 0], points[:, 1], triangles, values,
                                    cmap="inferno", norm=self._norm(), shading="gouraud")
@@ -344,6 +345,10 @@ class CoupledMeshFrame(wx.Frame):
         self._section_display = (axes, points, triangles, values, materials)
         self.canvas.draw_idle()
         self._show_status("Exact tetrahedral section · click to probe")
+
+    def _material_label(self, identity):
+        names = self.result.material_names
+        return names[identity] if names else str(identity)
 
     def _probe_section(self, event):
         if self._section_display is None:
@@ -368,7 +373,7 @@ class CoupledMeshFrame(wx.Frame):
             self.status.SetLabel("Multiple overlapping solid fields at this probe. Select a different section.")
             return
         sample = samples[0]
-        labels = ("  ·  Material " + ", ".join(str(i) for i in np.unique(materials[hits]))
+        labels = ("  ·  Material " + ", ".join(self._material_label(i) for i in np.unique(materials[hits]))
                   if materials is not None else "")
         self.status.SetLabel(f"Section probe  {event.xdata:.4f}, {event.ydata:.4f} mm  ·  {sample:.5g} °C" + labels)
 
@@ -386,8 +391,8 @@ class CoupledMeshFrame(wx.Frame):
         for label, value, z in lands:
             axes.plot([value], [z], marker="o", color="#53347b")
             axes.annotate(label, (value, z), xytext=(5, 4), textcoords="offset points", color="#53347b")
-        axes.set(xlabel="Temperature (°C)", ylabel="Depth from board top (mm)")
-        flux.set_xlabel("Axial wall heat rate (W) · positive toward board bottom")
+        axes.set(xlabel="Temperature (°C)", ylabel="Depth along modeled via (mm)")
+        flux.set_xlabel("Axial wall heat rate (W) · positive toward increasing depth")
         axes.invert_yaxis()
         axes.grid(axis="y", alpha=.35)
         axes.legend((temp_line, heat_line), (temp_line.get_label(), heat_line.get_label()))
