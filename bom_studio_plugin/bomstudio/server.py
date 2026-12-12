@@ -183,19 +183,21 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/favicon.ico':
                 self.respond((ROOT/'resources'/'icon.ico').read_bytes(),content_type='image/x-icon')
                 return
-            if path in ('/help.html', '/help.css'):
-                document=(ROOT/'help.html').read_text(encoding='utf-8')
-                if path=='/help.css':
+            if path in ('/help.html', '/help.css', '/help-reference.html', '/help-reference.css'):
+                page=Path(path[1:])
+                document=(ROOT/page.with_suffix('.html')).read_text(encoding='utf-8')
+                if page.suffix=='.css':
                     styles='\n'.join(re.findall(r'<style[^>]*>(.*?)</style>',document,re.S|re.I))
                     self.respond(styles.encode('utf-8'),content_type='text/css; charset=utf-8')
                 else:
                     # Keep the existing strict style-src 'self' policy. Offline
                     # help's bundled styles are served through a local CSS route.
                     document=re.sub(r'<style[^>]*>.*?</style>','',document,flags=re.S|re.I)
-                    document=document.replace('</head>','<link rel="stylesheet" href="/help.css"></head>')
+                    document=document.replace('</head>',f'<link rel="stylesheet" href="/{page.stem}.css"></head>')
                     self.respond(document.encode('utf-8'),content_type='text/html; charset=utf-8')
                 return
             help_images={('/'+file.name):file for file in ROOT.glob('help*.png')}
+            help_images['/resources/icon-96.png']=ROOT/'resources/icon-96.png'
             if path in help_images:
                 self.respond(help_images[path].read_bytes(),content_type='image/png');return
             if path in ('/ReadMe.md','/README.md'):

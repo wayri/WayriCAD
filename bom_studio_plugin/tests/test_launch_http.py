@@ -78,7 +78,13 @@ class LaunchHTTPTests(unittest.TestCase):
         self.assertIn('href="/help.css"', document)
         parser = References()
         parser.feed(document)
-        expected_mime = {'.css': 'text/css', '.png': 'image/png', '.md': 'text/plain'}
+        status, mime, reference = self.get(0, '/help-reference.html')
+        self.assertEqual(status, 200)
+        self.assertEqual(mime.split(';')[0], 'text/html')
+        self.assertIn(b'href="/help-reference.css"', reference)
+        self.assertNotRegex(reference.decode(), r'(?i)<style(?:\s|>)')
+        parser.feed(reference.decode())
+        expected_mime = {'.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.md': 'text/plain'}
         root = Path(__file__).resolve().parents[1]
         paths = {urlsplit(target).path for target in parser.references
                  if not urlsplit(target).scheme and not urlsplit(target).netloc
@@ -94,7 +100,7 @@ class LaunchHTTPTests(unittest.TestCase):
                     self.assertEqual(mime.split(';')[0], expected_mime[Path(path).suffix])
                     self.assertTrue(data)
                     if path.endswith('.png'):
-                        self.assertEqual(data, (root / Path(path).name).read_bytes())
+                        self.assertEqual(data, (root / path.lstrip('/')).read_bytes())
                     elif path.endswith('.md'):
                         self.assertEqual(data, (root / Path(path).name).read_bytes())
         _, _, css = self.get(0, '/help.css')
