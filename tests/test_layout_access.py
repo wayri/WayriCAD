@@ -42,6 +42,72 @@ class LayoutAccessTests(unittest.TestCase):
         button.GetEventHandler().ProcessEvent(wx.CommandEvent(wx.EVT_BUTTON.typeId, button.GetId()))
         self.assertEqual(invoked, ['preview'])
 
+    def test_name_filter_wildcards_preserve_literal_bus_indices(self):
+        from wayricad_runtime.layout import filter_names
+        names = ['D[1]', 'D[2]', 'D1', 'GND', 'USB_DP']
+        self.assertEqual(filter_names(names, 'd[?], gnd, usb*'), names[:2]+names[3:])
+        self.assertEqual(filter_names(names, '[1]'), names[:1])
+        self.assertEqual(filter_names(names, ''), names)
+
+    def test_jump_search_never_runs_an_action(self):
+        from wayricad_runtime.layout import ControlFinder, bind_navigation
+        focus = wx.ToggleButton(self.frame, label='Focus view')
+        run = wx.Button(self.frame, label='Run analysis')
+        run.SetToolTip('Simulate supply rails')
+        hidden = wx.Button(self.frame, label='Run hidden')
+        hidden.Hide()
+        actions = []
+        run.Bind(wx.EVT_BUTTON, lambda event: actions.append('run'))
+        focus.Bind(wx.EVT_TOGGLEBUTTON, lambda event: actions.append(event.GetInt()))
+        bind_navigation(self.frame, focus)
+        self.frame.Show()
+        self.app.Yield()
+        finder = ControlFinder(self.frame)
+        try:
+            finder.search.SetValue('rails run')
+            finder.filter()
+            self.assertIs(finder.target(), run)
+            finder.search.SetValue('hidden')
+            finder.filter()
+            self.assertIsNone(finder.target())
+            self.assertFalse(finder.go.IsEnabled())
+            self.assertEqual(actions, [])
+        finally:
+            finder.Destroy()
+        for expected in (1, 0):
+            key = wx.KeyEvent(wx.wxEVT_CHAR_HOOK)
+            key.SetKeyCode(wx.WXK_F11)
+            self.frame.ProcessWindowEvent(key)
+            self.assertEqual(actions[-1], expected)
+
+    def test_repeated_search_preserves_row_then_clears_stale_details(self):
+        from wayricad_runtime.layout import TableReader
+        rows = [[f'U{i}', 'rail'] for i in range(5000)]
+        dialog = TableReader(self.frame, ['Reference', 'Net'], rows, [4200])
+        try:
+            for query in ['rail', 'rail U42', 'U4200', '']:
+                dialog.search.ChangeValue(query)
+                dialog.filter()
+                self.assertIn('U4200', dialog.text.GetValue())
+            dialog.search.ChangeValue('missing')
+            dialog.filter()
+            self.assertEqual(dialog.list.GetItemCount(), 0)
+            self.assertNotIn('U4200', dialog.text.GetValue())
+        finally:
+            dialog.Destroy()
+
+    def test_copy_reads_only_selected_cells(self):
+        from unittest.mock import patch
+        from wayricad_runtime import layout
+        table = self.table()
+        table.Select(0, False)
+        table.Select(1)
+        with patch.object(layout, 'full_item_text', wraps=layout.full_item_text) as read:
+            _, rows, indices = layout.table_data(table, selected_only=True)
+            self.assertEqual(indices, [1])
+            self.assertEqual(rows, [['R1', 'second value']])
+            self.assertEqual(read.call_count, 2)
+
     def test_table_snapshot_retains_unclipped_values_and_selection(self):
         from wayricad_runtime.layout import table_data
         table = self.table()

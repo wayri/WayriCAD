@@ -17,6 +17,10 @@ class Antenna3DTests(unittest.TestCase):
         # Reconstruct the actual historical record, before FEM controls existed.
         config['advanced'].pop('array_excitation_mode')
         config['advanced'].pop('array_taper')
+        # These reverse-refinement inputs also postdate the historical record.
+        for key in ('optimization_goal', 'target_hz', 'target_return_loss_db',
+                    'mesh_trials', 'mesh_edge_factor', 'mesh_delta_s'):
+            config['advanced'].pop(key)
         historical=hashlib.sha256(json.dumps(config,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
         self.assertEqual(config_digest(config),historical)
         config['advanced']['research_array_taper']='binomial'

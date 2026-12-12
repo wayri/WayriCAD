@@ -36,7 +36,17 @@ def _git(root, arguments):
 
 
 def _signature(value):
-    return value.st_dev, value.st_ino, value.st_mode, value.st_size, value.st_mtime_ns, value.st_ctime_ns
+    return (value.st_dev, value.st_ino, value.st_mode, value.st_size, value.st_mtime_ns,
+            getattr(value, 'st_birthtime_ns', None), value.st_ctime_ns)
+
+
+def _same_open_file(path_signature, descriptor_signature):
+    # Windows lstat and fstat can give creation and change time respectively
+    # for ctime. Compare birth time across APIs, but keep full per-API
+    # signatures (including ctime) for both before/after race checks.
+    if os.name == 'nt' and path_signature[-2] is not None:
+        return path_signature[:-1] == descriptor_signature[:-1]
+    return path_signature == descriptor_signature
 
 
 def _probe(root, relative):
@@ -75,7 +85,7 @@ def _read(root, relative):
     descriptor = os.open(path, os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0))
     with os.fdopen(descriptor, 'rb') as stream:
         before = _signature(os.fstat(stream.fileno()))
-        if before != witness[1][-1]:
+        if not _same_open_file(witness[1][-1], before):
             raise ValueError('Context source changed before reading.')
         data = stream.read(MAX_FILE_BYTES + 1)
         if len(data) > MAX_FILE_BYTES or _signature(os.fstat(stream.fileno())) != before:

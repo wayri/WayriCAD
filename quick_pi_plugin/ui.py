@@ -335,6 +335,8 @@ class QuickPIFrame(LiveCurrentControls,wx.Frame):
         wx.CallAfter(self._inspect)
         from wayricad_runtime.layout import install_accessibility
         install_accessibility(self,Path(__file__).with_name('help.html'))
+        from wayricad_runtime.layout import bind_navigation
+        bind_navigation(self, self.focus_button)
 
     def _layout_inputs(self,event=None):
         self.inputs.Layout();self.inputs.FitInside();self.setup_panel.Layout()
@@ -346,15 +348,22 @@ class QuickPIFrame(LiveCurrentControls,wx.Frame):
         return max(self.FromDIP(220), int(width * (.24 if both else .30)))
 
     def _workspace_resized(self, event):
-        if not getattr(self, '_workspace_resize_pending', False):
+        # Height-only layout events (legends, result tabs) cannot affect dock widths.
+        width = self.workspace_splitter.GetClientSize().width
+        if width != getattr(self, '_workspace_width', None) and not getattr(self, '_workspace_resize_pending', False):
             self._workspace_resize_pending = True
-            wx.CallAfter(self._limit_workspace_drawers)
+            wx.CallAfter(self._finish_workspace_resize)
         event.Skip()
 
-    def _limit_workspace_drawers(self):
+    def _finish_workspace_resize(self):
         self._workspace_resize_pending = False
+        if self and not self._closed:
+            self._limit_workspace_drawers()
+
+    def _limit_workspace_drawers(self):
         if self._closed:
             return
+        self._workspace_width = self.workspace_splitter.GetClientSize().width
         limit = self._workspace_drawer_limit()
         outer = self.workspace_splitter
         if outer.IsSplit() and outer.GetSashPosition() > limit:

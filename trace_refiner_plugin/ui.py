@@ -2,17 +2,65 @@
 from copy import deepcopy
 from pathlib import Path
 import math
+import time
 from collections import defaultdict
 import pcbnew
 import wx
 from .refiner import DEFAULTS, propose, validate_detached, Transaction
 from . import refiner
 try:
-    from .wayricad_runtime.layout import bind_viewport_focus
+    from .wayricad_runtime.layout import filter_names, bind_viewport_focus, _attach_table
     from .wayricad_runtime.editor_refresh import SavedBoardRefresh, source_stamp
 except ImportError:
-    from wayricad_runtime.layout import bind_viewport_focus
+    from wayricad_runtime.layout import filter_names, bind_viewport_focus, _attach_table
     from wayricad_runtime.editor_refresh import SavedBoardRefresh, source_stamp
+
+
+class ReviewProgress(wx.Dialog):
+    """Lightweight cancellable progress without nested native progress dialogs."""
+
+    def __init__(self, parent, title, message):
+        super().__init__(parent, title=title)
+        self.started = time.monotonic()
+        self.last_update = 0
+        self.cancelled = False
+        layout = wx.BoxSizer(wx.VERTICAL)
+        self.message = wx.StaticText(self, label=message, size=self.FromDIP((410, 48)),
+                                     style=wx.ST_NO_AUTORESIZE)
+        self.gauge = wx.Gauge(self)
+        footer = wx.BoxSizer(wx.HORIZONTAL)
+        self.elapsed = wx.StaticText(self, label='Elapsed 0 s')
+        self.cancel = wx.Button(self, label='Cancel')
+        footer.Add(self.elapsed, 0, wx.ALIGN_CENTER_VERTICAL)
+        footer.AddStretchSpacer()
+        footer.Add(self.cancel)
+        for item in (self.message, self.gauge, footer):
+            layout.Add(item, 0, wx.EXPAND | wx.ALL, self.FromDIP(8))
+        self.SetSizerAndFit(layout)
+        self.cancel.Bind(wx.EVT_BUTTON, self.stop)
+        self.Bind(wx.EVT_CLOSE, self.stop)
+        self.CentreOnParent()
+        self.Show()
+        self.blocker = wx.WindowDisabler(self)
+
+    def stop(self, event):
+        self.cancelled = True
+        self.cancel.Disable()
+
+    def pulse(self, text):
+        now = time.monotonic()
+        if not self.cancelled and now - self.last_update >= .075:
+            self.last_update = now
+            self.message.SetLabelText(text)
+            self.message.Wrap(self.message.GetClientSize().width)
+            self.elapsed.SetLabel(f'Elapsed {int(now-self.started)} s')
+            self.gauge.Pulse()
+            wx.YieldIfNeeded()
+        return not self.cancelled
+
+    def finish(self):
+        self.blocker = None
+        self.Destroy()
 
 
 class Preview(wx.Panel):
@@ -113,7 +161,7 @@ class Preview(wx.Panel):
             records.append((index,change.width,before,after,bounds))
             self.affected_segments.update((change.width,tuple(sorted((a,b))))
                                           for points in (before,after) for a,b in zip(points,points[1:]))
-        self.overlays=tuple(records);self.Refresh()
+        self.overlays=tuple(records);self._cached_key=None;self.Refresh()
 
     def set_display_mode(self,mode):
         """Change only cached presentation; retain the reviewed proposal."""
@@ -140,7 +188,26 @@ class Preview(wx.Panel):
             p=event.GetPosition();self.pan[0]+=p.x-self.drag.x;self.pan[1]+=p.y-self.drag.y;self.drag=p;self.Refresh()
     def paint(self,event):
         dc=wx.AutoBufferedPaintDC(self)
-        self.draw(dc,self.GetClientSize())
+        self.paint_scene(dc, self.GetClientSize())
+
+    def paint_scene(self, dc, size):
+        # Retain one frame only. Always check the originating editor on a cache hit.
+        key = (tuple(size), self.context_generation, self.display_mode, self.zoom,
+               tuple(self.pan), self.focus_bounds, self.active_change, self.GetContentScaleFactor())
+        if not self.guard() or min(size) <= 0 or size[0]*size[1] > 8500000:
+            self._cached_key = None
+            self.draw(dc, size)
+            return
+        if key != getattr(self, '_cached_key', None):
+            self._cached_key = None
+            self._frame = wx.Bitmap(*size)
+            memory = wx.MemoryDC(self._frame)
+            try:
+                self.draw(memory, size)
+            finally:
+                memory.SelectObject(wx.NullBitmap)
+            self._cached_key = key
+        dc.DrawBitmap(self._frame, 0, 0)
 
     def draw(self,dc,size):
         """Draw cached geometry in linked comparison views, without native reads."""
@@ -164,7 +231,11 @@ class Preview(wx.Panel):
         view=(cx+(-w/2-self.pan[0])/scale,cy+(-h/2-self.pan[1])/scale,
               cx+(w/2-self.pan[0])/scale,cy+(h/2-self.pan[1])/scale)
         self.draw_context(dc,p,scale,view)
-        for index,width,before,after,_ in self.overlays:
+        for index,width,before,after,box in self.overlays:
+            margin = width/2 + 6/scale
+            if (box[2]+margin < view[0] or box[0]-margin > view[2] or
+                    box[3]+margin < view[1] or box[1]-margin > view[3]):
+                continue
             paths=((before,'#e6a44a'),) if mode=='Before' else ((after,'#4bdebe'),) if mode=='After' else ((before,'#e6a44a'),(after,'#4bdebe'))
             pixels=max(2,round(width*scale))
             if index==self.active_change:
@@ -198,7 +269,7 @@ class RefinerFrame(wx.Frame):
         left=wx.ScrolledWindow(self.settings_splitter,size=(290,-1));left.SetMinSize((250,100));left.SetScrollRate(12,15);setup=wx.BoxSizer(wx.VERTICAL)
         setup.Add(wx.StaticText(left,label='Scope'),0,wx.BOTTOM,5)
         self.scope=wx.Choice(left,choices=['Selected tracks','Selected nets','Whole board','Net filters','Net groups (net classes)']);self.scope.SetSelection(0);setup.Add(self.scope,0,wx.EXPAND|wx.BOTTOM,10)
-        self.search=wx.SearchCtrl(left);self.search.SetDescriptiveText('Search net names');setup.Add(self.search,0,wx.EXPAND|wx.BOTTOM,5)
+        self.search=wx.SearchCtrl(left);self.search.SetDescriptiveText('Nets · USB*, GND');setup.Add(self.search,0,wx.EXPAND|wx.BOTTOM,5)
         self.netlist=wx.CheckListBox(left,choices=self.nets,size=(270,150),style=wx.LB_HSCROLL);setup.Add(self.netlist,0,wx.EXPAND|wx.BOTTOM,8)
         setup.Add(wx.StaticText(left,label='Net groups: select net classes'),0,wx.BOTTOM,5)
         self.groups=wx.CheckListBox(left,choices=sorted({t.GetNetClassName() for t in board.GetTracks()}),size=(270,65),style=wx.LB_HSCROLL);setup.Add(self.groups,0,wx.EXPAND|wx.BOTTOM,8)
@@ -237,6 +308,7 @@ class RefinerFrame(wx.Frame):
         self.locate_button=wx.Button(right_panel,label='Locate in PCB');self.locate_button.Disable();actions.Add(self.locate_button,0,wx.RIGHT,8)
         hint=wx.StaticText(right_panel,label='Click to focus. Ctrl/Shift selects several.');hint.Wrap(250);actions.Add(hint,1,wx.ALIGN_CENTER_VERTICAL)
         right.Add(actions,0,wx.EXPAND|wx.TOP,5)
+        _attach_table(self.details)
         self.details.Bind(wx.EVT_LIST_ITEM_SELECTED,self._review_selected);self.details.Bind(wx.EVT_LIST_ITEM_DESELECTED,self._review_selection_changed)
         self.details.Bind(wx.EVT_MOTION,self._review_tooltip);self.exclude_button.Bind(wx.EVT_BUTTON,self.exclude_selected)
         self.locate_button.Bind(wx.EVT_BUTTON,self.locate_in_editor)
@@ -461,8 +533,7 @@ class RefinerFrame(wx.Frame):
         self._show_filtered_nets()
 
     def _show_filtered_nets(self):
-        query=self.search.GetValue().casefold()
-        values=[name for name in self.nets if query in name.casefold()]
+        values = filter_names(self.nets, self.search.GetValue())
         self.netlist.Set(values)
         self.netlist.SetCheckedStrings([name for name in values if name in self.checked])
     def settings(self):
@@ -474,13 +545,12 @@ class RefinerFrame(wx.Frame):
     def error(self,exc):self.status.SetLabel(str(exc));wx.MessageBox(str(exc),'Trace Refiner',wx.OK|wx.ICON_ERROR,parent=self)
     def on_preview(self,event=None):
         self.invalidate();self.details.DeleteAllItems()
-        # Generic progress avoids native task-dialog teardown during wx repaints.
         self._busy=True
-        progress=wx.GenericProgressDialog('Preview trace refinement','Inspecting native routing…',parent=self,style=wx.PD_APP_MODAL|wx.PD_CAN_ABORT|wx.PD_ELAPSED_TIME)
+        progress=ReviewProgress(self, 'Preview trace refinement', 'Inspecting native routing…')
         try:
             self.require_board()
             def pulse(label):
-                return self.guard() and progress.Pulse(label)[0]
+                return self.guard() and progress.pulse(label)
             stamp=source_stamp(self.board.GetFileName())
             review=propose(self.board,pcbnew,self.settings(),progress=pulse)
             self.require_board()
@@ -493,17 +563,17 @@ class RefinerFrame(wx.Frame):
             self.status.SetLabel(self._review_summary()+' Validate before Apply. Protected/locked/grouped items are untouched.')
         except Exception as exc:self.error(exc)
         finally:
-            progress.Destroy()
+            progress.finish()
             self._busy=False
     def on_validate(self,event=None):
         if self.review is None or not self.review.changes:return
         self._busy=True
-        progress=wx.GenericProgressDialog('Validate trace refinement','Preparing native snapshot…',parent=self,style=wx.PD_APP_MODAL|wx.PD_CAN_ABORT|wx.PD_ELAPSED_TIME)
+        progress=ReviewProgress(self, 'Validate trace refinement', 'Preparing native snapshot…')
         try:
             self.require_board();review=self.review
             def pulse(label):
                 if not self.guard():return False
-                return progress.Pulse(label)[0]
+                return progress.pulse(label)
             validate_detached(self.board,pcbnew,review,progress=pulse)
             if self.review is not review:
                 raise ValueError('The old preview was cleared during validation. Preview again.')
@@ -513,7 +583,7 @@ class RefinerFrame(wx.Frame):
             self._populate_review()
             self.error(exc)
         finally:
-            progress.Destroy()
+            progress.finish()
             self._busy=False
     def on_apply(self,event=None):
         try:

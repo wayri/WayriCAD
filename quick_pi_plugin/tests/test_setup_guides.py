@@ -116,6 +116,18 @@ class SetupGuideTests(unittest.TestCase):
         expected=1/(2*math.pi*100*100e-6)
         self.assertAlmostEqual(abs(impedance_at(model,100)),expected,delta=expected*1e-9)
 
+    def test_shifted_peak_and_negative_margin(self):
+        model=initial_model()
+        model.update(points=21, start_Hz=1e4, stop_Hz=1e6, source_resistance_ohm=.001,
+                     allowed_ripple_V=.01)
+        model['capacitors'][0].update(esr_ohm=.001)
+        result=analyze(model)
+        dense=max(abs(impedance_at(model, 1e4*100**(i/20000))) for i in range(20001))
+        self.assertAlmostEqual(result['peak']['impedance_ohm'],dense,delta=dense*1e-5)
+        self.assertEqual(len(result['exceedance_bands']),1)
+        self.assertEqual(result['exceedance_bands'][0]['peak'],result['peak'])
+        self.assertAlmostEqual(result['peak']['margin_ohm'],.01-dense,delta=dense*1e-5)
+
     def test_pdn_invalid_physical_inputs_are_rejected(self):
         for key,value in [('points',0),('source_resistance_ohm',0),('current_step_A',0),('stop_Hz',float('nan'))]:
             model=initial_model();model[key]=value

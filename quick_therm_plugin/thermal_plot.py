@@ -766,8 +766,11 @@ def draw_thermal_view(figure, view, mode='Top-side map', selected_id=None,
     field=view.get('field',{})
     if mode=='Temperature chart':
         rows=sorted((item for item in components if item.get('solved')),key=lambda item:item['junction_c'])
+        # Keep hit testing in the exact order drawn, including repeated references.
+        ax._wayricad_chart_rows = tuple(rows)
         if rows:
-            ax.barh([item['reference'] for item in rows],[item['junction_c'] for item in rows],
+            ax.set_yticks(range(len(rows)), labels=[item['reference'] for item in rows])
+            ax.barh(range(len(rows)),[item['junction_c'] for item in rows],
                     color=['#e07337' if _selected(item['id'],selected_id) else '#408d9b' for item in rows])
             ax.set_xlabel('Estimated component junction °C')
         else:ax.text(.5,.5,'No solved components',ha='center',transform=ax.transAxes)

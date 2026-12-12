@@ -2,7 +2,6 @@
   "sourceProject": "Pocket KiView / KiCad-Github-View",
   "sourceRevision": "ecb2ca40baf80981e36ad948b29c4166cb808ef2",
   "workingTreeSnapshot": true,
-  "createdAt": "2026-11-04T14:41:54.310Z",
   "note": "Historical hashes identify the original extraction inputs. Current source may differ as the standalone library evolves.",
   "inputs": [
     {
@@ -622,7 +621,6 @@
     "sourceProject": "KiCad Online",
     "baseRevision": "ea754b0c16c62134af6e79804a17257163d50586",
     "workingTreeSnapshot": true,
-    "capturedDate": "2026-11-15",
     "note": "Selective read-only text/variable/expression/table and orientation ports. Exact file hashes identify unpublished working-tree inputs; WebView-specific transforms and selection fixes are retained. This is not a wholesale source equivalence claim.",
     "inputs": [
       {
@@ -650,7 +648,6 @@
   },
   "updates": [
     {
-      "date": "2026-11-18",
       "sourceProject": "KiCad Online",
       "workingTreeSnapshot": true,
       "targetBaseRevision": "704fde6e30245e7e2227f48e26d4f8742edd6033",

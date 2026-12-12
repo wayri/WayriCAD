@@ -18,6 +18,30 @@ def result(status='SCREENED',**extras):
 
 
 class StudyTests(unittest.TestCase):
+    def test_review_picks_signed_worst_section_without_using_assumed_or_differential_values(self):
+        from signal_integrity_advisor_plugin.study_review import labels, review_html
+        def analyze(board,net,*args,**kwargs):
+            track = dict(kind='track',layer='F.Cu',item_uuid='abc',status='ok',impedance_ohm=44.,
+                         routing_intent=dict(target_impedance_ohm=50.,impedance_delta_percent=-12.))
+            path = dict(routing_intent=dict(profile_type='single-ended' if net=='DATA' else 'differential'),
+                        segments=[dict(track,status='partial'),track])
+            return result(path=path,z0_ohm=90.,delay_to_rise_ratio=.2 if net=='DATA' else .5)
+        report = run_study(object(),{'cases':[case(),case('b','CLOCK')]},analyzer=analyze)
+        review = report['lane_review']
+        self.assertEqual(review['highest_delay_to_rise_case'],'b')
+        self.assertEqual(review['largest_profile_deviation_case'],'a')
+        self.assertEqual(review['lanes'][0]['worst_track']['section'],2)
+        self.assertEqual(review['lanes'][0]['worst_track']['item_uuid'],'abc')
+        self.assertIsNone(review['lanes'][1]['worst_track'])
+        self.assertIn('Worst Z0 -12%',labels(report['cases'])[0])
+        self.assertIn('44 Ω vs 50 Ω (-12%)',review_html(report['cases']))
+
+    def test_unknown_transition_overrides_legacy_zero_count(self):
+        audit = dict(status='GEOMETRY_SCREENED', unknown_count=0, transitions=[dict(status='UNKNOWN')])
+        report = run_study(object(),{'cases':[case()]},analyzer=lambda *a,**k:result(return_path=audit))
+        self.assertEqual(report['status'],'INCOMPLETE')
+        self.assertEqual(report['lane_review']['lanes'][0]['unresolved_transitions'],1)
+
     def test_requested_unavailable_eye_keeps_study_incomplete(self):
         report=run_study(object(),{'cases':[case(inputs={'eye_bitrate_mbps':1000})]},
             analyzer=lambda *a,**k:result(eye={'status':'UNAVAILABLE','reason':'missing reference'}))

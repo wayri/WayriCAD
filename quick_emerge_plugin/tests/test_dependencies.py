@@ -21,6 +21,7 @@ class DependencyTests(unittest.TestCase):
         self.manager.home.mkdir()
         self.commands = []
         self.failure = None
+        self.candidate_utility = dep.SUPPORTED_EMSUTIL_VERSION
         self.bad_certificate = False
         self.accelerator_certificate = True
         self.installed_versions = {}
@@ -36,7 +37,7 @@ class DependencyTests(unittest.TestCase):
         utility.start();self.addCleanup(utility.stop)
 
     def certificate(self, folder, version, output=None):
-        packages = {'emsutil': dep.SUPPORTED_EMSUTIL_VERSION}
+        packages = {'emsutil': self.candidate_utility}
         solvers = {}
         if self.accelerator_certificate:
             for solver in dep.expected_accelerators(version):
@@ -106,6 +107,23 @@ class DependencyTests(unittest.TestCase):
         self.assertEqual(self.commands[3][1:4], ['-I', '-X', 'utf8'])
         self.assertEqual(self.manager.active()['environment'], result['environment'])
 
+    def test_unavailable_index_qualifies_preferred_pair_on_first_open(self):
+        self.latest.side_effect = RuntimeError('metadata unavailable')
+        self.candidate_utility = '1.1.7'
+        result = self.manager.ensure()
+        self.assertEqual((result['version'], result['emsutil_version']), ('3.0.10', '1.1.7'))
+        self.assertIn('emsutil==1.1.7', self.commands[1])
+        self.assertIn('--qualify-runtime', self.commands[3])
+
+    def test_mismatched_utility_rejects_and_cleans_candidate(self):
+        self.runtime()
+        self.state(active='old', checked_at=0)
+        with patch.object(dep, 'latest_emsutil_release', return_value='1.1.7'):
+            result = self.manager.ensure()
+        self.assertEqual(result['environment'], 'old')
+        self.assertIn('emsutil version differs', result['message'])
+        self.assertEqual([p.name for p in self.manager.home.iterdir() if p.is_dir()], ['old'])
+
     def test_missing_accelerator_certificate_rejects_candidate_without_replacing_active(self):
         self.runtime()
         self.state(active='old', checked_at=0)
@@ -134,6 +152,7 @@ class DependencyTests(unittest.TestCase):
         self.assertEqual(result['version'], dep.SUPPORTED_VERSION)
         self.assertIn(dep.SUPPORTED_VERSION, result['message'])
         self.assertNotIn('3.1.0', result['message'])
+        self.assertIn('emsutil=='+dep.SUPPORTED_EMSUTIL_VERSION, self.commands[-3])
         self.assertEqual(len(rejected), 1)
         self.assertFalse(rejected[0].exists())
         self.assertEqual(self.manager.active()['version'], dep.SUPPORTED_VERSION)

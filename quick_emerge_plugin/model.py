@@ -109,6 +109,11 @@ def source_identity(board_path):
 def config_digest(config):
     """Hash the canonical normalized configuration."""
     normalized=validate_config(config)
+    from .advanced import ADVANCED_DEFAULTS
+    for key in ('optimization_goal', 'target_hz', 'target_return_loss_db',
+                'mesh_trials', 'mesh_edge_factor', 'mesh_delta_s'):
+        if normalized['advanced'].get(key) == ADVANCED_DEFAULTS[key]:
+            normalized['advanced'].pop(key)
     # Uniform is the historical array excitation. Keep old result hashes valid;
     # nondefault tapers must still invalidate previews and saved-result bindings.
     if normalized['advanced'].get('research_array_taper')=='uniform':

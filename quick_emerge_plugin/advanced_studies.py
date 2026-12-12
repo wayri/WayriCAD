@@ -251,8 +251,11 @@ def solve_thermal(em, np, c, info, progress, region=None, em_field=None, port_co
 
 
 def solve_optimization(c, info, progress, qualifying=False):
-    from scipy.optimize import minimize_scalar
     from .backend import solve
+    if c['advanced']['optimization_goal'] != 'worst_band':
+        from .reverse_refinement import refine
+        return refine(c, solve, progress, qualifying)
+    from scipy.optimize import minimize_scalar
     a = c['advanced']
     key = a['optimize_parameter']
     # Validate the entire interval endpoints before launching any costly solve.

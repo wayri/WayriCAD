@@ -38,8 +38,8 @@ composer updates preserve the chosen theme, including warnings and character
 counts. Switching themes retains drafts and field values.
 
 The current source bundles the unmodified
-**[KiCad WebView 1.1.1](https://github.com/wayri/kicad-webview/releases/tag/v1.1.1)**
-full ESM release at `498790f9280d284ea44d6f3e75f87a696f20193f`
+**[KiCad WebView 2.0.3](https://github.com/wayri/kicad-webview/releases/tag/v2.0.3)**
+full ESM release at `bc2c06003c07347ff832fc0e5414deab9b009963`
 under MPL-2.0, with its licenses and notices; no separate viewer setup is needed.
 Its integration-owned [pin receipt](vendor/kicad-webview/REVIEW-PIN.json) records
 the official archive identity and exact file hashes. The pane serves an in-memory snapshot of those assets through
@@ -56,8 +56,7 @@ and regions remain in saved drawing coordinates. Neither rotation nor the 3D
 renderer changes the saved design or authorizes posting.
 
 Optional overrides: set `WAYRICAD_REVIEW_VIEWER_ROOT` before launch or choose
-**Viewer assets…**. Select the official release ZIP extracted to a folder, not
-a lone script or the lite/classic bundle. All nine pinned ESM/notice
+**Viewer assets…**. Select the extracted package/dist folder from the official npm release archive. All ten pinned ESM/notice
 files must match. Earlier reviewed `web-library/extension` and `src/engine`
 source layouts remain supported with their original notices and closure checks.
 Review does not download renderer updates or import another plugin's copy.
@@ -396,3 +395,7 @@ See [visual user guide](USER_GUIDE.html), [integration contract](INTEGRATION.md)
 - [KiCad IPC API](https://dev-docs.kicad.org/en/apis-and-binding/ipc-api/)
   provides read-only object selection/navigation. API capability is separate
   from native-window verification.
+
+## Find a design discussion
+
+Press Ctrl+F and combine search terms such as ref:J2 net:GND from:alice. Reference and net filters match whole saved anchor values, ignoring case. Put phrases in double quotes. Use has:context, has:image or has:reply to narrow the conversation. Escape clears filters after leaving a reply or focused thread. Your draft is preserved.

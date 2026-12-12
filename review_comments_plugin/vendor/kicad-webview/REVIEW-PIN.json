@@ -1,17 +1,17 @@
 {
   "schema": "wayricad.review-viewer-pin/v1",
-  "version": "1.1.1",
+  "version": "2.0.3",
   "license": "MPL-2.0",
-  "source_archive_url": "https://github.com/wayri/kicad-webview/releases/download/v1.1.1/kicad-webview-1.1.1.zip",
-  "source_archive_sha256": "c8bd0355cb39a2b22adbe963ed1da2138916438c0993d7aaf4b605f562d23661",
-  "source_url": "https://github.com/wayri/kicad-webview/tree/498790f9280d284ea44d6f3e75f87a696f20193f",
-  "source_commit": "498790f9280d284ea44d6f3e75f87a696f20193f",
+  "source_archive_url": "https://github.com/wayri/kicad-webview/releases/download/v2.0.3/wayrisignals-kicad-webview-2.0.3.tgz",
+  "source_archive_sha256": "869b7e070f0e9199fd22b5834640d63b7d40538fa875d604e67beb444b606b31",
+  "source_url": "https://github.com/wayri/kicad-webview/tree/bc2c06003c07347ff832fc0e5414deab9b009963",
+  "source_commit": "bc2c06003c07347ff832fc0e5414deab9b009963",
   "distribution_kind": "release",
-  "note": "Unmodified full ESM and notices from the verified official release archive.",
+  "note": "Unmodified full ESM and notices from package/dist.",
   "files": {
     "kivi-viewer.js": {
-      "bytes": 1817838,
-      "sha256": "7c15027d6082619cd57a7a887c839ccf13ee24cf4b0f22ee072f256eccfd9c34"
+      "bytes": 2095068,
+      "sha256": "7894543414f9064ffc0a44703d0dba80036591cb9a41f325ab22835db27f6677"
     },
     "LICENSE": {
       "bytes": 16726,
@@ -22,8 +22,8 @@
       "sha256": "11b307a38dcbc120585950cf15dbb86b764c86ea38ab4487ff5121b582629403"
     },
     "THIRD-PARTY-NOTICES.md": {
-      "bytes": 2111,
-      "sha256": "81a2a534e7b4ed3b32aa0a32c674d321aaa516f22c56e1e18283b2c17c35f5ca"
+      "bytes": 2069,
+      "sha256": "20ac68672056496148b072b6d9162a4c489e65616247f6f1f984d223a5aaabfb"
     },
     "THREE-LICENSE": {
       "bytes": 1081,
@@ -35,15 +35,19 @@
     },
     "SPIKE-ENGINE-NOTICE.md": {
       "bytes": 956,
-      "sha256": "bbbb818ca43478fb1100b703c49ef353bab3f19f835156042bcc125bb1e8cedc"
+      "sha256": "dd857e131994bca8a00543593daff14fea435f48d1af3e894a25a5ab18806762"
     },
     "SOURCE-PROVENANCE.json": {
-      "bytes": 28419,
-      "sha256": "a70b3e4212c556f7147f3008a0d2f9a94208dd4aee142d2e5c9223e03b749285"
+      "bytes": 28314,
+      "sha256": "c6eac421ecf6762459569060e12c7ead48189a650e49ecf7fee6bf8b6de09af0"
+    },
+    "licenses/Pocket-KiView-Source-Available-1.0.txt": {
+      "bytes": 5744,
+      "sha256": "b5069bb7cb986953874001f75ee8e6a1a97501a3f7adbc2d4cee96cbca5d5cf1"
     },
     "API-STABILITY.md": {
-      "bytes": 4219,
-      "sha256": "96771fdb92d0c3dd4d56a93bb200397335b07daf1e31d99b812c093b7b13d4d9"
+      "bytes": 5390,
+      "sha256": "0e5a4f81b3ed9f3a8706563d4e5efb917f58da7f878de005d18fb05fec881a97"
     }
   }
 }

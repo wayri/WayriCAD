@@ -30,6 +30,37 @@ class PreviewGateTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_presets_and_rescan_keep_reviewed_choices(self):
+        from portable_web_export_plugin.ui import PortableWebExportFrame
+        from portable_web_export_plugin.exporter import ModelRecord
+        app = wx.GetApp() or wx.App(False)
+        scan = self.controller.scan
+        scan.models = [ModelRecord('one', self.board, True)]
+        with patch('portable_web_export_plugin.ui.webview', None), patch(
+                'portable_web_export_plugin.ui.scan_project', return_value=scan), patch(
+                'portable_web_export_plugin.ui.load_viewer_assets', return_value=('viewer', '')) as assets:
+            frame = PortableWebExportFrame(None, str(self.board))
+            try:
+                frame.destination.SetPath(str(self.output))
+                frame.preview_current = True
+                frame.preset.SetSelection(2)
+                frame._apply_preset(None)
+                self.assertFalse(frame.preview_current)
+                self.assertFalse(frame.include_schematic.GetValue())
+                frame._bulk(frame.models, False)
+                self.assertEqual(frame._selection().model_sources, ())
+                self.assertEqual(assets.call_count, 1)
+                scan.models.append(ModelRecord('two', self.board, True))
+                frame.load_project(str(self.board))
+                self.assertEqual(frame._selection().model_sources, ())
+                self.assertEqual(frame.destination.GetPath(), str(self.output))
+                self.assertEqual(assets.call_count, 2)
+                frame._bulk(frame.models, True)
+                self.assertEqual(frame._selection().model_sources, ('one', 'two'))
+            finally:
+                frame.Destroy()
+                app.Yield()
+
     def test_changed_source_blocks_native_export_without_rebuilding(self):
         from portable_web_export_plugin.ui import PortableWebExportFrame
         self.board.write_bytes(self.board.read_bytes()+b'\n')

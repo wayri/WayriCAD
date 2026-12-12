@@ -79,7 +79,7 @@ and the BoM. Selecting a BoM row focuses the corresponding component in the
 active viewer; viewer selections highlight their BoM rows. BoM rows can be
 grouped by value/footprint or shown as individual references.
 
-Portable Web Export embeds the official **KiCad WebView 1.2.6** release. Its
+Portable Web Export embeds the official **KiCad WebView 2.0.3** release. Its
 compact schematic tree supports sheet search, and PCB cross-selection can
 switch to the matching occurrence of a reused schematic sheet. The sidebar's
 **Exact saved identity** control locates a part by exact case-sensitive reference,
@@ -234,9 +234,7 @@ The plugin package contains a reviewed KiCad WebView distribution in
 source provenance alongside `kicad-webview.min.js`.
 
 The integration-authored `PINNED-DISTRIBUTION.json` records the immutable source
-commit, source-build archive SHA-256 and hashes of all retained files, not a published
-upstream release. Upstream does not provide a
-`RELEASE.json`. The classic script, legal/provenance files and public API
+commit, official npm release archive SHA-256 and hashes of retained distribution files. The classic script, legal/provenance files and public API
 references are retained; optional bundles, fixtures and private designs are not.
 See [the vendor pin and refresh procedure](vendor/kicad-webview/README.md).
 
@@ -292,3 +290,6 @@ and `getRenderStats()` as test diagnostics. Do not depend on renderer internals.
 - **Historical 1.2.2 measurement** (Windows 11, KiCad 10.0.6 Python): `< 30 s` sheet/3D/BoM selection; **`2.70 s`** wall-clock CLI export to bundle Schematic, PCB, 18 VRML 3D models, BoM tracking, SHA-256 manifest, and KiCad WebView 1.2.2 into one offline HTML file.
 - **Scope vs. commercial tools**: Cloud review platforms (Altium 365, Cadence Pulse) provide hosted commenting requiring accounts/upload; Portable Web Export produces a zero-server, air-gapped single HTML file locally.
 
+## Review a saved simulation
+
+Choose a preset for a 2D board, assembly, schematic or all views. All and None change the sheet or model selection. Rescan keeps your choices and output destination for the same board. Newly discovered assets start unchecked. Rebuild the exact preview after changes. In the offline page, open Results and choose a local Quick PI, Quick SI or QuickTherm Pocket KiVi JSON up to 64 MiB. The result stays outside the exported HTML. Check the source badge before enabling a supported field overlay on a matching PCB. Quick SI curves remain separate. Clear removes the result.

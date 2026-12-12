@@ -310,3 +310,7 @@ the UUID APIs available in the installed KiCad bindings, or through an
 independent native clone when setters are unavailable. Identity and uniqueness
 are checked before exchanging tracks. Undo, source-hash, connectivity and DRC
 checks remain required.
+
+## Workspace shortcuts
+
+Filter names by substring or use * and ? for whole-name patterns. Separate alternatives with commas. Filtering keeps checked items. Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.

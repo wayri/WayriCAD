@@ -252,6 +252,8 @@ files must still exist with their saved hashes. Loading setup clears old
 results; loading results opens a read-only viewer without solving again.
 [File workflow and deterministic JSON](../docs/PROJECT_RESULTS.md).
 
+Save two runs with **Save simulation**. Open the newer archive with **Load simulation**, then select **Compare runs → Choose baseline**. Compare screened paths with matching directed endpoints, methods and frequency. Signed changes show the open value minus the baseline. Check the board digest and assumptions before attributing differences to the layout. [Comparison guide](../docs/COMPARE_SAVED_RUNS.md)
+
 **Saved results (updated source):** **Files → Export HTML / PDF report…** writes HTML
 and complete numerical JSON. Saved-board analyses also get a portable
 `.pocket-kivi.json` companion with the original PCB fingerprint. Live editor
@@ -466,6 +468,8 @@ Missing geometry, return continuity and model terms remain unresolved.
 
 Editing inputs clears the study result. Changed saved board/project/custom-rule
 files abort the study and block export. Locked source files are never modified.
+
+The study selector flags the highest delay divided by rise time and the largest absolute impedance deviation. Open **Lane review** in the HTML report to find the signed deviation, section number, layer, track coverage and unresolved return transitions. Only modeled tracks with a single-ended KiCad profile target qualify. Assumed uniform impedance and differential targets are excluded. Compare edge and delay assumptions before drawing conclusions. These rankings are screening aids. CLI study JSON includes the same evidence in `lane_review` with the worst track UUID.
 
 ### CLI study
 
@@ -1274,3 +1278,7 @@ search/selection use the same result exported to HTML/JSON.
 Export report now offers HTML and PDF. PDF saves a printable companion together with HTML and complete numerical JSON; interactive views remain available in HTML. Reports place plots and data under recorded net/path scope, list full source paths, and identify grouped endpoints by reference and pin number. Series stages retain their declared order and models; absent connectivity stays Unknown.
 
 Use [the common report workflow](../wayricad_runtime/REPORTS.md) to save HTML as PDF, or render this tool's saved JSON as readable HTML/PDF tables. The direct PDF exporter retains text, tables and embedded PNG/JPEG figures; interactive-only views are listed explicitly and remain available in HTML. Install the optional `reports` extra only in the interpreter performing PDF export.
+
+## Workspace shortcuts
+
+Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.

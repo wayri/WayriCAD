@@ -428,12 +428,13 @@ class PlotViewport(wx.Panel):
             self.axes().set_xlim(bounds[0][0]-delta[0],bounds[0][1]-delta[0])
             self.axes().set_ylim(bounds[1][0]-delta[1],bounds[1][1]-delta[1])
             self.canvas.draw_idle();return
-        sample=self._pick(event) if self.name=='Radiation pattern' else None
-        hit=event.inaxes is self.axes() or (self.name=='Radiation pattern' and sample is not None)
-        if (self.press or self.toolbar.mode or not hit or
-                time.monotonic()-self.last_hover < .08):
+        now = time.monotonic()
+        if self.press or self.toolbar.mode or now-self.last_hover < .08:
             return
-        self.last_hover = time.monotonic()
+        sample=self._pick(event) if self.name=='Radiation pattern' else None
+        if event.inaxes is not self.axes() and sample is None:
+            return
+        self.last_hover = now
         self.callback(self.name, event, sample if self.name=='Radiation pattern' else self._pick(event), False)
 
     def _scroll(self, event):

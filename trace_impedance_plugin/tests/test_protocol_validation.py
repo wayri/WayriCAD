@@ -53,3 +53,31 @@ def test_partial_cancelled_budget_and_unknown_fields_never_pass():
 @pytest.mark.parametrize('targets',[{'rf':0},{'rf':True},{'rf':float('nan')},{'typo':50}])
 def test_bad_or_unused_target_overrides_rejected(targets):
     with pytest.raises(ValueError):screen_protocols(*data(),targets=targets)
+
+
+def test_signed_worst_section_review_and_escaped_report():
+    from trace_impedance_plugin.protocol_ui import review_columns, review_details, review_key, report_html
+    d, e = data()
+    ok = screen_protocols(d, e)['findings'][0]
+    sections = e['nets'][0]['sections']
+    sections.extend([
+        dict(sections[0], section_id='<arc>', kind='arc', layer='B.Cu', impedance_ohm=40),
+        dict(sections[0], section_id='high', impedance_ohm=58),
+        dict(sections[0], section_id='blocked', status='partial', impedance_ohm=110)])
+    row = screen_protocols(d, e)['findings'][0]
+    assert row['impedance_summary']['outside'] == 2
+    assert review_columns(row) == ('-20.00%', '40 / 50', '3/4', 'B.Cu')
+    assert '<arc> on B.Cu' in review_details(row)
+    assert sorted([ok, row], key=review_key)[0] is row
+    html = report_html(dict(board_sha256='demo', result=dict(findings=[row])))
+    assert '&lt;arc&gt;' in html and '<arc>' not in html and '-20.00%' in html
+
+
+def test_unsupported_pairs_and_invalid_estimates_never_appear_as_zero_error():
+    from trace_impedance_plugin.protocol_ui import review_columns
+    for differential, value in [(True, 50), (False, False), (False, 0), (False, float('inf'))]:
+        d, e = data(differential=differential)
+        e['nets'][0]['sections'][0]['impedance_ohm'] = value
+        row = screen_protocols(d, e)['findings'][0]
+        assert row['status'] == 'unresolved'
+        assert review_columns(row) == ('—', '—', '0/1', '—')

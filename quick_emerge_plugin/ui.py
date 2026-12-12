@@ -63,6 +63,8 @@ class QuickEMergeFrame(wx.Frame):
         self.SetStatusText('1 Setup → 2 Preview geometry and ports → 3 Run → inspect views and Details. Saved PCB supplies context only.')
         from .workbench_layout import build
         build(self, board)
+        from wayricad_runtime.layout import bind_navigation
+        bind_navigation(self, self.focus_button, native_f11=True, tables=(self.pins_list, self.result_table))
         self.solver.Unbind(wx.EVT_CHOICE)
         self.solver.Bind(wx.EVT_CHOICE, self._solver_selected)
         self.python.Bind(wx.EVT_FILEPICKER_CHANGED, self.probe_solver_runtime)
@@ -87,7 +89,7 @@ class QuickEMergeFrame(wx.Frame):
         from .advanced import ADVANCED_FIELDS
         from .workbench_layout import section
         self.study_ids = next(field['choices'] for field in ADVANCED_FIELDS if field['key']=='study')
-        labels={'driven':'Driven EM','research_antenna':'Published antenna benchmark','array':'FEM phased array / AESA','periodic':'Periodic / Floquet','scattering':'Scattering / RCS','thermal':'Thermal','optimization':'Parameter optimization'}
+        labels={'driven':'Driven EM','research_antenna':'Published antenna benchmark','array':'FEM phased array / AESA','periodic':'Periodic / Floquet','scattering':'Scattering / RCS','thermal':'Thermal','optimization':'Optimization / reverse refinement'}
         self.study.Set([labels.get(name,name.replace('_',' ').title()) for name in self.study_ids])
         self.study.SetSelection(0)
         self.study.Unbind(wx.EVT_CHOICE); self.study.Bind(wx.EVT_CHOICE, self.study_changed)
@@ -123,6 +125,18 @@ class QuickEMergeFrame(wx.Frame):
             self.advanced_inputs[key] = control; self.advanced_rows[key] = (row, field, group)
 
     def study_changed(self, event=None):
+        if self.study_ids[max(0, self.study.GetSelection())] == 'optimization':
+            controls = self.advanced_inputs
+            if self.mode.GetSelection() == 0 and controls['optimize_parameter'].GetStringSelection() == 'line_width_mm':
+                controls['optimize_parameter'].SetStringSelection('patch_length_mm')
+                if (controls['optimize_min_mm'].GetValue(), controls['optimize_max_mm'].GetValue()) == ('1', '4'):
+                    try:
+                        length = float(self.inputs['patch_length_mm'].GetValue())
+                    except ValueError:
+                        pass
+                    else:
+                        controls['optimize_min_mm'].ChangeValue(f'{0.9*length:g}')
+                        controls['optimize_max_mm'].ChangeValue(f'{1.1*length:g}')
         if self.study_ids[max(0, self.study.GetSelection())] == 'research_antenna':
             self.research_template_changed()
         elif self.study_ids[max(0, self.study.GetSelection())] == 'array':
@@ -174,6 +188,14 @@ class QuickEMergeFrame(wx.Frame):
                 scan = self.advanced_inputs['array_excitation_mode'].GetStringSelection() == 'scan_angle'
                 if key in ('array_phase_x_deg', 'array_phase_y_deg'): show = not scan
                 if key in ('scan_theta_deg', 'scan_phi_deg'): show = scan
+            if study == 'optimization':
+                goal = self.advanced_inputs['optimization_goal'].GetStringSelection()
+                if key.startswith('optimize_'):
+                    show = goal != 'coarsen_mesh'
+                elif key in ('target_hz', 'target_return_loss_db'):
+                    show = goal in ('target_match', 'target_then_coarsen')
+                elif key in ('mesh_trials', 'mesh_edge_factor', 'mesh_delta_s'):
+                    show = goal in ('coarsen_mesh', 'target_then_coarsen')
             row.Show(show); groups[group] = groups.get(group, False) or show
         for group, (pane, _, _) in self.advanced_groups.items():
             pane.Show(groups[group])
@@ -476,6 +498,10 @@ class QuickEMergeFrame(wx.Frame):
                 ('Numerical status', 'Mesh not convergence-qualified', ''),
                 ('Port count', result.get('port_count', 0), ''),
                 ('Frequency samples', len(result.get('frequencies_hz', [])), '')]
+        opt = result.get('optimization', {})
+        if opt.get('goal'):
+            from .reverse_refinement import summary_rows
+            rows.extend(summary_rows(opt))
         solver = result.get('solver_evidence')
         if isinstance(solver, dict) and solver.get('solver') and isinstance(solver.get('reports'), int):
             rows.append(('Verified linear solver', str(solver['solver']),
@@ -1303,6 +1329,9 @@ class QuickEMergeFrame(wx.Frame):
             raw['region_er_reviewed'] = self.region_material_review.GetValue()
         advanced = {'study': self.study_ids[max(0, self.study.GetSelection())]}
         for key, control in self.advanced_inputs.items():
+            if (self.advanced_rows[key][2] == 'Optimization'
+                    and not self.advanced_rows[key][0].IsShown()):
+                continue
             advanced[key] = control.GetStringSelection() if isinstance(control, wx.Choice) else control.GetPath() if hasattr(control, 'GetPath') else control.GetValue()
         if advanced.get('step_path'):
             import hashlib

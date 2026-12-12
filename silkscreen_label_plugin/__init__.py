@@ -1,5 +1,5 @@
 """Independent native KiCad silkscreen placement action."""
-__version__ = '5.2.1'
+__version__ = '5.3.0'
 try:
     import pcbnew
     import wx

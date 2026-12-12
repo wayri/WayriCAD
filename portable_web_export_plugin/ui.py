@@ -44,6 +44,7 @@ class PortableWebExportFrame(wx.Frame):
         self.preview_manifest: dict | None = None
         self.sheet_paths: list[Path] = []
         self.model_sources: list[str] = []
+        self._scan_valid = False
         self._build()
         self.Bind(wx.EVT_WINDOW_DESTROY, self._destroy_preview)
         self.load_project(board_path)
@@ -84,6 +85,11 @@ class PortableWebExportFrame(wx.Frame):
         content.SetSashGravity(0.)
         content.SplitVertically(left, right, self._setup_width)
         left_layout = wx.BoxSizer(wx.VERTICAL)
+        self.preset = wx.Choice(left, choices=['Custom views', 'Board review · 2D', 'Assembly · PCB, BOM and 3D',
+                                               'Schematic review', 'All views'])
+        self.preset.SetSelection(0)
+        self.preset.Bind(wx.EVT_CHOICE, self._apply_preset)
+        left_layout.Add(self.preset, 0, wx.EXPAND | wx.ALL, 8)
         views = wx.StaticBoxSizer(wx.VERTICAL, left, "Views and design data")
         views_parent = views.GetStaticBox()
         self.include_schematic = wx.CheckBox(views_parent, label="Schematic")
@@ -99,12 +105,14 @@ class PortableWebExportFrame(wx.Frame):
         sheets_box = wx.StaticBoxSizer(wx.VERTICAL, left, "Schematic sheets")
         self.sheets = wx.CheckListBox(sheets_box.GetStaticBox())
         self.sheets.Bind(wx.EVT_CHECKLISTBOX, self._selection_changed)
+        self._bulk_buttons(sheets_box, self.sheets)
         sheets_box.Add(self.sheets, 1, wx.EXPAND | wx.ALL, 6)
         left_layout.Add(sheets_box, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
         models_box = wx.StaticBoxSizer(wx.VERTICAL, left, "Available 3D models")
         self.models = wx.CheckListBox(models_box.GetStaticBox())
         self.models.Bind(wx.EVT_CHECKLISTBOX, self._selection_changed)
+        self._bulk_buttons(models_box, self.models)
         models_box.Add(self.models, 1, wx.EXPAND | wx.ALL, 6)
         left_layout.Add(models_box, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
         left.SetSizer(left_layout)
@@ -206,26 +214,64 @@ class PortableWebExportFrame(wx.Frame):
             self.setup_pane.FitInside()
         self.Layout()
 
+    def _bulk_buttons(self, box, checklist):
+        actions = wx.BoxSizer(wx.HORIZONTAL)
+        for label, selected in [('All', True), ('None', False)]:
+            button = wx.Button(box.GetStaticBox(), label=label, style=wx.BU_EXACTFIT)
+            button.Bind(wx.EVT_BUTTON, lambda event, value=selected: self._bulk(checklist, value))
+            actions.Add(button, 0, wx.RIGHT, 4)
+        box.Add(actions, 0, wx.LEFT, 6)
+
+    def _bulk(self, checklist, selected):
+        checklist.SetCheckedItems(list(range(checklist.GetCount())) if selected else [])
+        self._selection_changed(None)
+
+    def _apply_preset(self, event):
+        index = self.preset.GetSelection()
+        if index <= 0:
+            return
+        flags = [(False, True, False, False), (False, True, True, True),
+                 (True, False, False, False), (True, True, True, True)][index-1]
+        for control, state in zip((self.include_schematic, self.include_pcb, self.include_bom, self.include_3d), flags):
+            control.SetValue(state)
+        self._selection_changed(None)
+
     def load_project(self, board_path: str):
         if not board_path:
             return
-        self.board_text.SetValue(str(board_path))
+        self._scan_valid = False
+        previous = self._selection() if self.scan else None
+        old_board = self.scan.board if self.scan else None
+        self._invalidate_preview("Rescanning project…")
+        self.export_button.Disable()
+        self.preview_button.Disable()
         try:
-            self.scan = scan_project(board_path)
+            candidate = scan_project(board_path)
+            if not candidate.board.is_file():
+                raise ValueError('The saved PCB is unavailable.')
+            self.scan = candidate
+            self._scan_valid = True
         except Exception as exc:
+            self.status.SetLabel("Rescan failed. Check the saved project and rescan before export.")
             wx.MessageBox(str(exc), "Portable Web Export", wx.OK | wx.ICON_ERROR)
             return
         self._invalidate_preview("Project rescanned; build a new exact preview before export.")
+        self.board_text.SetValue(str(board_path))
+        self.review_tabs.SetSelection(0)
+        self._layout_review(0)
+        self._viewer_info = None
+        preserve = previous is not None and self.scan.board == old_board
         self.sheet_paths = list(self.scan.schematics)
         self.sheets.Set([str(path.relative_to(self.scan.project_root)) for path in self.sheet_paths])
-        for index in range(len(self.sheet_paths)):
-            self.sheets.Check(index, True)
+        self.sheets.SetCheckedItems([i for i, path in enumerate(self.sheet_paths)
+                                     if not preserve or path in previous.schematic_paths])
         supported = [model for model in self.scan.models if model.supported]
         self.model_sources = [model.source for model in supported]
         self.models.Set([model.source for model in supported])
-        for index in range(len(supported)):
-            self.models.Check(index, True)
-        self.destination.SetPath(str(self.scan.project_root / f"{self.scan.board.stem}-interactive-review.html"))
+        self.models.SetCheckedItems([i for i, source in enumerate(self.model_sources)
+                                     if not preserve or source in previous.model_sources])
+        if not preserve:
+            self.destination.SetPath(str(self.scan.project_root / f"{self.scan.board.stem}-interactive-review.html"))
         self._refresh_preflight()
 
     def _selection(self) -> ExportSelection:
@@ -241,12 +287,15 @@ class PortableWebExportFrame(wx.Frame):
         )
 
     def _selection_changed(self, event):
+        if event and event.GetEventObject() in (self.include_schematic, self.include_pcb, self.include_bom, self.include_3d):
+            self.preset.SetSelection(0)
         self._invalidate_preview("Selection changed; rebuild the exact preview before export.")
         if self.review_tabs.GetSelection() == 1:
             self.review_tabs.SetSelection(0)
             self._layout_review(0)
         self._refresh_preflight()
-        event.Skip()
+        if event:
+            event.Skip()
 
     def _clear_preview_file(self):
         if self._preview_file is not None:
@@ -260,6 +309,7 @@ class PortableWebExportFrame(wx.Frame):
 
     def _invalidate_preview(self, message: str) -> None:
         self._clear_preview_file()
+        self.export_button.Disable()
         self.preview_current = False
         self.preview_document = None
         self.preview_manifest = None
@@ -268,7 +318,9 @@ class PortableWebExportFrame(wx.Frame):
 
     def _refresh_preflight(self):
         self.preflight.DeleteAllItems()
-        if self.scan is None:
+        if not self._scan_valid:
+            self.preview_button.Disable()
+            self.export_button.Disable()
             return
         findings = [("Warning", issue) for issue in self.scan.issues]
         if self.include_schematic.GetValue() and not any(self.sheets.IsChecked(i) for i in range(self.sheets.GetCount())):
@@ -279,20 +331,28 @@ class PortableWebExportFrame(wx.Frame):
         if self.include_3d.GetValue() and not self.include_pcb.GetValue():
             findings.append(("Info", "The saved PCB is included internally because the 3D view requires it."))
         try:
-            script, _notices = load_viewer_assets(self.package_root)
-            viewer_bytes = len(script.encode("utf-8"))
-            findings.append(("Ready", f"KiCad WebView {viewer_asset_dir(self.package_root)}"))
+            # Cache only size and display metadata for preflight. Exact preview
+            # still reads and verifies the distribution before publishing.
+            if self._viewer_info is None:
+                script, _notices = load_viewer_assets(self.package_root)
+                self._viewer_info = len(script.encode("utf-8")), viewer_asset_dir(self.package_root)
+            viewer_bytes, viewer_path = self._viewer_info
+            findings.append(("Ready", f"KiCad WebView {viewer_path}"))
         except Exception as exc:
             viewer_bytes = 0
             findings.append(("Error", str(exc)))
         for severity, item in findings:
             row = self.preflight.InsertItem(self.preflight.GetItemCount(), severity)
             self.preflight.SetItem(row, 1, item)
-        estimate = estimate_export_size(self.scan, self._selection(), viewer_bytes)
+        selection = self._selection()
+        self.sheets.GetParent().Enable(selection.include_schematic)
+        self.models.GetParent().Enable(selection.include_3d)
+        estimate = estimate_export_size(self.scan, selection, viewer_bytes)
         self.estimate.SetLabel(f"Expected HTML size: approximately {_format_bytes(estimate)}")
         self.storage_note.SetLabel(
-            f"{len(self.scan.components)} component references · {len(self.sheet_paths)} sheets · "
-            f"{len(self.model_sources)} supported models. Tracking is saved in browser local storage "
+            f"{len(self.scan.components)} component references · "
+            f"{len(selection.schematic_paths) if selection.include_schematic else 0}/{len(self.sheet_paths)} sheets · "
+            f"{len(selection.model_sources) if selection.include_3d else 0}/{len(self.model_sources)} models. Tracking is saved in browser local storage "
             "for this project/revision and can be exported as JSON; it does not modify the HTML file."
         )
         has_error = any(self.preflight.GetItemText(i) == "Error" for i in range(self.preflight.GetItemCount()))

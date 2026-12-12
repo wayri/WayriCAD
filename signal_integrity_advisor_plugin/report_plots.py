@@ -61,8 +61,9 @@ def study_html(report):
     from html import escape
     import json
     from wayricad_runtime.report_ui import enhance_report, provenance
+    from .study_review import review_html
     cases=report.get('cases',[])
-    document='<!doctype html><html lang="en"><meta charset="utf-8"><title>WayriCAD Quick SI study</title><h1>WayriCAD Quick SI · Independent route study</h1><h2>Case comparison</h2><table><thead><tr><th>Case</th><th>Net</th><th>Source → receiver</th><th>Status</th><th>Delay ns</th><th>Z0 Ω</th><th>Return review</th><th>Next action / error</th></tr></thead><tbody>'
+    document='<!doctype html><html lang="en"><meta charset="utf-8"><title>WayriCAD Quick SI study</title><h1>WayriCAD Quick SI · Independent route study</h1>'+review_html(cases)+'<h2>Case comparison</h2><table><thead><tr><th>Case</th><th>Net</th><th>Source → receiver</th><th>Status</th><th>Delay ns</th><th>Z0 Ω</th><th>Return review</th><th>Next action / error</th></tr></thead><tbody>'
     details=[]
     for index,case in enumerate(cases):
         child=case.get('report') or {};identifier='si-case-'+str(index)

@@ -8,6 +8,21 @@ whole-board RF sign-off tool.
 
 In **PCB enclosure**, select a rule area in the originating PCB Editor and choose **Use PCB selection**, or choose an enclosure here and click **Show in PCB** to highlight it in the editor. Save board, project or rule edits to refresh the study. Quick EMerge clears the previous results and reloads the enclosure list. It retains the enclosure UUID, exact net names and study inputs when they still exist. Confirm the material and review any missing input, then choose **Preview** before running again.
 
+## Reverse refinement
+
+Select **Optimization / reverse refinement** on a patch or PCB line template. Use a linear sweep without adaptive steps. Open **Optimization** and select a goal.
+
+| Goal | What to set | Decision |
+| --- | --- | --- |
+| `target_match` | One template dimension, lower and upper bounds in mm, 3–30 solves, target Hz and minimum return loss in dB | Keep the smallest sampled S11 magnitude at that frequency and report a miss if necessary. |
+| `coarsen_mesh` | Edge multiplier above 1 through 2, 1–5 additional solves and a complex S limit | Retain fewer tetrahedra only within the limit. |
+| `target_then_coarsen` | Both sets of inputs | Compare coarser meshes at the chosen dimension. Keep a met target met. |
+| `worst_band` | Existing bounded optimizer settings | Minimize peak reflected power over the sweep. |
+
+For example, use a 1–2 GHz line sweep with three points, a 1.5 GHz target, 15 dB minimum return loss and a 1–4 mm width range. Zero Hz selects the middle sample (upper middle for even counts). Enter an exact sweep sample for other targets. Return loss is −20 log10 of the S11 magnitude. Zero reflection meets any finite target. The search samples the initial in-range dimension, endpoints and interior points within budget. It does not guarantee an optimum or locate a continuous resonance.
+
+Coarsening increases the conductor mesh edge request and remeshes. Each comparison takes the maximum absolute complex difference over every S entry and frequency against the same original finer mesh at the selected geometry. A limit breach stops the search. Inspect the **Reverse refinement** report table for all trials. Small absolute differences can still shift deep return-loss nulls substantially. Recheck fields and radiation with finer meshes independently. These template studies never edit PCB copper.
+
 ## Capabilities at a glance
 
 **Added in 4.8.1: [coupled FEM phased arrays / AESA](FEM_AESA.md).** Choose
@@ -748,7 +763,9 @@ python -m pytest quick_emerge_plugin/tests -q
 python -m quick_emerge_plugin --check-runtime
 ```
 
-The source adapter targets upstream EMerge 3.0.4 at commit
+Managed setup prefers the latest compatible stable release. A first setup without
+version metadata tries EMerge 3.0.10 with emsutil 1.1.7. Each new pair must pass
+local qualification before activation. The fallback reference is EMerge 3.0.4 at commit
 [4b17fb0648b29ab0bdc19090eb7bf82e7b4cb1cd](https://github.com/FennisRobert/EMerge/commit/4b17fb0648b29ab0bdc19090eb7bf82e7b4cb1cd).
 Stable releases use public solver classes rather than the removed EMSolver
 enum. A narrow 3.0.4 transient driver workaround preserves free-DOF handling
@@ -771,3 +788,7 @@ patch and rule-area runs are not converged-design evidence.
 [Historical native capture: Earlier beta: expanded field viewport](help-viewport.png)
 
 Reports show the active geometry, materials, boundary, mesh and sampling settings. PDF summaries omit inactive template defaults; the collapsed HTML configuration and downloadable JSON retain the complete setup for reproduction. Saved-PCB dimensions come from the recorded region.
+
+## Workspace shortcuts
+
+Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.

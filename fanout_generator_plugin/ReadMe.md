@@ -450,3 +450,7 @@ CLI candidate, **refill zones (B), then run native DRC**. Existing copper is
 retained. Adaptive BGA search includes package-pitch centers even when they fall
 between the chosen search-grid points. See the [Marble validation](../docs/audits/FANOUT_DENSE_BOARD_FIXES_2026-10-23.md)
 for working cases, timing boundaries and remaining rejected pads.
+
+## Workspace shortcuts
+
+Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.

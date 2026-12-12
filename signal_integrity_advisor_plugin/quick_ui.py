@@ -257,6 +257,8 @@ class QuickSIPanel(wx.Panel):
         root.Add(self.workspace_splitter,1,wx.EXPAND|wx.ALL,8);self.SetSizer(root)
         from wayricad_runtime.layout import install_accessibility
         install_accessibility(self,Path(__file__).with_name('help.html'))
+        from wayricad_runtime.layout import bind_navigation
+        bind_navigation(self, self.workspace.focus)
         for name,control in self.fields.items():
             control.Bind(wx.EVT_COMBOBOX if isinstance(control,wx.ComboBox) else wx.EVT_TEXT,self.changed)
         self.fields['net'].Bind(wx.EVT_COMBOBOX,self.net_changed)
@@ -613,7 +615,8 @@ class QuickSIPanel(wx.Panel):
     def _show_study(self,report):
         self.study_report=report
         self.crosstalk_results.Enable(bool(report.get('crosstalk')))
-        self.study_choice.Set([case['id']+' · '+case.get('net','')+' · '+case['status'] for case in report['cases']])
+        from .study_review import labels
+        self.study_choice.Set(labels(report['cases']))
         self.study_choice.SetSelection(0);self.study_choice.Show();self.GetSizer().Layout()
         self._select_study_case();self.export.Enable()
 

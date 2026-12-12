@@ -202,3 +202,23 @@ def test_si_project_actions_with_explicit_board_api_fixture(owner,app,tmp_path):
     assert panel.project_results.save.GetLabel()=='Save simulation…'
     assert panel.project_results.load.GetLabel()=='Load simulation…'
     panel._closed=True;panel.Destroy();app.Yield()
+
+
+def test_compare_runs_tab_preserves_plot_and_displays_signed_units(owner, app, tmp_path):
+    from wayricad_runtime.results_comparison import compare_runs
+    data = loaded(state='current')
+    data['project_root'] = tmp_path
+    data['receipt'].update(source_path='board.kicad_pcb', source_sha256='a' * 64)
+    baseline = deepcopy(data)
+    baseline['bundle']['result']['source_voltage_V'] -= 1
+    viewer = create_viewer(owner, data)
+    try:
+        original = viewer.current_spec()
+        viewer.show_comparison(*compare_runs(baseline, data))
+        assert viewer.book.GetPageText(viewer.book.GetPageCount() - 1) == 'Compare runs'
+        assert viewer.comparison.GetItemText(0, 1) == 'V'
+        assert viewer.comparison.GetItemText(0, 4) == '+1'
+        assert viewer.current_spec() == original
+    finally:
+        viewer.Destroy()
+        app.Yield()
