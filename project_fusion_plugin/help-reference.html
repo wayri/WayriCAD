@@ -1,0 +1,722 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Wayri Project Fusion · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">Wayri Project Fusion</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#wayricad-project-fusion">WayriCAD Project Fusion</a></li>
+<li><a href="#kicad-11-overlap-and-maintenance">KiCad 11 overlap and maintenance</a></li>
+<li><a href="#guided-import-and-variant-destination">Guided import and variant destination</a></li>
+<li><a href="#automatic-source-scope-and-pcb-only-import">Automatic source scope and PCB-only import</a></li>
+<li><a href="#visible-previews-and-reviewed-source-inheritance">0.9.5 — visible previews and reviewed source inheritance</a></li>
+<li><a href="#schematic-associations-and-copper-preservation">0.9.4 — schematic associations and copper preservation</a></li>
+<li><a href="#install-or-upgrade">Install or upgrade</a></li>
+<li><a href="#linked-source-updates-and-overview">Linked source updates and overview</a></li>
+<li><a href="#import-into-the-current-project">Import into the current project</a></li>
+<li><a href="#four-design-workflow">Four-design workflow</a></li>
+<li><a href="#variant-selection-and-native-destination-states">1. Variant selection and native destination states</a></li>
+<li><a href="#libraries-3d-models-and-external-paths">2. Libraries, 3D models and external paths</a></li>
+<li><a href="#mixed-copper-counts-preserve-the-outside-copper-faces">3. Mixed copper counts: preserve the outside copper faces</a></li>
+<li><a href="#preserved-merger-behaviour">Preserved merger behaviour</a></li>
+<li><a href="#output-and-reports">Output and reports</a></li>
+<li><a href="#first-native-acceptance-run">First native acceptance run</a></li>
+<li><a href="#cli-and-development">CLI and development</a></li>
+<li><a href="#implemented-methods-identity-and-merge-evidence">Implemented methods, identity and merge evidence</a></li>
+<li><a href="#primary-technical-references">Primary technical references</a></li>
+<li><a href="#local-discovery-repair-0.3.1">Local discovery repair 0.3.1</a></li>
+<li><a href="#dimension-validation-fix-0.3.1">Dimension validation fix 0.3.1</a></li>
+<li><a href="#source-copy-repair">Source-copy repair</a></li>
+<li><a href="#dependency-audit">Dependency audit</a></li>
+<li><a href="#bom-and-field-manager-merger">BOM and field manager / merger</a></li>
+<li><a href="#update-scope">Update scope</a></li>
+<li><a href="#subsheet-and-routed-layout-section-import-0.4.0">Subsheet and routed layout section import (0.4.0)</a></li>
+<li><a href="#native-merge-corrections">0.3.1 native merge corrections</a></li>
+<li><a href="#footprint-keepout-corrections">0.4.1 footprint keepout corrections</a></li>
+<li><a href="#manage-up-to-100-instances-0.7.1">Manage up to 100 instances (0.7.1)</a></li>
+<li><a href="#plugin-visibility-fix-0.7.1">Plugin visibility fix (0.7.1)</a></li>
+<li><a href="#universal-workspace-0.8.0">Universal workspace (0.8.0)</a></li>
+<li><a href="#kicad-startup-compatibility-0.9.2">KiCad startup compatibility (0.9.2)</a></li>
+<li><a href="#wayricad-integration">WayriCAD integration</a></li>
+<li><a href="#recovering-from-errors">Recovering from errors</a></li>
+<li><a href="#resize-the-workspace-and-find-help">Resize the workspace and find help</a></li>
+</ul></div>
+<h2 id="wayricad-project-fusion">WayriCAD Project Fusion</h2>
+<img alt="Project Fusion icon" height="96" loading="lazy" src="resources/icon-96.png" width="96"/>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="kicad-11-overlap-and-maintenance">KiCad 11 overlap and maintenance</h2>
+<p><strong>Under consideration for reduced maintenance or eventual deprecation.</strong> KiCad 11 is still in development. This plugin is available in WayriCAD 5.2.0 while the native workflow and remaining differences are reviewed.</p>
+<p><strong>Native KiCad workflow.</strong> Schematic and PCB Design Blocks support reuse of design fragments. KiCad 11 adds schematic and PCB diff and merge, including Git mergetool integration. <a href="https://www.kicad.org/blog/2026/12/2026-End-of-Year-Fund-Drive-The-Year-Our-Contributors-Doubled/">KiCad reference</a></p>
+<p><strong>What this plugin adds.</strong> Stage full-project composition, review source-to-target identity and hierarchy mappings, and review linked circuit updates with backups and native validation.</p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/docs/KICAD11_FEATURE_PARITY.md">Full workflow parity checklist</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/README.md#kicad-11-native-feature-overlap">Suite maintenance review</a></p>
+<table>
+<thead>
+<tr>
+<th>Start here</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Download and install</td>
+<td><a href="https://github.com/wayri/WayriCAD/releases/latest">Latest release</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/INSTALLATION.md">Installation guide</a></td>
+</tr>
+<tr>
+<td>First use</td>
+<td><a href="#guided-import-and-variant-destination">Getting started</a></td>
+</tr>
+<tr>
+<td>Help</td>
+<td><a href="help.html">Offline help</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/COMPATIBILITY.md">Compatibility</a></td>
+</tr>
+<tr>
+<td>Command line</td>
+<td><code>wayricad tools run project-fusion -- --help</code></td>
+</tr>
+</tbody>
+</table>
+<p>CLI scope: Saved-project analysis and reviewed merge operations. The unified command requires the <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/TOOL_CLI_CATALOGUE.md">suite CLI installation</a>; installing this PCM plugin alone does not install the complete CLI suite.</p>
+<p><strong>KiCad 10 · native wxPython plugin</strong></p>
+<p>Combine 1–100 saved KiCad project instances or extracted routed subsheet instances into a new project, a parent schematic and one PCB. Select a native assembly variant independently for each source, collect local dependencies, and reannotate the schematic and PCB together without reference-only relinking.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="guided-import-and-variant-destination">Guided import and variant destination</h2>
+<p>Start with <strong>Start guided import…</strong>. Choose <strong>New project</strong>, <strong>Current / existing
+project</strong>, or <strong>Update a previously linked design</strong>. For an import, Fusion leads
+through detected source/sheet scope, the variant choice, destination settings,
+preview and Create / Apply. <strong>Show advanced source actions</strong> reveals duplication,
+ordering and setup-file actions when needed. The full workspace remains available.</p>
+<p><img alt="Native guided Fusion source workspace" loading="lazy" src="help-guided-import.png"/></p>
+<p><img alt="Native source variant and destination choices" loading="lazy" src="help-variant-destination.png"/></p>
+<p>These Windows/KiCad 10.0.6 captures use a generated example hierarchy. The
+displayed project path was substituted with a generic path in the controls
+before window-only capture; no private design or desktop contents are included.</p>
+<p>The guided flow asks how each source configuration should enter the destination.
+You can also select a source row and click <strong>Variant destination…</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Imported base</th>
+<th>Selected source configuration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Use selected state as imported base</td>
+<td>Selected source variant</td>
+<td>Compiled into the imported copy's Default state, as before.</td>
+</tr>
+<tr>
+<td>Merge into a destination variant</td>
+<td>Source Default</td>
+<td>Overrides only the imported instances inside the chosen working variant. Existing destination components and their configurations remain unchanged.</td>
+</tr>
+<tr>
+<td>Keep as a separate named variant</td>
+<td>Source Default</td>
+<td>Creates a new native destination variant with overrides on the imported instances.</td>
+</tr>
+</tbody>
+</table>
+<p>For a new project, create a name with <strong>Separate</strong> on one source; other sources
+can <strong>Merge</strong> into that name. In a working project, merge into an existing native
+variant or create a new separate name. Duplicate/reserved names and missing merge
+destinations stop preview. These are native project-wide assembly configurations,
+not disconnected copies of the design. The separate Variant Manager can compare,
+rename, merge or delete the resulting configurations.</p>
+<p>Whole projects and selected sheet occurrences support these choices. Source files
+stay unchanged. Default values/geometry remain authoritative in named import
+modes; reports identify that native validation state. Named footprint substitutions
+are refused rather than silently losing their library/geometry requirements.
+Named PCB-presence changes require schematic-only import. Synchronize a source
+copy and use base-state import when a different physical layout is required.
+Named imports are recorded as links, but automatic linked updates of those named
+configurations are currently refused; manage them with Variant Manager or import
+a fresh reviewed copy. Base-state linked imports retain their existing updater.</p>
+<p>When running inside KiCad, the final guided step opens an independent <strong>offline
+Apply</strong> window. Save and close the target editors, inspect the plan, then apply
+with a verified backup. The standalone window asks for the closed-editor
+acknowledgement at that step. Changed inputs always require a fresh preview.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="automatic-source-scope-and-pcb-only-import">Automatic source scope and PCB-only import</h2>
+<p><strong>Add</strong> recognizes saved project/root files, child sheets, schematic-only projects
+and standalone PCBs. A child schematic resolves to its owning project. When it
+belongs to several projects or occurs repeatedly in a hierarchy, choose its
+owner and exact UUID occurrence; Fusion never guesses from a filename or
+reference. The selected sheet appears immediately in the source tree. Use
+<strong>Whole project</strong> or <strong>Selected pages / subtrees</strong> to override the import scope.
+Projects without a PCB automatically select schematic-only mode. Standalone
+schematics are copied to a separate temporary project context for native checks;
+the original folder receives no generated project file. External sheet paths
+and library dependencies remain subject to the usual source-copy checks.</p>
+<p>Owner detection checks projects in the selected directory and four ancestors,
+with at most 64 candidate roots and the existing 512-occurrence/32-depth limits.
+If external path variables or a remote owner prevent automatic resolution,
+select the owning root project and configure <strong>Paths and extra assets</strong>.</p>
+<p>A PCB without schematic companions opens <strong>PCB-only layout import</strong>. The same
+tool is available in <strong>Tools → PCB-only layout import…</strong> for any saved PCB,
+including a PCB that has an owning schematic. Choose the working target project,
+a unique namespace and the incoming board's left/top position in millimetres.
+<strong>Show placement</strong> overlays the incoming geometry on the target. <strong>Validate
+candidate</strong> checks native target schematic/PCB parity, refills zones and refuses
+new DRC or unconnected findings. Then <strong>Open Apply Review…</strong> launches an
+independent window. Close Fusion and the target editors before applying there;
+the existing verified backup, stale-input rejection and rollback apply.</p>
+<p>PCB-only footprints become explicit <strong>Board Only</strong> objects, with new UUIDs and
+namespaced references. Their nets are isolated from the working schematic nets;
+this mode does not create schematic symbols or add parts to its BOM. Source
+Edge.Cuts becomes a Dwgs.User guide; the target outline, schematic files and
+project configuration remain unchanged. A smaller stack retains F.Cu/B.Cu on
+the target outside faces. Full-span through vias are required; blind, buried and
+microvias stop for review. Images and embedded-file payloads need extraction
+before import. Project-relative model files are copied and hashed; unresolved
+models stop preview. Library environment model paths remain external references.
+Electrical changes that need schematic connectivity should use ordinary project
+or linked-design import instead.</p>
+<p>The source tree now reads lightweight scope metadata instead of allocating
+complete import identities and variant copies every time a row is selected.
+Parsed schematic syntax uses a cache limited to 16 MiB of source bytes and 32 files, keyed by file
+contents, with independent mutable copies and a fresh SHA-256 check on every
+read. Repeated occurrences parse each file once per traversal. Native exports,
+DRC and preview/apply acceptance are always fresh. In the included synthetic
+benchmark (100 occurrences, 20 symbols each), scope listing took 0.024 s versus
+1.983 s for full import discovery on Windows; this measures listing only, not
+an 81× improvement in native merge execution. Run
+<code>python project_fusion_plugin/benchmark_discovery.py</code> to reproduce the comparison.</p>
+<p><strong>Insertion validation (2026-10-01):</strong> Native routed insertion retained three footprints, six segments, three vias and three zones (one target design plus two imports), with zero schematic/PCB parity findings and zero unconnected items. Three inherited dangling-via findings and nine fixture ERC findings remain reported. Schematic-only insertion from a source without a PCB left the existing target PCB byte-for-byte unchanged. Multi-subsheet extraction, stale inputs, editor locks, backup integrity and rollback are checked separately.</p>
+<p><strong>100-instance validation (2026-10-01):</strong> Windows / KiCad 10.0.6. Native validation merged 100 mixed instances (50 whole projects and 50 reviewed routed sections), retaining 100 footprints, 200 segments, 100 vias and 100 zones. Native netlist isolation, schematic/PCB parity, source hashes and BOM quantity passed; inherited fixture dangling-via warnings remained unchanged. Native wx management tests cover 100 rows, duplication, reordering, removal and setup roundtrips. Other operating systems and live-editor transaction qualification remain unverified.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="visible-previews-and-reviewed-source-inheritance">0.9.5 — visible previews and reviewed source inheritance</h2>
+<p>PCB and schematic previews now fit their saved geometry when the preview tab
+first becomes visible. Previously, a hidden tab could retain a near-zero fit
+scale and appear blank until another interaction.</p>
+<p>The <strong>Issues</strong> panel lists a decision for each source preflight issue. Select
+<strong>safe suggestions</strong> to stage the available repairs, then inspect the suggested
+action for each row. A unique saved schematic association can restore a PCB
+reference in the detached repair copy, including swapped reference labels.
+Board-only copper is an advisory with an explicit <strong>Ignore</strong> choice. Missing or
+ambiguous schematic identity, changed electrical connectivity and other
+blocking checks cannot be ignored. The source project is never edited by this
+repair step. Re-preview the repaired copy before import.</p>
+<p>For a design inherited from another saved KiCad project, select its <code>.kicad_pro</code>,
+root <code>.kicad_sch</code> or <code>.kicad_pcb</code> file. A whole-project import needs the matching
+project, schematic and board companions; schematic-only subsheet extraction
+can omit the source PCB. Fusion records the source identity and imports it as a
+linked design. In <strong>Linked sources / updates…</strong>, scan the saved source and
+preview a linked update. Source Value, BOM/custom fields, selected Footprint and
+routed footprint positions can propagate while surviving symbols and PCB items
+retain stable destination identities. <strong>Linked update mode</strong> offers three
+reviewed choices. <strong>Follow source schematic and PCB layout</strong> is the original
+behavior. <strong>Update schematic; keep target placement and routing</strong> retains linked
+PCB geometry even when source PCB placement changes, while inheriting a
+compatible replacement footprint body and pads. <strong>Update PCB layout; keep target
+schematic</strong> brings source placement and routes into the linked block without
+overwriting the target schematic or its fields. Pad numbers, nets, native DRC
+and unconnected change checks must pass; incompatible changes stop for manual review.
+New or changed footprints and electrical connections require major-change review
+and native validation. The Change
+Review gives a suggestion per row; <strong>Ignore for now</strong> defers that design's
+whole update rather than silently dropping one field. Destination ownership or
+copper conflicts require repair and rescan. Apply the reviewed candidate with
+the target and source editors closed, then reopen the target project.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="schematic-associations-and-copper-preservation">0.9.4 — schematic associations and copper preservation</h2>
+<p>PCB association paths now use the exact sheet path and symbol UUID exported by
+KiCad. Schematic instance paths still include their owning root UUID; PCB paths
+do not. Create, insertion, section extraction and linked updates keep those two
+identities separate. Validation checks the native path directly, in addition to
+schematic/PCB parity, so an extra root prefix cannot pass by being repeated in
+both generation and validation. This addresses footprints being added again by
+<strong>Update PCB from Schematic</strong>.</p>
+<p>Source-copy repair no longer deletes every track, via and zone on a changed net.
+It retains copper when the numbered-pad partition is unchanged, including a
+pure net rename. When existing copper belongs to changed, split or joined
+connections and its new assignment is ambiguous, repair stops with the affected
+nets and copper counts. Resolve the specific connections in a saved source copy
+and preview again. The authoritative source stays unchanged; this is not an
+autorouter and does not guess that a plane is still safe after rewiring.</p>
+<p>Groups, stable PCB UUIDs and reviewed placements remain subject to the existing
+preservation checks. Zone definitions and a visible filled plane are different:
+refill uses the destination outline, so blocks outside that outline may have no
+filled copper. New parts still need placement and routing. Ordinary DRC findings
+are reported separately from identity checks.</p>
+<p>Installing the plugin does not rewrite existing projects or restore copper
+already removed by older releases. Keep a backup and use the original source
+layout when rebuilding a reviewed candidate. Do not enable reference-only
+relinking merely to hide a failed UUID association check. The earlier 0.3.1
+root-prefix assumption and old changed-net removal policy below are superseded.</p>
+<p>This remains a <strong>testing release</strong> using the legacy SWIG entry point. It does not
+enable IPC discovery or change KiCad preferences. See <code>TEST_REPORT.md</code> for checks
+actually run and limits of the release qualification.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="install-or-upgrade">Install or upgrade</h2>
+<p>Download the <strong>Project Fusion PCM ZIP</strong> from the latest WayriCAD release. Open KiCad's Plugin and Content Manager, choose <strong>Install from File</strong>, select the ZIP without extracting it, and apply the installation. Restart the PCB Editor. Launch <strong>Wayri Project Fusion</strong> from its toolbar button or <strong>Tools → External Plugins</strong>.</p>
+<p>This retains the package identifier <code>org.wayri.projectfusion</code>. Remove an old manually installed copy before installing through PCM, so two versions are not loaded. The PCM archive puts the Python package directly inside <code>plugins/</code>; it does not add an extra nested source folder.</p>
+<p>The plugin uses KiCad 10's SWIG action-plugin entry point and the installed wxPython runtime. The merge engine uses Python's standard library; it does not download Python packages, upload projects, launch a browser service or publish anything. Real merges require the installed <strong>KiCad 10 <code>kicad-cli</code></strong>. The GUI auto-detects it or accepts an explicit executable path, such as <code>C:/Program Files/KiCad/10.0/bin/kicad-cli.exe</code>.</p>
+<p>Target platforms are Windows and Linux. Linux atomic publication requires <code>renameat2</code>. macOS and KiCad 11 are not qualified or supported by this package. Manual installation is possible by copying the <code>project_fusion_plugin</code> folder from the source checkout into KiCad's scripting-plugin location; do not install a second copy simultaneously.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="linked-source-updates-and-overview">Linked source updates and overview</h2>
+<p>Open <strong>Linked sources / updates…</strong> to view the saved target and its imported designs. The Overview contains the subsheet/symbol hierarchy and a selectable source-to-destination diagram. Statuses distinguish current, changed, missing and conflicting links. Change Review shows severity, component, pin and before/after values; pin connections use component/pin names instead of opaque UUIDs.</p>
+<p>New linked imports retain <code>wayri-fusion-links.json</code> with source identities, variants, exact sheet occurrences, placement, reference/UUID mappings and destination baselines. Relocated source projects must retain the verified project UUID. Heuristic symbol matches are review proposals; identical UUID occurrences match automatically. Older imports require verified provenance before adoption.</p>
+<p><strong>Scan all links</strong> is read-only. <strong>Watch saved sources</strong> repeats scans while this window is open; it does not silently overwrite the target. Select one or more link wrappers and choose <strong>Preview selected updates…</strong>. Major changes require deliberate acknowledgement. The candidate and saved plan are separate from the target. Open the standalone Apply window, close the target/source editors, then apply with a backup and stale-input checks.</p>
+<p>Major flags include changed pin neighbours, net joins/splits, added/removed pins or components, symbol pin definitions, footprints, assembly flags, hierarchy, copper and source constraints. A net rename with identical electrical pin partitions is distinguished from rewiring. Destination edits to imported content are treated as conflicts instead of silently discarded. Intentional connections across a module boundary require conflict review.</p>
+<p>Boundary checks combine native DRC with exact segment/via touch checks. Arc and zone overlap checks use conservative copper envelopes and can require manual review even when the actual curves do not touch. Native zone refill follows the retained destination outline; extend and review that outline before expecting imported zones outside it to fill.</p>
+<p>Example hierarchy:</p>
+<pre><code class="language-text">Main design
+  +-- Existing circuit
+  +-- Imported power project
+  |     +-- Regulation sheet: U1, L1
+  |     +-- Protection sheet
+  +-- Imported sensor project
+        +-- Interface sheet
+</code></pre>
+<p>Updates retain stable destination references and UUIDs for surviving source identities. Routing comes from the reviewed source layout; this is not an autorouter. Validate ERC, DRC, board outline and module connections before manufacturing.</p>
+<p><strong>Break selected links</strong> or <strong>Break all links</strong> removes monitoring metadata only. Imported schematics, PCB objects, routing, libraries and local resource copies remain intact, including when the original source has been deleted. Source deletion marks a link as missing; it never removes destination content. Breaking links uses a reviewed offline candidate and can be undone.</p>
+<p><strong>Undo applied transaction…</strong> offers verified backup snapshots for imports, updates, adoption and link breaks. Review the undo candidate and apply with the editors closed. Undo first backs up the current destination and removes only verified files created by the transaction being undone. Later destination edits or a changed backup block automatic undo, preventing loss of unrelated work; retained backup folders remain available for recovery.</p>
+<p>Linked monitoring starts automatically for new <strong>imports into an existing project</strong> and native <strong>Create combined project</strong> merges. Combined designs using mixed-stack layer/via mapping or preserved source outlines can be scanned and detached, but need a new reviewed combined candidate to propagate changes. Legacy adoption is conservative: only imports covered by the latest root insertion report and its intact source archive are proposed, and older partial-sheet imports require re-extraction. A matching reference alone never establishes ownership. Update schematic-only and routed links in separate transactions. Routed source footprint UUID replacement and conflicting embedded attachment replacements require a new reviewed insertion. Matching copper-layer identities and counts are required for linked layout updates.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="import-into-the-current-project">Import into the current project</h2>
+<p>Choose <strong>Import into current / existing project</strong> in Fusion. When launched from PCB Editor, the saved editor project is offered as the target. The target is excluded from the incoming source list. Select a different saved target when working from the standalone dialog.</p>
+<p>Add complete source projects, reviewed routed sections, or select multiple exact subsheet occurrences for schematic-only import. Each selected occurrence includes its descendants; overlapping parent/descendant selections are refused. Repeated occurrences of a shared file remain distinct. Schematic-only extraction requires a project and root schematic, but no PCB rectangle or PCB file.</p>
+<p>Choose whether to include layout. Layout imports preserve complete footprints, tracks, vias, zones, drawings and groups by rigid translation. Incoming copper-layer counts and identities must match the target stack; the target outline, setup and existing placements remain intact. Imported source outlines are retained on Dwgs.User for review rather than replacing the target board boundary. Enlarge the target outline and make intentional inter-module connections afterward.</p>
+<p><strong>Preview import</strong> creates a separate review candidate and native validation reports. Existing target references and UUIDs are preserved; incoming references are allocated without collisions. Incoming circuits remain electrically isolated. Schematic-only imports intentionally introduce unplaced components, ready for Update PCB from Schematic. Preview does not alter the target.</p>
+<p>Review the candidate and save its import plan. Close Fusion and the target schematic/PCB editors, open the standalone Fusion dialog, load the reviewed import plan, then explicitly apply. Fusion checks the original target, source and candidate hashes again, creates a backup, and applies the reviewed files with rollback on failure. Reopen the target project afterward. This is a saved-file import; it does not modify unsaved editor memory or supply a live-editor undo transaction. Changes made after preview require a fresh preview. Up to 100 incoming instances are supported.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="four-design-workflow">Four-design workflow</h2>
+<p>Save all source editors before starting. Select each <code>.kicad_pro</code>, root <code>.kicad_sch</code> or <code>.kicad_pcb</code>. Each design must have all three same-basename companions. Child sheets may be elsewhere on disk.</p>
+<p>The source grid now contains <strong>Project</strong>, <strong>Alias</strong>, <strong>Variant to merge</strong>, <strong>X</strong> and <strong>Y</strong>. Adding a source detects variants in project metadata and in the selected project's hierarchical instance records, including nested and reused sheets. Choose a configuration for each row. A source with named variants remains at <strong>[Choose variant]</strong> until you make an explicit selection; the plugin never assumes its Default is current. A source without named variants selects <code>&lt;Default&gt;</code> automatically.</p>
+<p>Use <strong>Detect / refresh variants</strong> after changing a source on disk. The same project may be added more than once with different aliases and variant selections, within the 100-instance limit. Move rows to change annotation order and the primary settings source.</p>
+<p>Choose a new output folder outside all source folders, a project name, numbering policy, arrangement and outline policy. Blank X/Y uses automatic placement; explicit X/Y is the source envelope's desired upper-left coordinate in millimetres. Placement is a rigid translation, not a rotation, mirror or reroute.</p>
+<p>Run <strong>Analyse / preview</strong> to inspect the reference map, selected configurations, placement envelopes, layer mapping and layer-related warnings. This is a structural preflight, not a complete asset or electrical audit. The asset-copy audit and actual CLI connectivity checks run during <strong>Create combined project</strong>. Required acknowledgements must be enabled deliberately.</p>
+<p>On creation, the plugin stages a complete output, exports each source's selected variant through KiCad CLI, exports the combined schematic, compares component identities and complete electrical pin partitions, creates the board, runs native DRC/parity/refill/save, verifies the saved geometry/layers and audits copied paths. A required-check failure prevents publication. The final folder is created atomically without replacing an existing directory.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="variant-selection-and-native-destination-states">1. Variant selection and native destination states</h2>
+<p>Base-state import applies the selected variant's effective state to the <strong>new copy</strong> of each imported sheet occurrence. Merge/separate handling instead retains source Default and writes selected overrides under the rebased native instance paths. Fusion does not generate a Cartesian product of all source variants. All original configurations remain in the source files and source backup.</p>
+<p>Supported state includes Value, Footprint assignment, MPN and other custom fields, DNP, BOM exclusion, simulation exclusion, PCB inclusion and supported placement-file exclusion flags. Sheet-level assembly exclusions are carried into the imported hierarchy and the corresponding PCB-part flags. Reused child-sheet occurrences are cloned independently, so instance-specific choices do not overwrite one another. Existing field placement and model transforms are retained; new custom fields are hidden.</p>
+<p>Source validation uses <code>kicad-cli sch export netlist --variant "Chosen name"</code> for named variants; the flag is omitted for explicit Default. The resulting source netlist is compared against the merged, flattened configuration. The original PCB's stale value/BOM/DNP metadata is refreshed from the chosen schematic state without changing its routing.</p>
+<p><strong>A variant must be compatible with the saved physical layout.</strong> If it assigns a different footprint identifier from the actually placed part, the merger stops rather than replacing a routed footprint. It also stops if the selected configuration excludes an existing placed part from the PCB. Synchronize a <em>source copy</em> to that variant first. DNP is different: a DNP part remains physically represented and is supported. Structural Reference/Sheetfile changes and unknown variant tokens are rejected rather than guessed.</p>
+<p><code>reports/variant-selection.json</code> records the chosen name, detected names and before/after changes. This package also tests the version-dependent older BOM-flag serialization branch; that branch has not been natively qualified against installed historical KiCad builds.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="libraries-3d-models-and-external-paths">2. Libraries, 3D models and external paths</h2>
+<p>The collector resolves existing local files through absolute paths, project-relative paths, <code>../</code> paths, <code>${KIPRJMOD}</code>, project text variables, environment variables, KiCad Configure Paths variables in <code>kicad_common.json</code>, and project/global library tables. Windows drive paths and accessible UNC/network paths are handled on the user's machine. Path resolution does not make an unavailable drive or share available.</p>
+<p>| Dependency | Behaviour |</p>
+<p>|---|---|</p>
+<p>| Active schematic symbols | Cached definitions are frozen into source-namespaced local symbol libraries and the imported symbols are relinked. Geometry is not refreshed from a newer installed library. |</p>
+<p>| Project-local or project-table symbol libraries | Whole native <code>.kicad_sym</code> libraries are copied, including externally located ones. KiCad 10 unpacked symbol-library folders are also copied. Full library snapshots are retained separately from the frozen active design definitions. |</p>
+<p>| Project-local or project-table footprint libraries | Whole native <code>.pretty</code> folders are copied, including unused members and auxiliary licence/readme files. Table entries and footprint assignments receive source-specific names. |</p>
+<p>| Installed/global footprint libraries | Referenced footprint files are copied into a new local library, rather than copying the entire global installation. |</p>
+<p>| Referenced 3D models | Files are copied even when their original path uses a standard <code>KICAD10_3DMODEL_DIR</code> variable. Model offset, scale and rotation are unchanged. Matching WRL/STEP companion files retain a shared basename and folder. |</p>
+<p>| Datasheets and simulation models | Referenced local files are copied. Common SPICE include/library-file dependencies are followed and their relative references rewritten. Ordinary remote datasheet links remain URLs and are listed in the manifest. |</p>
+<p>| Drawing sheets and path variables | Recognized worksheet/project-resource paths and path-valued project variables are rebased into the combined folder. |</p>
+<p>| Embedded files | Native <code>kicad-embed://</code> payloads are retained, not decompressed or converted. Board-owned names are isolated between sources; footprint-owned scopes are retained. Needed schematic-owned resources accompany frozen symbols and copied PCB fields. |</p>
+<p>| Additional auxiliary files | Per-source <code>extra_asset_paths</code> explicitly includes additional files or folders. Arbitrary unrelated project outputs, caches and repositories are not copied blindly. |</p>
+<p>Used copied library-footprint pad layers are also adapted to the source's reviewed copper mapping. Placed PCB geometry remains the original geometry, independent of any differences that already existed between a source's placed footprint and its library definition. Later <strong>Update Footprints from Library</strong> is still a separate design edit and requires review.</p>
+<p>All active copied library/model links use the combined project's <code>${KIPRJMOD}</code>. Source aliases and hashed folder/library names avoid overwriting unrelated resources that share a filename or library nickname. The asset manifest records original paths, destination paths, source hashes and output hashes; modified textual dependency files can legitimately have different source/output hashes.</p>
+<h3 id="missing-or-moved-paths">Missing or moved paths</h3>
+<p>Select one source and open <strong>Source paths / extra assets…</strong>. Automatic resolution is normally sufficient; the per-source JSON editor is for missing variables, moved roots or auxiliary files. Use forward slashes in Windows paths:</p>
+<pre><code class="language-json">
+{
+
+  "path_variables": {
+
+    "MY_MODELS": "D:/CAD/Models"
+
+  },
+
+  "path_remaps": {
+
+    "C:/OldCompany/Components": "D:/CAD/Components"
+
+  },
+
+  "extra_asset_paths": [
+
+    "D:/CAD/ProjectAuxiliary"
+
+  ]
+
+}
+
+</code></pre>
+<p>A remap replaces a path-root prefix on a path-component boundary; the longest matching root wins. <code>KIPRJMOD</code> cannot be overridden. A 3D alias such as <code>:MY_MODELS:body.step</code> can be resolved by defining that alias in the per-source path variables. These overrides are saved with the merge setup. They do not modify the installed KiCad configuration or repair the original source files. Native export of an original hierarchy still requires that KiCad itself can resolve that hierarchy; a remap of an otherwise missing external child-sheet location is not a substitute for a valid source project.</p>
+<p><strong>Require all referenced local libraries/models/assets to resolve and be copied</strong> is enabled by default. An unresolved required asset stops publication. Turning this off explicitly permits some unresolved references and marks the manifest as not self-contained; it is not a repair operation. Embedded-reference and structural library errors can still block the merge. Nothing is fetched from HTTP libraries, cloud-only storage, remote repositories or inaccessible shares.</p>
+<p>Collection is bounded to 60,000 entries/files and 12 GiB per source to avoid runaway recursion. Symbolic-link loops and an asset folder containing the output staging location are guarded. Complicated file-internal CAD assembly references, arbitrary scripts/commands, third-party database libraries and legacy non-native library formats are not universal dependency-rewriting targets. Include the needed auxiliary files explicitly and inspect them. A recorded-path audit is not a universal proof of portability for opaque third-party formats.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="mixed-copper-counts-preserve-the-outside-copper-faces">3. Mixed copper counts: preserve the outside copper faces</h2>
+<p>The output copper count is the <strong>highest input count</strong>. The first source with that maximum count supplies the physical stackup, board thickness, copper-layer declarations and layer-specific plot setup. Row 1 supplies other global project/design settings. No dielectric stack is invented, averaged or inserted into a smaller source's stack.</p>
+<p>Input copper layers are ordered physically, not by the order or numeric IDs in the file. <code>F.Cu</code> and <code>B.Cu</code> stay on the corresponding outside faces. A smaller source's internal layers map in order to the first available output internal layers.</p>
+<p>For a six-layer output:</p>
+<p>| Input | Mapping | Remaining planar copper unused by that source |</p>
+<p>|---|---|---|</p>
+<p>| 2 layers | <code>F.Cu → F.Cu</code>; <code>B.Cu → B.Cu</code> | <code>In1.Cu</code> through <code>In4.Cu</code> |</p>
+<p>| 4 layers | <code>F.Cu → F.Cu</code>; <code>In1.Cu → In1.Cu</code>; <code>In2.Cu → In2.Cu</code>; <code>B.Cu → B.Cu</code> | <code>In3.Cu</code>, <code>In4.Cu</code> |</p>
+<p>| 6 layers | Every copper layer keeps its corresponding position/name | None |</p>
+<p>Tracks, zones, supported copper drawings, pads and explicit padstack layers are remapped. A bottom-side component on a smaller source remains on the final board's bottom face. Wildcards such as <code>*.Cu</code> on a smaller source are expanded to that source's mapped layers, not all layers of the larger output. See <code>reports/layer-map.csv</code>.</p>
+<h3 id="physical-consequences-that-cannot-be-hidden">Physical consequences that cannot be hidden</h3>
+<p>Imported vias must be native <code>F.Cu</code>-to-<code>B.Cu</code> through vias. Their barrels span the full output stack, even when the source had fewer layers. Blind, buried and microvias are rejected for a reviewed source redesign. Review fabrication capability, annulus clearance and drill aspect ratio on the final stack.</p>
+<p>Unsupported grouped front/inner/back padstacks must be normalized to explicit Custom layers in a source copy before this mapping. A successful layer conversion does not establish impedance, return-path or manufacturing qualification.</p>
+<p>Normal PTH pads retain <strong>full-stack annuli (<code>*.Cu</code>) and full-depth plated barrels/drilled holes</strong>, as required by native KiCad. Review clearances on all added layers. NPTH holes likewise remain full depth. Therefore the unused-layer promise concerns imported <em>planar copper</em>: it cannot mean there is literally no plated barrel passing through those layers. These are explicit report warnings.</p>
+<p>Track widths and XY geometry are not changed to compensate for a different dielectric environment. Requalify controlled impedance, return paths, clearances, creepage, via rules and mechanical thickness. A completed low-layer-count layout is not electrically requalified merely because its topology was successfully imported.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="preserved-merger-behaviour">Preserved merger behaviour</h2>
+<p>Schematic and PCB references use one annotation map. Sequential and per-design block numbering remain available. Schematic-to-footprint links use hierarchical UUID paths, never a guess based on displayed references. Nested/reused sheets, multi-unit references, board-only mechanical objects and source object groups retain the existing conservative checks.</p>
+<p>Equal GND/VCC/global names from independent inputs remain isolated by source aliases. Nets are compared by complete pin membership. There is no automatic inter-design wiring, equal-name net joining, autorouting or route optimization. Add intentional interconnects to the combined schematic, update the PCB and route them afterwards.</p>
+<p><strong>Rectangle outline mode moves all original top-level Edge.Cuts—including internal slots/cutouts—to Dwgs.User.</strong> It then creates one enclosing rectangular outline. Recreate required cutouts. Preserve-outline mode retains the translated outlines, which may be separate board islands rather than one manufacturable board. Footprint-owned Edge.Cuts are not guessed at in rectangle mode.</p>
+<p>Zone boundaries are copied; cached fills are discarded and refilled by KiCad. New board boundaries and global settings can change actual filled copper. Inspect it. Custom <code>.kicad_dru</code> files remain in the source backup for manual migration; they are not automatically activated, rewritten or reconciled. Differing non-stackup global settings require acknowledgement. Global bus labels, complex netclass patterns, live tuning generators, unresolved symbol inheritance and ambiguous UUID mappings retain conservative rejection paths.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="output-and-reports">Output and reports</h2>
+<pre><code class="language-text">
+Combined/
+
+  Combined.kicad_pro
+
+  Combined.kicad_sch
+
+  Combined.kicad_pcb
+
+  imported/&lt;source alias&gt;/sheet_000.kicad_sch
+
+  libraries/Fusion_&lt;source alias&gt;.kicad_sym
+
+  libraries/&lt;namespaced native libraries&gt;
+
+  assets/&lt;source alias&gt;/&lt;copied dependencies&gt;
+
+  sym-lib-table
+
+  fp-lib-table
+
+  source-backup.zip
+
+  READ-ME-FIRST.txt
+
+  reports/
+
+    variant-selection.json
+
+    layer-map.csv
+
+    asset-manifest.json
+
+    reference-map.csv
+
+    net-map.csv
+
+    merge-report.json
+
+    &lt;source alias&gt;-source.xml
+
+    combined.xml
+
+    drc.json
+
+    cli-log.json
+
+</code></pre>
+<p>The source backup contains the original project/schematic/PCB files and the dependencies consumed by the merger, with original-path and SHA-256 mapping. It preserves unselected variants too. It is not a folder-preserving, immediately runnable clone of every source project. Source byte hashes are checked again before publication. Reports and backups contain local paths, component fields and potentially sensitive design information; review them before sharing.</p>
+<p>A passing merge is not necessarily DRC-clean. Ordinary DRC and unconnected-item findings remain in the report for engineering review; schematic/PCB parity failures and unexpected native-save geometry/layer changes block publication.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="first-native-acceptance-run">First native acceptance run</h2>
+<p>Use test copies and first merge a front-populated small-layer-count design with a larger-stack design. Select a named variant with an easily checked value/DNP change. Inspect <code>variant-selection.json</code>, open the compiled parent/subsheets, and verify the selected BOM and population flags.</p>
+<p>Check cross-highlighting for parts in every imported source. Inspect <strong>Update PCB from Schematic</strong> without enabling reference-only reassociation. Unexpected footprint additions, removals, replacements or reconnections are reasons to stop. Confirm the layer-map CSV against tracks, pads and via spans; inspect the largest-source stackup and all drill types.</p>
+<p>Open the 3D viewer and check model transforms. Test portability using a <em>copy</em> of the generated folder in a different location; temporarily hide only the test source copies, not your authoritative projects. Confirm local libraries, datasheets and models load. Finally inspect outlines/cutouts, refilled zones, DRC/parity, custom rules, interconnects, return paths and fabrication capabilities. Inspect native ERC/DRC, schematic/PCB parity, libraries and zone fills before using the result.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="cli-and-development">CLI and development</h2>
+<p>Use <code>wayricad-fusion</code> from the installed Python package, or
+<code>python -m project_fusion_plugin</code> from the source root. An extracted PCM package
+also provides <code>python cli_entrypoint.py</code>. Help does not require wxPython.</p>
+<table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th>Commands</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Detect source type, variants, exact sheet occurrences and issues</td>
+<td><code>detect</code>, <code>variants</code>, <code>sheets</code>, <code>issues</code></td>
+</tr>
+<tr>
+<td>Create a new project from a JSON setup</td>
+<td><code>analyse</code>, <code>create</code></td>
+</tr>
+<tr>
+<td>Import projects/sheets or layout-only boards</td>
+<td><code>import-preview</code>, <code>layout-preview</code>, <code>apply</code></td>
+</tr>
+<tr>
+<td>Inspect and maintain linked imports</td>
+<td><code>links</code>, <code>scan-links</code>, <code>update-preview</code>, <code>break-links-preview</code>, <code>adopt-links-preview</code></td>
+</tr>
+<tr>
+<td>Review transaction history and recover</td>
+<td><code>transactions</code>, <code>undo-preview</code>, <code>apply</code></td>
+</tr>
+<tr>
+<td>Extract schematic pages or routed sections</td>
+<td><code>section-preview</code>, <code>section-apply</code></td>
+</tr>
+<tr>
+<td>Repair detached source copies</td>
+<td><code>repair-preview</code>, <code>repair-apply</code></td>
+</tr>
+<tr>
+<td>Inspect/export/edit fields and BOM</td>
+<td><code>fields</code>, <code>bom</code>, <code>fields-preview</code>, <code>fields-apply</code></td>
+</tr>
+<tr>
+<td>Audit/package dependencies</td>
+<td><code>dependencies-preview</code>, <code>dependencies-apply</code></td>
+</tr>
+</tbody>
+</table>
+<p>For example:</p>
+<pre><code class="language-console">wayricad-fusion detect C:/Projects/Module/board.kicad_sch
+wayricad-fusion variants C:/Projects/Module/board.kicad_pro
+wayricad-fusion import-preview --config setup.json --target C:/Projects/Working/main.kicad_pro --candidate C:/Projects/Review/main --output import-plan.json
+wayricad-fusion apply import-plan.json --apply --yes --editors-closed
+wayricad-fusion create --config setup.json --apply --yes
+wayricad-fusion update-preview --target C:/Projects/Working/main.kicad_pro --link LINK_ID --candidate C:/Projects/Review/update --retain-layout --output update-plan.json
+wayricad-fusion bom --config setup.json --csv assembly.csv
+wayricad-fusion fields-preview --config setup.json --edits field-edits.json --output fields-plan.json
+wayricad-fusion fields-apply fields-plan.json --destination C:/Projects/FieldCopies --apply --yes
+wayricad-fusion section-preview --help
+</code></pre>
+<p>Saved setups include source variants, path settings, placement and scope. Each
+source accepts <code>"variant":"Production"</code>, <code>"variant_mode":"merge"</code>, and
+<code>"destination_variant":"Working"</code>. Use <code>"variant_mode":"separate"</code> with a new
+name to retain it independently, or <code>"variant_mode":"base"</code> for the original
+compiled-state behavior. GUI <strong>Save setup</strong> produces the full options JSON;
+<code>_workspace.include_layout:false</code> or <code>--schematic-only</code> selects schematic-only
+creation/import. The CLI supports the same exact sheet selection requests.</p>
+<p>Field-edit JSON contains <code>identities</code> from <code>fields</code> output, plus <code>edits</code> and/or
+<code>renames</code>, for example <code>{"identities":[["Module","/exact/instance/path","symbol-uuid"]],"edits":{"Value":"22k"}}</code>.
+Use each command's <code>--help</code> for repair choices, rectangles, descendant depth,
+source relocation and linked identity overrides.</p>
+<p>Previews do not change original designs, but native validation can create
+detached candidate folders. Keep candidates and materialized sources until apply
+finishes. <code>--output</code> must name a new JSON file outside the candidate. Existing
+project writes require <code>--apply --yes --editors-closed</code>; detached-copy creation
+requires <code>--apply --yes</code>. All existing source hashes, native checks, backups and
+rollback remain active. Legacy <code>--config setup.json --analyse</code> and
+<code>--config setup.json</code> remain supported with the setup's acknowledgements.</p>
+<p>Full routed <code>analyse</code> is structural preflight; schematic-only analysis also uses
+native candidate validation. Actual creation always needs KiCad's native CLI.
+Live IPC adapter operations and GUI drawing exports are not CLI workflows; use
+the saved-file commands and JSON/CSV reports. <code>--gui</code> needs wxPython in the chosen
+interpreter. Loading a GUI setup resets safety acknowledgements.</p>
+<p>New code is provided under the included MIT license. No repository or remote project was modified.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="implemented-methods-identity-and-merge-evidence">Implemented methods, identity and merge evidence</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Inputs and outputs</th>
+<th>Implementation, evidence and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source discovery and hierarchy scope</td>
+<td>A selected project, schematic or board is resolved into a root design, sheet-occurrence catalogue and optional board; explicit sheet/depth requests materialize a bounded source copy.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/source_detection.py"><code>detect_source</code>, <code>sheet_catalogue</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/source_selection.py"><code>materialize_selection</code></a>, covered by <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/tests/test_source_detection.py"><code>test_source_detection.py</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/tests/test_source_selection.py"><code>test_source_selection.py</code></a>. Cycles, missing files and ambiguous roots are rejected; unsaved editor state is outside scope.</td>
+</tr>
+<tr>
+<td>Schematic identity remapping</td>
+<td>Source UUIDs, hierarchy paths, references, library IDs and footprint assignments are mapped into a destination namespace with deterministic annotation policy.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/schematic.py"><code>discover</code>, <code>annotate</code>, <code>transform_schematics</code>, <code>make_parent</code></a>. Native UUID/path identity is preserved in maps and reports while new UUIDs prevent collisions. Hidden power-pin and library collection rules follow supported serialized records; this is not semantic circuit equivalence proof.</td>
+</tr>
+<tr>
+<td>Variant materialization/destination</td>
+<td>Native base plus selected named override state is computed per hierarchy instance, then either flattened, merged into a named destination or retained separately.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/variants.py"><code>detect_variants</code>, <code>effective</code>, <code>apply_selected</code>, <code>attach_destination</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/tests/test_variant_destination.py"><code>test_variant_destination.py</code></a>. Conflicting/unsupported destination layout states are refused; output still needs KiCad review.</td>
+</tr>
+<tr>
+<td>Board composition</td>
+<td>Boards are parsed, placed in non-overlapping translated extents, nets are namespaced/mapped, UUIDs remapped and selected objects appended while layer/stack constraints are checked.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/board.py"><code>prepare_board</code>, <code>arrange</code>, <code>map_board_nets</code>, <code>compose</code>, <code>verify_board</code></a> with <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/tests/test_board_layout.py"><code>test_board_layout.py</code></a> and native coverage in <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/tests/test_board_layout_native.py"><code>test_board_layout_native.py</code></a>. Placement is a deterministic assembly layout, not autorouting or electrical optimization.</td>
+</tr>
+<tr>
+<td>Copper preservation</td>
+<td>Existing segments, arcs, vias and zones are inventoried; preserved items are associated through pad/net maps and refill state is invalidated where required.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/copper_preservation.py"><code>inspect_copper</code>, <code>require_preservable_copper</code>, <code>remap_preserved_copper</code></a>, tested by <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/tests/test_copper_preservation.py"><code>test_copper_preservation.py</code></a>. Ambiguous/unmappable copper stops the merge; retained copper still requires DRC and physical review.</td>
+</tr>
+<tr>
+<td>Asset closure and path rewriting</td>
+<td>Symbol/footprint tables, libraries, models and secondary dependencies are resolved, copied, content-hashed and rewritten to project-relative destinations.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/assets.py"><code>Collector</code> and <code>prepare_assets</code></a>, with policy/asset tests in <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/tests/test_assets.py"><code>test_assets.py</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/tests/test_asset_policy.py"><code>test_asset_policy.py</code></a>. Missing or externally retained assets remain explicit; copying does not establish license or component suitability.</td>
+</tr>
+<tr>
+<td>Non-destructive import/insertion</td>
+<td>Existing target and incoming source are normalized, reference/net/asset maps are built, candidate files are written in a separate directory, and target integrity is checked before publication.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/insertion.py"><code>preview_import</code>, <code>apply_import</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/tests/test_insertion.py"><code>test_insertion.py</code></a>. Apply rechecks source hashes and publishes the reviewed candidate; it does not merge unseen live-editor changes.</td>
+</tr>
+<tr>
+<td>Section extraction</td>
+<td>Sheet selection and/or a reviewed board rectangle partitions owned references, connected routing and supporting hierarchy into a staged mini-project.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/sections.py"><code>preview_section</code>, <code>preview_schematic_sections</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/tests/test_sections.py"><code>test_sections.py</code></a>. Boundary nets and excluded geometry are reported; a rectangular spatial cut is not a proof that the extracted circuit is functionally complete.</td>
+</tr>
+<tr>
+<td>Linked semantic updates</td>
+<td>Import snapshots retain source hashes, identities, owned scope and geometry. A fresh snapshot is compared by category/severity; conflicts require an explicit resolution before candidate replacement.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/link_changes.py"><code>snapshot_source</code>, <code>compare_snapshots</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/linked_updates.py"><code>preview_update</code></a>, tested by <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/tests/test_link_changes.py"><code>test_link_changes.py</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/tests/test_linked_updates.py"><code>test_linked_updates.py</code></a>. Stable UUID/path maps are preferred; identity overrides are explicit and destination-owned edits are protected.</td>
+</tr>
+<tr>
+<td>Guarded publication and recovery</td>
+<td>Analysis snapshots every source; publish checks unchanged hashes, uses a staged directory and refuses existing destinations. Existing-project workflows add backups, rollback and editor-closure acknowledgement.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/engine.py"><code>analyse</code>, <code>_snapshot</code>, <code>_assert_sources_unchanged</code>, <code>publish</code>, <code>merge</code></a>, plus workflow tests in <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/tests/test_cli_workflows.py"><code>test_cli_workflows.py</code></a> and the recorded <a href="https://github.com/wayri/WayriCAD/blob/develop/project_fusion_plugin/TEST_REPORT.md"><code>TEST_REPORT.md</code></a>. Passing structural/native checks is not ERC/DRC, SI or manufacturing certification.</td>
+</tr>
+</tbody>
+</table>
+<p>The code uses exact UUID/path identities and structural checks wherever the
+format exposes them. Reference matching, rectangle ownership and legacy repair
+are explicitly narrower project heuristics; they are not attributed to external
+research or presented as general circuit-merging theory.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="primary-technical-references">Primary technical references</h2>
+<ul>
+<li><p><a href="https://docs.kicad.org/10.0/en/eeschema/eeschema.html">KiCad 10 schematic editor: native variants, embedded resources and native libraries</a></p>
+</li>
+<li><p><a href="https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html">KiCad 10 PCB editor: pad layers, padstacks, via spans and embedded models</a></p>
+</li>
+<li><p><a href="https://docs.kicad.org/10.0/en/cli/cli.html">KiCad 10 CLI: variant netlist export and DRC/parity/refill options</a></p>
+</li>
+<li><p><a href="https://dev-docs.kicad.org/en/file-formats/sexpr-schematic/index.html">Schematic file format and hierarchical UUID paths</a></p>
+</li>
+<li><p><a href="https://dev-docs.kicad.org/en/file-formats/sexpr-intro/index.html">Shared s-expression and footprint format</a></p>
+</li>
+<li><p><a href="https://dev-docs.kicad.org/en/file-formats/sexpr-pcb/index.html">PCB file format</a></p>
+</li>
+<li><p><a href="https://dev-docs.kicad.org/en/addons/index.html">PCM addon packaging</a></p>
+</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="local-discovery-repair-0.3.1">Local discovery repair 0.3.1</h2>
+<p>Adds a KiCad 10 IPC manifest alongside the lightweight legacy menu action.</p>
+<p>The IPC toolbar launches the native wxPython dialog using a probed interpreter,</p>
+<p>including KiCad 10 bundled Python on Windows. IPC discovery requires the KiCad API; the legacy Tools &gt; External Plugins action remains available. This update does not enable IPC or change global preferences. During local crash recovery, IPC remains disabled because enabling it caused a KiCad startup access violation; the responsible IPC interaction remains unidentified.</p>
+<p>The IPC launch starts without an active-board selection: choose saved projects</p>
+<p>manually. No merge is performed on startup.</p>
+<p>If the External Plugins menu extends beyond the display, use its scroll arrows</p>
+<p>or the toolbar. PCM installation alone does not prove editor registration.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="dimension-validation-fix-0.3.1">Dimension validation fix 0.3.1</h2>
+<p>KiCad 10 dimension labels can share the UUID of their owning dimension.</p>
+<p>These aliases are accepted; duplicate identities on independent objects still</p>
+<p>stop the merge. Source footprint, instance-link and connectivity checks remain</p>
+<p>mandatory. An empty source PCB cannot stand in for a populated layout.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="source-copy-repair">Source-copy repair</h2>
+<p>Select one source row and choose <strong>Repair selected source copy</strong>. Preview a unique stale owning-project root path repair, explicit footprint UUID relinking, selected fields/assembly state, net-name synchronization and copper-preservation conflict checks. The selected configuration is compiled as Default in the new copy. A blank schematic footprint may retain its placed geometry only with the explicit checkbox. Missing parts require an equivalent placed template; new parts are placed beside the source outline and require placement/routing review. Template pad geometry comparisons normalize rotation and coordinate serialization at 0.0001 mm resolution.</p>
+<p>Changed numbered-pad partitions with existing tracks, arcs, vias or conductive zones block source-copy repair for review; they are not removed. Equivalent partitions, including net renames, retain their geometry. Unnumbered exposed copper keeps its net only when the partition remains equivalent. Original-source ZIP/hashes are retained in successful reviewed copies. Incompatible footprints, ambiguous hierarchy, genuinely duplicate UUIDs, excluded placed parts, external child-sheet writes and reused-sheet repair remain refused. Native operations run in a separate KiCad Python process. Preview alone does not publish a copy; Create reviewed repair copy refuses stale inputs and existing output directories. Native pad/net metadata parity is checked; physical connectivity and DRC still require review.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="dependency-audit">Dependency audit</h2>
+<p><strong>Audit dependencies</strong> lists all unresolved local paths together and suggests only unique matches inside each source. Review the complete report before creating new copies with path remaps and footprint-library registrations. Ambiguous or absent files still require manual resolution. Registered native footprint folders may have names other than <code>.pretty</code>. KiCad 10 third-party paths are discovered when present; older-version variables still need explicit mappings. A bare part-number label in Datasheet stays metadata, while explicit filenames/paths remain checked. Strict asset checks remain enabled for the merge.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="bom-and-field-manager-merger">BOM and field manager / merger</h2>
+<p><strong>BOM and field manager</strong> reads each explicitly selected source configuration without requiring PCB-layout preflight. The combined BOM groups only identical fields and assembly flags across sources, counts a multi-unit part once, keeps DNP separate, excludes BOM-excluded and power references by default, and retains source/instance/reference provenance. An option includes BOM-excluded parts as separate groups. Export UTF-8 CSV for the combined BOM or complete field inventory. A successful project merge also writes <code>reports/bom.csv</code> and <code>reports/fields.csv</code>; BOM references map to the merged annotation and preserve original references. For named destination imports these output reports describe retained Default; the field inventory also records the selected source variant. Source BOM review always shows the chosen source configuration.</p>
+<p>Select field rows, enter a field and value for a bulk edit, or enter a target field name for a rename/field merge. Preview all before/after values. Conflicting target fields stop the plan instead of silently discarding data. Create reviewed field copies compiles selected configurations to Default and preserves local assets, source options and original-file hashes. Structural fields and assembly flags are protected case-insensitively. External child resources must first be made self-contained. PCB geometry stays unchanged; PCB metadata is refreshed by normal Fusion preflight. Pending edits are not included in CSV exports until applied to candidate copies and reloaded.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="update-scope">Update scope</h2>
+<p>Fusion is published as an independently installable testing release; each update uses a new package version. Package identifier remains <code>org.wayri.projectfusion</code>. It does not import BOM Studio or another installed plugin. Installation preserves a complete backup; restart PCB Editor to load changed Python modules. No manufacturing-ready claim, automatic routing, original-project editing or IPC re-enabling is performed.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="subsheet-and-routed-layout-section-import-0.4.0">Subsheet and routed layout section import (0.4.0)</h2>
+<ol>
+<li><p>Add the saved full source project and explicitly select its variant. Select that source row and choose <strong>Add subsheet / routed layout section</strong>.</p>
+</li>
+<li><p>Choose the exact sheet occurrence by hierarchy name and UUID path. Repeated instances of the same schematic file are separate choices. The chosen sheet includes all its descendant sheets.</p>
+</li>
+<li><p>Enter a PCB rectangle using X1/Y1/X2/Y2 in millimetres. <strong>Suggest rectangle</strong> starts from the selected footprints with a margin; enlarge it to include their routing. This suggestion is not an accepted extraction plan.</p>
+</li>
+<li><p>Choose <strong>Preview section</strong>. Review the object counts, excluded geometry, boundary connections and physical DRC findings. The full source's selected electrical partitions must match a native export of the extracted hierarchy, and the extracted board must pass native schematic/PCB parity and retained-geometry checks.</p>
+</li>
+<li><p>Choose <strong>Create section copy and add to merge</strong> and select a parent folder for a new source copy. This adds the extracted module as a Default-variant source row. Remove the original whole-project row if you only want its section. Normal Fusion placement, annotation, asset auditing, layer mapping and BOM/field merging then apply.</p>
+</li>
+</ol>
+<p>The copy preserves contained footprint placement, tracks/arcs, vias, copper zones, keepouts, drawings and complete groups, together with local project resources. Sheet files are cloned per occurrence and symbol/footprint instance paths are rebased to the new standalone hierarchy. Source hashes, an original-source ZIP, extraction report and native DRC report accompany the copy and remain available to the merge's resource archive.</p>
+<p>Copper is never clipped. The rectangle must contain every selected footprint and exclude unrelated footprints. Objects touching or crossing its boundary, outside-only/unproven-net copper, partially selected groups, components whose units span excluded sheets and electrical connections dependent on omitted parent wiring are refused. Move the rectangle or prepare an independent module in a source copy, then preview again. External child-sheet files must first be copied inside the source project. Ordinary whole-project import remains available separately.</p>
+<p>The extracted board gets a rectangular Edge.Cuts outline. Contained source cuts are archived on Dwgs.User and require review before fabrication. A native parity pass establishes schematic/PCB metadata agreement; DRC findings, physical connections, boundary connectors, stackup and manufacturing suitability still require engineering review. Matching net names in separate imported modules remain electrically isolated.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="native-merge-corrections">0.3.1 native merge corrections</h2>
+<p>Selected variants are exported through disposable effective-state hierarchies because native XML exports can omit variant field overrides. Instance-specific embedded symbol selectors are frozen from their actual cached definition. The original root-prefix handling described for 0.3.1 was incorrect for PCB associations and is superseded by 0.9.4; automatic pin-derived slash names retain KiCad escaping. Null netclass metadata and bare layer flags are handled without changing physical geometry. Embedded checksum manifests inherit their board payload; footprint-owned payloads are promoted to native board scope before save. All publication, source-hash, electrical partition and geometry checks remain mandatory.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="footprint-keepout-corrections">0.4.1 footprint keepout corrections</h2>
+<p>Footprint-owned PCB rule areas now follow project and routed-section placement in board coordinates; local pad, graphics and model geometry remains unchanged. Source-copy library exports normalize detached copies so footprint keepouts match the placed layout. Existing originals, UUIDs and rule restrictions are preserved. Native regression checks cover rotated front/back footprints and keepout holes. This fix does not automatically repair pre-existing routed boards; review and validate a newly generated candidate.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="manage-up-to-100-instances-0.7.1">Manage up to 100 instances (0.7.1)</h2>
+<p>Each grid row is an independent instance with a unique alias, selected variant and X/Y placement. Multiple rows can use the same saved source. Mix whole-project rows (schematic hierarchy plus PCB) and reviewed extracted sections in the same setup. The read-only Scope column and live instance count distinguish them. Add/remove and move rows normally; all input paths, placement settings and section provenance survive Save setup / Load setup. Earlier setup files remain compatible.</p>
+<p>Select rows and use <strong>Duplicate selected…</strong> to add a chosen number of copies per row. Copies appear beside their original, receive unique aliases, retain variant/path/section settings, and use blank X/Y for automatic placement. Copies remain electrically isolated and are independently reannotated. More than 100 rows is rejected before changing the setup. Automatic placement supports 1–100 columns; about 10 columns is useful for a 100-instance grid, subject to the actual source envelopes and native KiCad geometry limits.</p>
+<p>To add a subsheet with its partial layout, select its source project and variant, then use <strong>Add subsheet / routed layout section…</strong>. Select the exact sheet occurrence and PCB rectangle, preview, and create the section copy. The new Section row retains its original project, exact sheet path and selected rectangle. Contained routing, vias, zones, groups, graphics and dependencies follow the extracted schematic subtree; boundary cuts, unrelated overlapping components and omitted parent-wiring dependencies remain rejected. Duplicate that Section row to repeat the reviewed module. Extracted rows use materialized, saved candidates; changes to the original design require a fresh preview/extraction.</p>
+<p>Identical saved sources reuse native source-netlist validation within one merge run. Each instance still owns separate mutable trees, UUIDs, net namespaces, references, placement and source XML evidence, and source hashes are checked before publication. Progress identifies each instance being read or validated. Source count does not remove native coordinate, file-size or memory limits; large real projects need their own engineering validation. No automatic rotation, mirroring, boundary clipping or inter-module routing is added by this update.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="plugin-visibility-fix-0.7.1">Plugin visibility fix (0.7.1)</h2>
+<p>The IPC package includes the requirements file KiCad 10 needs to mark its Python toolbar action ready. It requires no downloaded dependencies. The legacy action remains available under Tools &gt; External Plugins. With many installed plugins that menu may extend below the screen; Preferences &gt; PCB Editor &gt; Plugins provides a list with ordering and toolbar visibility controls. Installation in PCM is distinct from successful action registration.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="universal-workspace-0.8.0">Universal workspace (0.8.0)</h2>
+<p>Use <strong>Import into current / existing project</strong> to switch between creating a new
+project and inserting into a saved target. <strong>Add design</strong> accepts project,
+schematic and board paths and resolves their matching saved design. Select a row
+to inspect its actual sheet-instance tree. Choose the whole project or selected
+pages, then set descendant depth: zero keeps only the checked page; unlimited
+retains its subtree. Ctrl-click selects multiple schematic pages. A routed
+selection uses one subtree and a reviewed PCB rectangle; electrical boundary and
+partial-geometry checks reject unsafe cuts.</p>
+<p><strong>Copy layout</strong> includes footprints, routing, vias, zones and supporting geometry.
+Turn it off for schematic-only creation or import. <strong>Libraries + 3D</strong> is on by
+default: copy available local symbol/footprint libraries and model files. Off
+retains resolved external library/model references. Required active symbol caches
+and footprint normalization files are still generated for a valid candidate.
+Dependency reports distinguish copied, generated, external and unresolved files;
+external references depend on the original files remaining available. Available
+models are preserved; missing dependencies are reported, never invented.</p>
+<p>Routine source actions use native icons with accessible names and tooltips;
+Preview, Create and Apply retain labels. The Sources, Merge settings, Tools and
+linked designs, and Review and create pages resize and scroll. The inline tree
+and table share a movable divider. Changing inputs invalidates the reviewed plan.
+Saved setups retain the mode, layout/library choices and sheet selection, but
+reset safety acknowledgements when loaded.</p>
+<p>Preview shows actual saved copper, pads, vias, saved filled zones and edges at
+planned placement. Choose copper layers, pan, zoom, fit, select an instance and
+navigate to its row. Imported candidates show the complete candidate board.
+Source outlines shown during new-project preflight precede the selected final
+outline policy. Preview is read-only; creation/import runs native connectivity,
+geometry, ERC and DRC checks. Findings require engineering review.</p>
+<p>Import applies offline to saved files with source/target hash checks and backups.
+If launched inside PCB Editor, <strong>Continue offline</strong> transfers the reviewed plan
+into the same standalone workspace. Save and close target editors, confirm that
+on Merge settings, then Apply. It does not replace unsaved live editor contents.
+Selection preparation creates isolated working copies beside the output; retain
+those copies and review candidates while their plans or source links use them.
+Advanced repair, BOM, dependency and link-management tools retain their existing
+review dialogs, undo and unlink contracts.</p>
+<p>Windows KiCad 10.0.6 native light-theme validation is recorded with the candidate.
+Live editor transaction qualification remains unverified. Restart KiCad
+after installation to replace cached older modules.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="kicad-startup-compatibility-0.9.2">KiCad startup compatibility (0.9.2)</h2>
+<p>This candidate uses the legacy PCB Editor action entry only. Its PCM runtime is
+<code>swig</code> and the archive excludes <code>plugin.json</code>. On Windows KiCad 10.0.6, startup
+with the previous IPC manifest reproduced a native <code>API_PLUGIN::Identifier()</code>
+access violation. Excluding that manifest allowed the same saved PCB to open
+and Fusion to launch from <strong>Tools → External Plugins → Wayri Project Fusion</strong>.
+This is a compatibility workaround; the native lifetime fault has not been
+repaired inside KiCad. Other IPC tools remain enabled.</p>
+<p>If updating a manually patched installation, remove its old Fusion package
+before installing this candidate through PCM; do not retain a stale
+<code>plugin.json</code>. Keep source projects and link manifests intact.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="wayricad-integration">WayriCAD integration</h2>
+<p><img alt="Fusion workflow overview" loading="lazy" src="help-workflow.svg"/></p>
+<p>Version 0.9.3 avoids editor-only action registration during standalone native CLI imports.</p>
+<p>Fusion is an independently installable testing package in the WayriCAD suite. It retains its MIT license and <code>org.wayri.projectfusion</code> identifier. Install through PCM, then restart PCB Editor. Full project imports apply to saved files with closed target editors; live schematic insertion is unsupported.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="recovering-from-errors">Recovering from errors</h2>
+<p>Failed preview or Apply clears the old candidate's Apply state and open/handoff
+controls. Your source rows and settings remain available for correction. The
+Issues panel includes the latest failure alongside source findings, with a next
+step for stale inputs, locks, missing files/runtime or permissions. Run Preview
+again after correcting the cause; a previous successful preview cannot override
+a later failure. Subsheet/import dialogs show selectable details and Copy details
+for troubleshooting. A reported rollback failure requires inspecting the backup
+and transaction receipt before retrying. Background completions are ignored after
+a window is destroyed; normal close remains blocked during active operations.</p>
+<p>CLI result paths must be new files outside the candidate. Exit code 2 means an
+operation was stopped; exit code 3 means the operation completed but its result
+file could not be saved. In that case the result is printed on stdout: inspect
+it before repeating a write.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="resize-the-workspace-and-find-help">Resize the workspace and find help</h2>
+<p>Drag the dividers in Sources and Preview to give the source list, board/schematic preview or issue inspector more room. Guided setup tabs and issue actions scroll independently; resizing does not change the import/update choices.</p>
+<p>Open <a href="help.html">offline help</a> for the workflow and troubleshooting. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/UI_ACCESSIBILITY.md">readable windows, panels and tables</a> for resizing, complete-row reading and keyboard controls.</p>
+
+<div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>

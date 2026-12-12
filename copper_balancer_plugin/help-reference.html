@@ -1,0 +1,180 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WayriCAD Copper Balancer · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">WayriCAD Copper Balancer</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#wayricad-copper-balancer">WayriCAD Copper Balancer</a></li>
+<li><a href="#kicad-11-overlap-and-maintenance">KiCad 11 overlap and maintenance</a></li>
+<li><a href="#capabilities">Capabilities</a></li>
+<li><a href="#limitations">Limitations</a></li>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#install-and-open">Install and open</a></li>
+<li><a href="#workflow">Workflow</a></li>
+<li><a href="#density-diagnostics">Density diagnostics</a></li>
+<li><a href="#implemented-methods-and-research-basis">Implemented methods and research basis</a></li>
+<li><a href="#command-line">Command line</a></li>
+<li><a href="#development">Development</a></li>
+<li><a href="#search-and-select-copper-layers">Search and select copper layers</a></li>
+<li><a href="#resize-the-workspace-and-find-help">Resize the workspace and find help</a></li>
+</ul></div>
+<h2 id="wayricad-copper-balancer">WayriCAD Copper Balancer</h2>
+<img alt="WayriCAD Copper Balancer icon" height="96" loading="lazy" src="resources/icon-96.png" width="96"/>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="kicad-11-overlap-and-maintenance">KiCad 11 overlap and maintenance</h2>
+<p><strong>Under consideration for reduced maintenance or eventual deprecation.</strong> KiCad 11 is still in development. This plugin is available in WayriCAD 5.2.0 while the native workflow and remaining differences are reviewed.</p>
+<p><strong>Native KiCad workflow.</strong> PCB Editor’s copper thieving zones generate isolated fill in a region to improve copper distribution while observing copper clearances. <a href="https://docs.kicad.org/doxygen/classZONE__FILLER.html">KiCad reference</a></p>
+<p><strong>What this plugin adds.</strong> Inspect per-layer and per-tile density and deficits, compare pattern shapes and edge bands, and save a reviewed board copy with rejection diagnostics.</p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/docs/KICAD11_FEATURE_PARITY.md">Full workflow parity checklist</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/README.md#kicad-11-native-feature-overlap">Suite maintenance review</a></p>
+<table>
+<thead>
+<tr>
+<th>Start here</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Download and install</td>
+<td><a href="https://github.com/wayri/WayriCAD/releases/latest">Latest release</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/INSTALLATION.md">Installation guide</a></td>
+</tr>
+<tr>
+<td>First use</td>
+<td><a href="#workflow">Getting started</a></td>
+</tr>
+<tr>
+<td>Help</td>
+<td><a href="help.html">Offline help</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/COMPATIBILITY.md">Compatibility</a></td>
+</tr>
+<tr>
+<td>Command line</td>
+<td><code>wayricad tools run copper-balancer -- --help</code></td>
+</tr>
+</tbody>
+</table>
+<p>CLI scope: Copper balancing preview and separate candidate output. The unified command requires the <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/TOOL_CLI_CATALOGUE.md">suite CLI installation</a>; installing this PCM plugin alone does not install the complete CLI suite.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="capabilities">Capabilities</h2>
+<ul>
+<li>Creates nonmutating previews for uniform thieving, local density balancing, and edge bands.</li>
+<li>Offers eight fill shapes with square or hexagonal lattices.</li>
+<li>Plans whole-board or manual-rectangle scopes on saved board copies.</li>
+<li>Shows per-layer density maps, tile coverage, deficits, and rejected-site diagnostics.</li>
+<li>Regenerates recognized CopperBalancer/WayriCADCopper fill without duplicating it.</li>
+<li>Saves validated geometry only to a new output board and exposes the same planning workflow through CLI JSON.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="limitations">Limitations</h2>
+<ul>
+<li>The PCM workflow requires a saved board, omits unsaved editor changes, and does not alter the open editor board.</li>
+<li>The native geometry backend requires KiCad 10.x; KiCad 11 acceptance is unverified.</li>
+<li>Density targets are ceilings, not guaranteed coverage, plating, or thermal-performance predictions.</li>
+<li>Existing output files cannot be replaced; users must refill zones and run KiCad DRC on the copy.</li>
+<li>Selection-bounds scope is available only through the native editor action.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="overview">Overview</h2>
+<p>Local copper thieving and density balancing, integrated from CopperBalancer 0.2.0. Uses KiCad 10 native integer polygon booleans; no geometry server or remote UI assets.</p>
+<p><img alt="Copper preview" loading="lazy" src="help-workflow.png"/></p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="install-and-open">Install and open</h2>
+<p>Install this tool's WayriCAD PCM ZIP using KiCad 10's Plugin and Content Manager <strong>Install from File</strong>. Open <strong>WayriCAD Copper Balancer</strong>, then choose a saved PCB. This package's IPC menu action launches a separate native KiCad 10 process; it does not change the open editor board. Unsaved editor changes are not included. KiCad 10 must remain installed. If automatic discovery fails, set <code>WAYRICAD_KICAD_PYTHON</code> to its Python executable.</p>
+<p>The source package also exposes a native ActionPlugin for KiCad 10's legacy scripting host. That path edits the live board and relies on the host's action-plugin undo boundary; live editor undo has not been independently verified for this imported tool. The PCM saved-copy workflow is the default.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="workflow">Workflow</h2>
+<ol>
+<li>Save the source PCB, finish its closed Edge.Cuts outline and fill its zones.</li>
+<li>Choose a preset, shape, workflow and enabled copper layers. Basic size/gap controls stay visible; advanced geometry and density controls expand when needed.</li>
+<li>Preview actual board outlines, holes, existing copper and proposed fill on a neutral canvas. Scroll to zoom, drag to pan, double-click to fit. Switch layers and enable the density map to inspect per-tile coverage.</li>
+<li>Choose <strong>Save balanced copy</strong> and a new output filename. Cancelling the picker leaves the preview untouched. Existing files cannot be replaced.</li>
+<li>Open the copy in KiCad, refill zones and run DRC. Custom pair-specific DRC rules still require KiCad's checks.</li>
+</ol>
+<p>Eight shapes (circle, square, diamond, hexagon, octagon, rounded square, organic blob, bar), square/hexagonal lattices, uniform thieving, local density balancing and edge bands are retained. Whole-board and manual-rectangle scope work on saved copies; selection bounds are available only in the native editor action. Each generated shape gets a unique floating net and no solder-mask opening. Replacement/removal acts only on selected layers and recognized generated ownership. Existing CopperBalancer nets/groups remain recognized so imported boards can be regenerated without duplicate fill; new ownership uses <code>WayriCADCopper</code>.</p>
+<p>Previews are nonmutating. Settings and actual board geometry invalidate stale plans. Application restores objects, nets and group membership on failure. The output writer checks that the source file is unchanged and exclusively creates a new destination. Candidate/shape limits and cancellation keep generation bounded. Density targets are ceilings, not guaranteed final coverage or plating simulation.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="density-diagnostics">Density diagnostics</h2>
+<p><img alt="Native copper density diagnostics on a synthetic board" loading="lazy" src="help-diagnostics.png"/></p>
+<p>Synthetic fixture, limited to 50 proposed shapes; no board modification.</p>
+<p>Each preview explains rejected sites by region boundary, per-tile density ceiling and geometry/clearance. The summary reports minimum/maximum tile coverage, tiles below target, the remaining target-area deficit, and tiles already above target before generation. The latter cannot be repaired by adding copper. CLI JSON exposes the same <code>diagnostics</code> object per layer. Geometry/clearance is one combined conservative rejection category, not a guessed obstacle diagnosis.</p>
+<p>Settings reject booleans disguised as dimensions, nonfinite coordinates and noninteger shape limits/seeds. Impossible geometry-adapter areas fail the preview instead of producing misleading density. Tiny polygon-rounding deviations are clamped within a numerical tolerance. These diagnostics quantify copper coverage, not electroplating or thermal performance.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="implemented-methods-and-research-basis">Implemented methods and research basis</h2>
+<p>Planning is implemented in <a href="https://github.com/wayri/WayriCAD/blob/develop/copper_balancer_plugin/copper_balancer/engine.py">engine.py</a>; the KiCad
+polygon adapter and guarded mutation are in
+<a href="https://github.com/wayri/WayriCAD/blob/develop/copper_balancer_plugin/copper_balancer/kicad_backend.py">kicad_backend.py</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Implementation</th>
+<th>Assumptions and unsupported cases</th>
+<th>Validation evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shape construction and lattice</td>
+<td>Size is an outer diameter except square-derived shapes (side length) and bars (<code>size × size/3</code>). Circles and rounded/organic shapes are deterministic polygonal approximations. Candidate centres use a square grid or alternate-row hexagonal lattice with <code>pitch = 2r + gap + 0.002 mm</code>; the extra 2 µm guards native-unit rounding. A seeded shuffle distributes a truncated plan reproducibly.</td>
+<td>The circumradius spacing is conservative for noncircular shapes. “Organic” is a fixed trigonometric template, not an optimization or manufacturing model.</td>
+<td>every-shape, both-lattice, deterministic-gap and limit/cancellation cases in <a href="https://github.com/wayri/WayriCAD/blob/develop/copper_balancer_plugin/tests/test_engine.py">test_engine.py</a></td>
+</tr>
+<tr>
+<td>Per-tile density accounting</td>
+<td>Each tile measures <code>density = 100(existing area + accepted added area) / board area</code>. Candidate area is apportioned to every crossed tile by sequential half-plane clipping against the tile rectangle, the Sutherland–Hodgman method described in <a href="https://doi.org/10.1145/360767.360802">Sutherland and Hodgman (1974)</a>. Local-balance mode rejects a shape if any crossed tile would exceed the requested ceiling.</td>
+<td>The target is a local ceiling, not a guaranteed minimum or a plating/thermal prediction. Existing over-target tiles cannot be repaired by adding copper. At most 10,000 tiles and 500,000 candidate sites are examined.</td>
+<td>cross-tile, dense-tile, rectangle-clipping and diagnostic-accounting cases in <a href="https://github.com/wayri/WayriCAD/blob/develop/copper_balancer_plugin/tests/test_engine.py">test_engine.py</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/copper_balancer_plugin/tests/test_diagnostics.py">test_diagnostics.py</a></td>
+</tr>
+<tr>
+<td>Native allowed region</td>
+<td>KiCad <code>SHAPE_POLY_SET</code> booleans form the closed board outline minus holes, edge inset, rule/keepout zones and clearance-inflated pads, vias, tracks, graphics and zone boundaries. Filled zone polygons measure existing copper; unfilled zones are still reserved and warned. Broad bounding boxes only cull remote objects; acceptance remains a native polygon containment test.</td>
+<td>Density uses current filled-zone geometry, so stale/unfilled zones reduce evidence quality. Composite custom clearance rules not exposed by KiCad 10 SWIG fall back conservatively and still require DRC.</td>
+<td>holes, slots, keepouts, edge bands, scoped/full equivalence and invalid-outline cases in <a href="https://github.com/wayri/WayriCAD/blob/develop/copper_balancer_plugin/tests/test_kicad.py">test_kicad.py</a></td>
+</tr>
+<tr>
+<td>Modes and rejection order</td>
+<td>Uniform mode accepts every geometrically legal site; local balance also enforces each crossed tile's ceiling; edge-band mode subtracts the inset board interior. Rejections are counted as region boundary, density ceiling, or combined native geometry/clearance.</td>
+<td>A combined geometry reason is intentionally not presented as a diagnosis of one obstacle. No global objective redistributes copper between tiles.</td>
+<td>edge-band, rejection and density-budget cases in <a href="https://github.com/wayri/WayriCAD/blob/develop/copper_balancer_plugin/tests/test_engine.py">test_engine.py</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/copper_balancer_plugin/tests/test_kicad.py">test_kicad.py</a></td>
+</tr>
+<tr>
+<td>Ownership and save transaction</td>
+<td>Every accepted polygon receives a distinct floating layer-labelled net and a managed group; mask openings are not added. Replacement recognizes only explicit current/legacy ownership. Mutation is journalled and rolled back on failures; saved-copy export rechecks the source hash and exclusively creates a new destination.</td>
+<td>Generated isolated copper may still produce native DRC warnings and has no guaranteed electrical or thermal function.</td>
+<td>idempotence, ownership, net-collision, rollback and exclusive-output races in <a href="https://github.com/wayri/WayriCAD/blob/develop/copper_balancer_plugin/tests/test_kicad.py">test_kicad.py</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/copper_balancer_plugin/tests/test_workflow.py">test_workflow.py</a></td>
+</tr>
+</tbody>
+</table>
+<p>Only the rectangular clipping primitive has a cited published algorithm. The
+pattern templates, seeded ordering and density-ceiling workflow are
+project-specific heuristics and do not claim a research-derived plating model.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="command-line">Command line</h2>
+<p>The suite console command discovers KiCad's native interpreter automatically. <code>--help</code> needs no KiCad installation.</p>
+<pre><code class="language-text">wayricad-copper board.kicad_pcb --layer F.Cu --layer B.Cu
+wayricad-copper board.kicad_pcb --settings settings.json --layer F.Cu --output board-balanced.kicad_pcb
+</code></pre>
+<p>The first command prints a JSON plan summary without writing a board. <code>--output</code> builds the same validated geometry and writes a new copy. Settings JSON accepts <code>shape</code>, <code>mode</code>, <code>lattice</code>, <code>size</code>, <code>gap</code>, <code>clearance</code>, <code>edge_clearance</code>, <code>rotation</code>, <code>target</code>, <code>tile_size</code>, <code>band_width</code>, <code>seed</code>, <code>max_shapes</code>, <code>replace</code> and optional <code>[x0,y0,x1,y1]</code> region. All distances are millimetres; e.g. <code>{"mode":"Local density balance","target":30,"size":1.2}</code>.</p>
+<p>From a source checkout: <code>python copper_balancer_plugin/desktop_entrypoint.py board.kicad_pcb --layer F.Cu</code>. The native backend requires KiCad 10.x. <strong>Live IPC copper editing and KiCad 11 native geometry are not claimed.</strong> Other operating systems' interpreter discovery is best effort and unverified.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="development">Development</h2>
+<p>From this folder run <code>python -m unittest discover -s tests -v</code>; native tests skip without pcbnew. Repeat with KiCad 10's bundled Python for polygon/serialization tests. <code>tools/ui_smoke.py</code> opens and captures only a disposable fixture dialog. The upstream MIT license is preserved in <code>LICENSE</code>; the distributed suite runtime is GPL-3.0-only. See <code>PROVENANCE.md</code>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="search-and-select-copper-layers">Search and select copper layers</h2>
+<p>Use <strong>Find…</strong> beside the copper-layer checklist to search layer names and check multiple layers. <strong>Check visible</strong> or <strong>Uncheck visible</strong> changes only the filtered rows; hidden checks remain selected and are included in the count. <strong>OK</strong> applies the complete checked selection; <strong>Cancel</strong> preserves the current layers. This changes only the analysis configuration; preview and apply remain separate actions.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="resize-the-workspace-and-find-help">Resize the workspace and find help</h2>
+<p>Drag the divider to balance the scrolling settings area against the board/density preview. Expand advanced geometry or density only when needed; resizing the workspace does not change the saved-copy workflow.</p>
+<p>Open <a href="help.html">offline help</a> for the workflow and troubleshooting. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/UI_ACCESSIBILITY.md">readable windows, panels and tables</a> for resizing, complete-row reading and keyboard controls.</p>
+
+<div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>

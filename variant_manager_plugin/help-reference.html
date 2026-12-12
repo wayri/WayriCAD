@@ -1,0 +1,212 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WayriCAD Variant Manager · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">WayriCAD Variant Manager</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#wayricad-variant-manager">WayriCAD Variant Manager</a></li>
+<li><a href="#kicad-11-overlap-and-maintenance">KiCad 11 overlap and maintenance</a></li>
+<li><a href="#compare-and-preview">Compare and preview</a></li>
+<li><a href="#stage-changes">Stage changes</a></li>
+<li><a href="#apply-and-recover">Apply and recover</a></li>
+<li><a href="#cli-and-batch-jobs">CLI and batch jobs</a></li>
+<li><a href="#requirements-and-limits">Requirements and limits</a></li>
+<li><a href="#resize-the-workspace-and-find-help">Resize the workspace and find help</a></li>
+<li><a href="#implemented-methods-identity-and-transaction-evidence">Implemented methods, identity and transaction evidence</a></li>
+<li><a href="#technical-background">Technical background</a></li>
+</ul></div>
+<h2 id="wayricad-variant-manager"><img alt="Variant Manager icon" height="48" loading="lazy" src="icon.png" width="48"/> WayriCAD Variant Manager</h2>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="kicad-11-overlap-and-maintenance">KiCad 11 overlap and maintenance</h2>
+<p><strong>Under consideration for reduced maintenance or eventual deprecation.</strong> KiCad 11 is still in development. This plugin is available in WayriCAD 5.2.0 while the native workflow and remaining differences are reviewed.</p>
+<p><strong>Native KiCad workflow.</strong> Schematic Editor’s Design Variants selector and Symbol Fields Table edit assembly overrides and export variant-aware BOMs. Native design variants were introduced in KiCad 10. <a href="https://docs.kicad.org/master/en/eeschema/eeschema.html">KiCad reference</a></p>
+<p><strong>What this plugin adds.</strong> Compare and merge variant definitions, recover saved states, and review changes with backups before applying them.</p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/docs/KICAD11_FEATURE_PARITY.md">Full workflow parity checklist</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/README.md#kicad-11-native-feature-overlap">Suite maintenance review</a></p>
+<table>
+<thead>
+<tr>
+<th>Start here</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Download and install</td>
+<td><a href="https://github.com/wayri/WayriCAD/releases/latest">Latest release</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/INSTALLATION.md">Installation guide</a></td>
+</tr>
+<tr>
+<td>First use</td>
+<td><a href="#compare-and-preview">Getting started</a></td>
+</tr>
+<tr>
+<td>Help</td>
+<td><a href="help.html">Offline help</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/COMPATIBILITY.md">Compatibility</a></td>
+</tr>
+<tr>
+<td>Command line</td>
+<td><code>wayricad tools run variant-manager -- --help</code></td>
+</tr>
+</tbody>
+</table>
+<p>CLI scope: Variant inventory, comparison and reviewed batch changes. The unified command requires the <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/TOOL_CLI_CATALOGUE.md">suite CLI installation</a>; installing this PCM plugin alone does not install the complete CLI suite.</p>
+<p>Variant Manager is an independently installable KiCad 10 plugin for native assembly variants. It has its own icon, PCB Editor action, native desktop window and CLI. Fusion imports designs; Variant Manager manages their assembly configurations.</p>
+<p><img alt="Native Variant Manager comparing Default and Production" loading="lazy" src="help-workspace.png"/></p>
+<p>This native Windows/KiCad 10.0.6 capture uses a generated one-resistor hierarchy. Production changes R1 from 10k to 22k and marks it DNP. The displayed path is a generic example. The rectangles are saved footprint envelopes, not a newly generated layout or a 3D rendering.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="compare-and-preview">Compare and preview</h2>
+<ol>
+<li>Open a saved project from <strong>Tools → External Plugins → WayriCAD Variant Manager</strong>, or run <code>wayricad-variants gui --project C:/Projects/Example/board.kicad_pro</code>. The plugin opens independently so you can close KiCad before applying changes.</li>
+<li>Choose <strong>Before</strong> and <strong>After</strong> variants. The component table shows values, footprint assignments and local assembly flags. Sheet instances appear separately; parent-sheet flags are explicitly reported rather than silently counted as local symbol flags.</li>
+<li>Choose <strong>Top</strong>, <strong>Bottom</strong> or <strong>Both</strong> to filter the saved board preview. Click a footprint or select table rows to highlight matching instances. Missing or ambiguous reference matches and parent-sheet exclusions are grey, not assumed included. The preview does not replace footprint geometry when a variant changes its footprint field.</li>
+<li>Filter references, for example <code>J*</code>, and use <strong>Select visible</strong> for bulk operations. Select several named variants in the left list with Ctrl/Shift.</li>
+</ol>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="stage-changes">Stage changes</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Create / Duplicate</td>
+<td>Copy Default or a named variant under a new name.</td>
+</tr>
+<tr>
+<td>Rename</td>
+<td>Rename a definition and its instance overrides.</td>
+</tr>
+<tr>
+<td>Delete</td>
+<td>Remove all selected named definitions and overrides together; Default cannot be deleted.</td>
+</tr>
+<tr>
+<td>Bulk edit</td>
+<td>Set an existing property or assembly flag on selected exact hierarchy instances in selected named variants.</td>
+</tr>
+<tr>
+<td>Merge</td>
+<td>Combine source overrides into a target relative to Default. Conflicts stop the preview unless you explicitly choose source or target precedence.</td>
+</tr>
+<tr>
+<td>Swap</td>
+<td>Exchange two named configurations while retaining their names.</td>
+</tr>
+<tr>
+<td>Promote</td>
+<td>Make a named variant Default, preserving other variants' effective local states; optionally keep old Default under a new name.</td>
+</tr>
+<tr>
+<td>Restore</td>
+<td>Restore selected definitions from a verified backup while retaining current drawing geometry and Default. Replacing existing definitions requires explicit acceptance.</td>
+</tr>
+</tbody>
+</table>
+<p>Operations accumulate into one reviewed transaction. <strong>All staged changes</strong> lists added, deleted and changed states across the whole batch; <strong>Compare selected variants</strong> compares saved Before with staged After. The lower panel shows exact file differences. <strong>Clear staged</strong> discards the candidate, not source files. Export HTML, JSON or CSV review evidence before applying.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="apply-and-recover">Apply and recover</h2>
+<p>Save and close the project's schematic editor, PCB Editor and project manager. Keep Variant Manager open, tick the closed-project acknowledgement, and click <strong>Apply reviewed changes</strong>. It checks source hashes and locks, validates the candidate and creates a verified ZIP in <code>.wayri-variant-backups</code> before writing. Source changes or unsupported override tokens stop the transaction. Per-file write failures trigger rollback; the multi-file operation is not power-failure atomic.</p>
+<p>Reopen KiCad afterward. Named variant edits affect native variant-aware outputs. If you promote a variant with changed footprint or placement flags, use <strong>Update PCB from Schematic</strong> and review the resulting PCB changes. Variant Manager does not move components or modify routing. A full source restore is available in the CLI and rewinds later design edits; use it only after reviewing its diff.</p>
+<p>Failed staging retains the previous reviewed candidate and its operations, so you can correct the input and retry. Failed Apply retains the review for inspection but disables Apply; reload the saved project and build a new candidate before writing again. Reload discards staged work and clears the old inventory even if loading fails. Apply or clear a staged restore before adding other operations, and apply or clear an existing candidate before staging a restore. A source change since loading disables Apply and clears the closed-project acknowledgement; the review remains available for export, and reload is required before adding operations or restoring definitions. Failed exports retain the staged review and report how to retry with a writable output.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="cli-and-batch-jobs">CLI and batch jobs</h2>
+<pre><code class="language-text">wayricad-variants list C:/Projects/Example/board.kicad_pro
+wayricad-variants job C:/Projects/Example/board.kicad_pro operations.json
+wayricad-variants job C:/Projects/Example/board.kicad_pro operations.json --apply --editors-closed --yes
+wayricad-variants backups C:/Projects/Example/board.kicad_pro
+wayricad-variants restore-variants C:/Projects/Example/board.kicad_pro backup.zip Production
+</code></pre>
+<p>The <code>job</code> command accepts a JSON array and previews by default:</p>
+<pre><code class="language-json">[
+  {"op": "duplicate", "source": "Production", "name": "Prototype"},
+  {"op": "merge", "source": "Prototype", "target": "Production", "policy": "error"},
+  {"op": "swap", "left": "Production", "right": "Prototype"}
+]
+</code></pre>
+<p>Bulk-edit operations use exact <code>key</code> identities from <code>list</code> output: <code>{"op":"edit","variant":"Prototype","keys":["&lt;exact instance key&gt;"],"fields":{"Value":"22k"},"flags":{"dnp":true}}</code>. A null field value restores the Default field value. Identity, hierarchy and absent properties cannot be edited. Use <code>--help</code> for backup verification, Default promotion and source restoration.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="requirements-and-limits">Requirements and limits</h2>
+<p>KiCad 10 native schematic variants are required. PCM uses the native action-plugin interface and KiCad's bundled Python/wxPython; it does not create a separate pip environment. CLI comparison and batch operations need Python 3.10+, while the native window needs wxPython and its saved-board overlay needs <code>pcbnew</code>.</p>
+<p>Reused sheet occurrences retain distinct variant overrides by UUID and instance path. Promoting conflicting states of the same reused symbol is refused because its serialized Default is shared. External/symlink hierarchies, unknown variant tokens, changed field schemas during restore and ambiguous identities are refused for writes. Existing unrelated unknown tokens are preserved. This tool manages variant definitions; it does not merge circuits or keep independent routing layouts per variant.</p>
+<p>See <a href="help.html">offline help</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/VALIDATION.md">validation evidence</a>. The parser and backup service retain the standalone Variant Manager's MIT license and are packaged independently of Fusion.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="resize-the-workspace-and-find-help">Resize the workspace and find help</h2>
+<p>Drag the dividers between variants, board preview, component table and file review to enlarge the information you are checking. The comparison and staging workflow remains unchanged.</p>
+<p>Open <a href="help.html">offline help</a> for the workflow and troubleshooting. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/UI_ACCESSIBILITY.md">readable windows, panels and tables</a> for resizing, complete-row reading and keyboard controls.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="implemented-methods-identity-and-transaction-evidence">Implemented methods, identity and transaction evidence</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Inputs and result</th>
+<th>Implementation and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strict native parsing</td>
+<td>Saved project JSON and schematic S-expressions become base symbol/sheet states, named overrides and hierarchy instances.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/wayri_variants/engine.py"><code>parse_schematic</code>, <code>discover_hierarchy</code></a>. Unknown variant structures that cannot round-trip safely are refused. This parser implements the supported KiCad 10 representation; it is not a general future-format migrator.</td>
+</tr>
+<tr>
+<td>Stable object identity</td>
+<td>Objects are keyed by project-relative sheet file, kind, native UUID, project name and hierarchy instance path rather than reference alone.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/wayri_variants/service.py"><code>object_key</code>, <code>snapshot</code></a>. This survives reannotation and separates reused-sheet occurrences; duplicate identities stop the snapshot.</td>
+</tr>
+<tr>
+<td>Effective-state comparison</td>
+<td>Base state is overlaid with the selected instance's named variant flags/fields, then exact states are compared per identity.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/wayri_variants/engine.py"><code>_effective_state</code>, <code>compare_variants</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/wayri_variants/service.py"><code>_rows</code></a>. Parent-sheet exclusion is reported separately; comparison does not update PCB geometry.</td>
+</tr>
+<tr>
+<td>Reviewed transformation planning</td>
+<td>Create, duplicate, rename, delete, merge, swap, promote, cleanup, restore and bulk edit operate on an in-memory source map and produce exact candidate bytes plus a diff.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/wayri_variants/service.py"><code>preview</code></a> and the planning functions in <a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/wayri_variants/engine.py"><code>engine.py</code></a>. Conflicting promotion of reused serialized objects, identity edits and unsafe shared-project rewrites are refused.</td>
+</tr>
+<tr>
+<td>Targeted text rewrite</td>
+<td>Token spans are replaced/inserted while preserving unrelated text and line endings; project metadata is rendered from validated JSON.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/wayri_variants/engine.py"><code>_apply_edits</code>, <code>_desired_base_edits</code>, <code>_render_variant</code></a>. It is a structural rewrite of supported tokens, not format-wide pretty-printing. Backend regressions are in <a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/tests/test_backend.py"><code>test_backend.py</code></a>.</td>
+</tr>
+<tr>
+<td>Verified semantic/source backup</td>
+<td>A <code>.wvariants.zip</code> contains source bytes, a semantic snapshot and a manifest with root UUID, sizes and SHA-256 hashes; validation occurs without extraction.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/wayri_variants/service.py"><code>_write_backup</code>, <code>read_backup</code></a>. ZIP/path/duplicate/symlink/size checks protect restore intake. SHA-256 provides integrity, not a trusted signature.</td>
+</tr>
+<tr>
+<td>Guarded multi-file apply</td>
+<td>The reviewed candidate is sealed, source hashes and editor-closure acknowledgement are checked, a recovery backup is made, and each file is atomically replaced and verified.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/wayri_variants/service.py"><code>apply</code></a>. Failures attempt conservative rollback without overwriting a concurrently changed file. The batch is not power-failure atomic. Native/UI coverage and remaining host limitations are recorded in <a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/VALIDATION.md"><code>VALIDATION.md</code></a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/tests/test_native.py"><code>test_native.py</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/tests/test_ui.py"><code>test_ui.py</code></a>.</td>
+</tr>
+<tr>
+<td>Variant-only restore</td>
+<td>Backup identities/topology and field schema must match the current project before selected definitions are restored; full-source restore is a separate destructive recovery plan.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/variant_manager_plugin/wayri_variants/service.py"><code>plan_restore_variants</code>, <code>plan_restore_sources</code></a>. Variant-only restore deliberately does not restore drawing geometry or silently add/remove properties.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="technical-background">Technical background</h3>
+<ul>
+<li>KiCad's official <a href="https://dev-docs.kicad.org/en/file-formats/sexpr-schematic/">schematic file format</a> defines UUID-based hierarchy instance paths used in identity and reused-sheet handling.</li>
+<li>Python's <a href="https://docs.python.org/3/library/zipfile.html"><code>zipfile</code></a> and <a href="https://docs.python.org/3/library/hashlib.html"><code>hashlib</code></a> document the archive and SHA-256 primitives. The transaction, semantic snapshot and refusal policies are project methods described above.</li>
+</ul>
+
+<div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>

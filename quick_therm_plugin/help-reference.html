@@ -1,0 +1,790 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WayriCAD QuickTherm · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">WayriCAD QuickTherm</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html">First task</a><a href="QUICK_THERM_USER_GUIDE.html">Detailed tutorials</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#wayricad-quicktherm">WayriCAD QuickTherm</a></li>
+<li><a href="#compare-stored-samples">Compare stored samples</a></li>
+<li><a href="#junction-headroom-in-reports">Junction headroom in reports</a></li>
+<li><a href="#quick-start">Quick start</a></li>
+<li><a href="#solver-setup-and-recovery">Solver setup and recovery</a></li>
+<li><a href="#start-here">Start here</a></li>
+<li><a href="#guided-heating-study">Guided heating study</a></li>
+<li><a href="#current-native-previews-3.6.38">Current native previews — 3.6.38</a></li>
+<li><a href="#native-workspace-and-component-inputs">Native workspace and component inputs</a></li>
+<li><a href="#component-heating-and-copper-losses">Component heating and copper losses</a></li>
+<li><a href="#interactive-views-and-time-evolution">Interactive views and time evolution</a></li>
+<li><a href="#thermal-vias-and-laminate-conductivity">Thermal vias and laminate conductivity</a></li>
+<li><a href="#coupled-3d-volume-studies">Coupled 3D volume studies</a></li>
+<li><a href="#fixed-temperature-edges-zones-and-step-packages">Fixed-temperature edges, zones and STEP packages</a></li>
+<li><a href="#when-color-covers-only-a-small-area">When color covers only a small area</a></li>
+<li><a href="#reproducible-example">Reproducible example</a></li>
+<li><a href="#inspecting-the-saved-board-in-a-thermal-report">Inspecting the saved board in a thermal report</a></li>
+<li><a href="#solver-methods">Solver methods</a></li>
+<li><a href="#equations-inputs-and-discretization">Equations, inputs and discretization</a></li>
+<li><a href="#verification-evidence-and-research-scope">Verification evidence and research scope</a></li>
+<li><a href="#references-and-research">References and research</a></li>
+<li><a href="#search-long-names-and-choose-multiple-contacts">Search long names and choose multiple contacts</a></li>
+<li><a href="#select-components-together">Select components together</a></li>
+<li><a href="#resizing-the-workspace">Resizing the workspace</a></li>
+<li><a href="#html-and-pdf-reports">HTML and PDF reports</a></li>
+<li><a href="#workspace-shortcuts">Workspace shortcuts</a></li>
+</ul></div>
+<h2 id="wayricad-quicktherm"><img alt="QuickTherm icon" height="48" loading="lazy" src="resources/icon-96.png" width="48"/> WayriCAD QuickTherm</h2>
+<p><a href="https://wayri.github.io/wayricad/quicktherm/">Web quick start for KiCad PCB thermal simulation</a></p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="compare-stored-samples">Compare stored samples</h2>
+<p>In the saved simulation viewer, click two known samples to mark A and B and read B minus A. The third click starts a new pair. Switching plots or frames clears the markers and retains the probe table.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="junction-headroom-in-reports">Junction headroom in reports</h2>
+<p>Enter or map minimum and maximum junction limits on Components, then export the report. Mapped junction limits are ranked by the smaller available margin (Tj minus minimum or maximum minus Tj). A negative margin in kelvin means a violation. For transient studies, review the worst stored margin, its time, the first sampled violation and frame coverage per part. A violation at any stored frame flags the report even after cooldown. Missing junction data, body-only estimates and invalid limits cannot establish compliance. Shorter frame intervals may reveal missed excursions. This report check leaves the steady-state checks in the JSON and CLI unchanged.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="quick-start">Quick start</h2>
+<ol>
+<li>Open <strong>Components</strong> and enter dissipated watts for the heat-producing parts.</li>
+<li>Click <strong>Run</strong>. Ambient starts at 20 C and can be edited; <strong>Setup</strong> is optional.</li>
+<li>Inspect the board temperatures, probes and heat balance.</li>
+</ol>
+<p>From the launching PCB Editor, select footprints or pads and click <strong>Use PCB
+parts</strong> to set the included thermal sources. Exact saved references and existing
+power values are retained. After saving the PCB, project or custom rules,
+QuickTherm refreshes the component inventory and clears previous thermal results.
+Use <strong>Reload saved PCB</strong> to retry a failed refresh. Analysis uses saved inputs.</p>
+<p><strong>Automatic setup</strong> is on by default. Each run selects the built-in layered
+model when a supported saved physical stackup exists, otherwise an explicitly
+labelled thin-sheet screen. It enables automatic meshing and fills blank
+starting material/ambient values without replacing entered values. No CalculiX
+installation or package thermal resistance is needed for this board screen.
+The illustrative defaults below remain assumptions, not measured properties.</p>
+<p>Choosing a model or manual mesh turns automatic setup off. Existing saved studies
+without an automatic-mode flag load as advanced studies, preserving their model
+and mesh choices. Re-enable <strong>Automatic setup</strong> to return to the simple workflow.
+Unsupported layer-dependent studies, unknown selected powers and conflicting
+physical boundaries still stop with an explanation rather than changing physics.</p>
+<h3 id="solver-setup-and-recovery">Solver setup and recovery</h3>
+<p>Click <strong>Run</strong> with no selected sources to include all available valid saved or
+edited power inputs automatically. Unknown/invalid powers are excluded and the
+included scope remains visible. An explicit nonempty selection is preserved:
+missing power on selected parts opens Component inputs rather than dropping
+those parts. If no power is known, enter watts for the heat-producing parts,
+then Run. Automatic geometry-based meshing and supported saved stackup selection
+remain the defaults. No package resistance is required for board temperatures.</p>
+<p>The built-in thin-sheet and multilayer solvers do not require CalculiX. The
+multilayer solver now equilibrates its sparse conductance matrix, refines linear
+solutions when needed and checks their backward error. Radiation steps are
+damped to avoid rejecting a valid equilibrium because of an oversized first
+Newton step. These are numerical robustness improvements, not new CFD physics
+or a substitute for mesh convergence and measured validation.</p>
+<p>Compatible zero-resistance fixture contacts in the same mesh cell are combined.
+Their shared reaction is counted once in the heat balance; individual contact
+heat flows remain <strong>Unknown</strong>. Conflicting temperatures still stop with an
+actionable mesh/contact message. A failed run no longer retains an
+"Analysis running" message in the results panel.</p>
+<p>For optional <strong>CalculiX 3D steady conduction</strong>, Windows x64 first-run setup
+downloads the official 2.23 static solver (59 MiB), verifies pinned SHA-256 hashes,
+checks that it launches and installs it atomically in a user-local cache. It
+does not modify KiCad, the system PATH or an existing user-selected solver.
+Gmsh is prepared by the existing managed scientific runtime. Subsequent runs
+reuse the verified solver. Source and provenance are retained in the cache.</p>
+<p>Offline: use <strong>Locate CalculiX</strong>, <code>--calculix-exe</code>, or <code>WAYRICAD_CCX</code>.
+<code>--no-solver-install</code> disables automatic downloads. Linux/macOS users currently
+install ccx with their OS package manager and select its executable.
+<code>WAYRICAD_SOLVER_CACHE</code> selects the managed solver cache location. A corrupted
+cache is rejected, not silently overwritten. No alternative engine is silently
+substituted for a requested CalculiX run. CalculiX mode retains its existing
+geometry/contact limitations and explicit lower-face boundary requirements.</p>
+<p>Upstream: <a href="https://www.dhondt.de/">CalculiX downloads, source and license</a>.</p>
+<p><strong>Introduced in 4.8.3:</strong> Files now opens an explicit volumetric
+current/Joule/heat study using the same numerical kernel, construction format
+and offline 3D viewer as Heater Designer and Quick PI. CLI:
+<code>wayricad-therm --thermoelectric-3d study.json --output result.json --html report.html</code>.
+It supports declared Seebeck/Peltier coupling, not guessed alloy coefficients.
+This is separate from the existing thin-sheet/layer-resolved board models;
+opening the window does not automatically convert the current board to voxels.
+See <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/THERMOELECTRIC_3D.html">model scope and help</a>.</p>
+<p><strong>Simplified starting workflow (4.8.3 source update):</strong> choose parts and
+enter their dissipated power and ambient, then Run. Board screening is enabled
+by default. A usable explicit saved stackup selects the copper-layer model;
+otherwise the first run uses an explicitly labelled thin-sheet screen without
+inventing layer thicknesses. Automatic mesh sizing is enabled. STEP models are
+optional visualization and are off by default, not a prerequisite for solving.</p>
+<p>Starting material/boundary assumptions remain editable in Setup: dielectric
+conductivity 0.3 W/(m K), copper 385 W/(m K), via plating 0.025 mm, emissivity
+0.9 and still air. These are illustrative inputs, not values measured or
+inferred for your board. Thin-sheet effective conductivity starts at 0.3 W/(m K)
+and does not resolve copper layers. Review these assumptions for quantitative work.</p>
+<p>For a partly populated board, <strong>Components &gt; Include known power</strong> explicitly
+replaces the run scope with valid known powers, including true zero. Unknown
+power is excluded, never assigned zero. Every included source still needs power.
+Missing RthetaJB leaves <strong>junction temperature unknown</strong>, but does not block the
+board field. The status now separates modeled power sources from available
+junction estimates. Saved user-selected advanced models and values are retained.</p>
+<p>Native verification uses the unchanged public demo, only C1=0.25 W, C2=0.5 W
+and ambient=25 C, no package resistances. The automatic fallback screen
+converges with a 2.22e-16 W heat-balance residual; this is execution evidence,
+not measured temperature accuracy. Reproduce with a complete wx/Matplotlib
+desktop interpreter and the installed KiCad worker:</p>
+<pre><code class="language-text">python tools/verify_quick_therm_quick_start.py --worker-python "C:/Program Files/KiCad/10.0/bin/python.exe"
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Prepare inputs</td>
+<td>Save the PCB and use <strong>Components</strong> to choose parts and review their power inputs.</td>
+</tr>
+<tr>
+<td>2. Run and inspect</td>
+<td>Choose <strong>Run</strong>; automatic setup selects a supported board model and mesh. Inspect views and probes.</td>
+</tr>
+<tr>
+<td>3. Optional advanced study</td>
+<td>Open <strong>Setup</strong> to change cooling, materials, model or time settings. Explicit model/mesh changes leave automatic mode.</td>
+</tr>
+<tr>
+<td>4. Keep the study</td>
+<td><strong>Files</strong> saves or loads setup and simulation data separately and exports reports.</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://github.com/wayri/WayriCAD/releases/latest">Latest release</a> ·
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/QUICK_THERM_USER_GUIDE.md">Complete thermal guide</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/QUICK_THERM.md">Thermal model and limits</a></p>
+<p><strong>Newer saved boards:</strong> read-only analysis uses a strict private conversion for
+boards newer than KiCad 10. The launching editor supplies its matching CLI;
+standalone runs can select it with <code>KICAD_CLI</code>. Unsupported conversion stops the
+run. The original PCB, project and rules stay unchanged; converted results retain
+their source and converter provenance. This does not establish editing or DRC
+equivalence. Reload and rerun after source, rules or converter changes.</p>
+<p><strong>Board-first workspace:</strong> the board view opens with <strong>Setup</strong> and <strong>Details</strong>
+closed. Use <strong>Components</strong> to choose parts, <strong>Setup</strong> for materials/cooling/time,
+and the always-visible <strong>Run</strong> action to solve. <strong>Files</strong> contains separate
+setup and simulation Save/Load actions, report and Blender exports, and the
+dissipation Sankey. <strong>Focus view</strong> hides open panels and
+restores their previous widths; narrow windows show one sidebar at a time.
+Top, Bottom, 3D, Fit and time playback stay beside the viewport.</p>
+<p><img alt="QuickTherm board-first workspace" loading="lazy" src="help-viewport-first.png"/></p>
+<p>The native screenshot reopens the public saved thermal example with illustrative
+inputs; it is not a new solve or hardware measurement. At a 1280 × 800 window,
+the canvas increased from 560 × 447 to 1244 × 560 pixels. See
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/VIEWPORT_LAYOUT.md">viewport capture details</a>.</p>
+<p><strong>Thermal material library:</strong> in the board heat-model controls, use <strong>Dielectric
+material…</strong> or <strong>Copper material…</strong>. Review the preset's source and conditions,
+check the conductivity/capacity properties to apply, and edit known overrides.
+Opening the picker changes no settings. Applied values retain their evidence;
+manual changes invalidate that selection and previous simulation results.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/THERMAL_MATERIALS.md">Available references, units and limits</a>.</p>
+<p><strong>Material + ambient defaults…</strong> in Setup previews the suite's known
+illustrative conductivity, heat-storage, surface, plating and environment inputs
+together. It fills blanks while retaining loaded or edited values; an explicit
+replacement option applies the preview to existing fields too. <strong>Apply starting
+ambient to all temperature inputs</strong> updates ambient, initial, enclosure and
+lower-face temperatures together while retaining edited material properties.
+With both replacement options off, only blank fields change. Review these
+starting assumptions before solving; missing material/package evidence stays
+unknown. Material pickers populate all known supported properties and reopen with
+the previous selection and overrides.</p>
+<p><strong>Setup and simulation files:</strong> <strong>Save setup…</strong> and <strong>Load setup…</strong> retain
+editable inputs separately from results. <strong>Save simulation…</strong> opens a filename
+and folder chooser starting in the saved PCB project directory; <strong>Load
+simulation…</strong> opens the chosen complete numerical record read-only without
+solving again. Source evidence and all stored samples remain in the JSON.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PROJECT_RESULTS.md">File workflow, supported setup fields and CLI</a>.</p>
+<p>Save two runs with <strong>Save simulation</strong>. Open the newer archive with <strong>Load simulation</strong>, then select <strong>Compare runs → Choose baseline</strong>. Compare converged thermal networks or completed transients at matching frame times. Signed changes show the open value minus the baseline. Check the board digest and assumptions before attributing differences to the layout. <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/COMPARE_SAVED_RUNS.md">Comparison guide</a></p>
+<p><strong>Saved results (updated source):</strong> <strong>Save results</strong> writes HTML, complete
+numerical JSON and a portable <code>.pocket-kivi.json</code> companion. Available computed
+grids and time frames are retained, including unknown cells. The companion is
+bound to the saved PCB used by the analysis.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/POCKET_KIVI_EXPORT.md">Export workflow, CLI and limits</a>.</p>
+<p><strong>Blender visualization (updated source):</strong> after a supported result, choose <strong>Blender…</strong> to export geometry and fields, with computed-frame animation where available. <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/BLENDER.md">Export workflow and limits</a>.</p>
+<p><img alt="QuickTherm saved transient frame" loading="lazy" src="help-saved-simulation.png"/></p>
+<p>Saved public-example data in the native read-only viewer; <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PROJECT_RESULTS.md#saved-viewer-examples">capture details and loading limits</a>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="start-here">Start here</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Open</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Detailed instructions for every workflow</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/QUICK_THERM_USER_GUIDE.md">Complete user guide</a> · <a href="QUICK_THERM_USER_GUIDE.html">Offline HTML edition</a></td>
+</tr>
+<tr>
+<td>Find an individual control</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/QUICK_THERM_USER_GUIDE.md#control-reference">Control-by-control reference</a></td>
+</tr>
+<tr>
+<td>Follow public-board tutorials</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/QUICK_THERM_USER_GUIDE.md#marble-worked-example">Marble steady and transient</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/QUICK_THERM_USER_GUIDE.md#white-rabbit-worked-example">White Rabbit thin sheet</a></td>
+</tr>
+<tr>
+<td>Reproduce a complete setup</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/studies/marble-transient.json">Marble transient JSON</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/studies/white-rabbit-thin-sheet.json">White Rabbit JSON</a></td>
+</tr>
+<tr>
+<td>Install or update</td>
+<td><a href="https://github.com/wayri/WayriCAD/releases/latest">Latest release</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/INSTALLATION.md">Installation</a></td>
+</tr>
+<tr>
+<td>Choose component inputs</td>
+<td><a href="#native-workspace-and-component-inputs">Native workspace</a></td>
+</tr>
+<tr>
+<td>Run a known example</td>
+<td><a href="#reproducible-example">Reproducible example</a></td>
+</tr>
+<tr>
+<td>Top, bottom, 3D and probes</td>
+<td><a href="#interactive-views-and-time-evolution">Interactive views</a></td>
+</tr>
+<tr>
+<td>Automation and help</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/docs/TOOL_CLI_CATALOGUE.md">CLI catalogue</a> · <a href="help.html">Offline help</a></td>
+</tr>
+<tr>
+<td>Equations and applicability</td>
+<td><a href="#solver-methods">Solver methods</a> · <a href="#references-and-research">References</a></td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>Save the PCB, open QuickTherm and choose the component-input fields. Review
+power, thermal resistance, temperature limits and included references.</li>
+<li>Select the thermal model and explicitly review materials, ambient and cooling
+assumptions. Inspect the recommended mesh and its budget warnings.</li>
+<li>Run, then inspect top/bottom geometry, component temperatures and model
+coverage. Add probes and export HTML/JSON. Unknown inputs remain unknown.</li>
+</ol>
+<p><strong>3.6.28</strong> batches inventory updates and fixes selected/hovered component labels
+so they do not leave duplicate annotations. This changes interface behavior,
+not the thermal equations. <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/SUITE_RESPONSIVENESS_2026-10-23.md">Measurements and remaining limits</a>.</p>
+<h3 id="guided-heating-study">Guided heating study</h3>
+<p>After reviewing <strong>Component inputs</strong>, open <strong>Heating study…</strong> on Board + results.
+The guide lists included source watts and unknown sources, retains the selected
+cooling environment, and offers <strong>Steady state</strong> or <strong>Time-varying board heating</strong>.
+It does not infer heat paths or change material/cooling values. <strong>Apply setup</strong>
+retains the choices; <strong>Apply and run</strong> follows the normal validation and worker.</p>
+<p>Time inputs accept seconds, <code>100 ms</code>, <code>2 min</code> or <code>1 h</code>. Review volumetric heat
+capacities and initial temperature; existing capacities are illustrative. The
+live advice bounds stored frames, integration intervals and nodes per frame
+under the five-million-value budget. Schedule events can add computed states;
+the solver checks the exact mesh/timeline limits. <strong>Use 100 playback intervals</strong>
+is an explicit convenience choice, not a convergence claim. Refine space and
+time separately. Narrow dialogs scroll vertically and retain readable fields.</p>
+<p><img alt="Native heating-study guide" loading="lazy" src="examples/quicktherm-heating-study.png"/></p>
+<p>This actual native KiCad 10.0.6 / wxPython 4.2.2 dialog reads the unchanged public
+<code>thermal-demo.kicad_pcb</code> (SHA-256
+<code>1cfc57ddd9bb546f22ad6984c961ce0745ec1c0f7b9203f749574ade49c9c3ee</code>). Four included
+sources total 1.05 W. The example requests 10 s, 0.1 s maximum step and 0.1 s
+stored frames; C2 switches off at 4 s. The shown capacities/cooling are declared
+illustrative inputs. This is a setup capture, not a solved temperature result.
+The image is an opaque native client-area capture, with no private path or
+identifier redaction needed.</p>
+<p><strong>Power steps…</strong> now accepts actual <strong>Initially W</strong> and <strong>After W</strong>, rather than
+requiring mental multiplier arithmetic. Leave switch time blank for constant
+power. Watts convert to the existing source multipliers without changing base
+component powers. A zero/unknown base cannot supply positive scheduled power;
+enter it in Component inputs first. Applying this editor chooses held steps.
+Existing multi-event profiles are retained and directed to **Advanced schedules</p>
+<ul>
+<li>sinks**, where linear ramps and multiple events remain available. Imported PI
+losses stay fixed unless explicitly scheduled by source ID.</li>
+</ul>
+<p>The separate independent-component RC transient report now provides per-unit
+peak/final temperatures and explicit limit status, a sortable/searchable summary,
+exact stored-time selection, row-to-trace selection and pinned sample probes.
+Missing limits say <strong>NOT EVALUATED</strong>. This lumped RC screen is distinct from the
+native spatial board transient; its report does not add copper-field physics.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="current-native-previews-3.6.38">Current native previews — 3.6.38</h2>
+<p><strong>Review saved inputs</strong></p>
+<p><img alt="QuickTherm current component inputs" loading="lazy" src="examples/quicktherm-input-3.6.38.png"/></p>
+<p>Four sources are included; the two mounting footprints remain excluded.
+This input-table capture precedes the solve.</p>
+<p><strong>Inspect the 3D board field</strong></p>
+<p><img alt="QuickTherm current 3D thin-sheet screen" loading="lazy" src="examples/quicktherm-3d-3.6.38.png"/></p>
+<p><strong>Compare both faces and component temperatures</strong></p>
+<p><img alt="QuickTherm current paired top and bottom views" loading="lazy" src="examples/quicktherm-paired-3.6.38.png"/></p>
+<p>Actual native captures from <code>thermal-demo.kicad_pcb</code>: 1.05 W total, 20 °C ambient,
+assumed 35 W/(m·K) sheet conductivity, emissivity 0.8 and 10 m/s airflow.
+The automatic mesh used 600 cells. Both faces show the same approximate
+midplane field, with the back view mirrored; this example has no bottom-side
+footprints. Component junction estimates use the declared RθJB paths, not
+internal package gradients. STEP loading was off; the outlines/markers are not
+loaded component solids. These are illustrative model results, not measurements.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/QUICK_TOOL_VISUALS_3.6.38.md">Current capture provenance</a>.</p>
+<p>Earlier <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/examples/quicktherm-input-3.6.28.png">input</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/examples/quicktherm-3d-3.6.28.png">3D</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/examples/quicktherm-paired-3.6.28.png">paired</a> captures remain available with their <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/README_GALLERY.md#23-october-2026-refresh">original provenance</a>.</p>
+<p>Large-board HTML exports keep three printable plots: top, bottom and component temperatures. The interactive board, every computed layer, 3D view, cursor/probes and complete JSON remain available. This bounds printing work on boards with hundreds of components or drills. Use <code>--extended-report-snapshots</code> to also render static 3D, contours and all layer snapshots; that export can take much longer. Numerical mesh resolution and results are unchanged.</p>
+<p>Component-only results also export HTML/JSON when no board heat model was run.
+The report retains the component estimates and marks board-field and mesh
+acceptance evidence as unavailable.</p>
+<p>QuickTherm is an independently installable KiCad PCB Editor plugin for read-only thermal screening with steady-state and scheduled spatial transient models. It has its own PCM package, toolbar action, native window, icon, command-line interface and HTML/JSON export. It does not require Quick PI to be installed.</p>
+<p>The separate <code>wayricad-therm-transient</code> command runs an explicitly parameterized, four-board lumped RC transient screen. It uses saved-board source hashes and KiCad reference checks, a declared fan P–Q/system operating point or prescribed-flow sensitivity case, explicit serial or parallel-passage airflow topology, optional package/body and isolated-sink paths, and ohmic R(T) loss feedback. The parallel model warms air from high X to low X within each board and retains a user-entered passage flow split; it is not CFD. See the <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/TRANSIENT_MODEL.md">transient model guide</a> for the input contract and limitations. This lumped workflow remains separate from the spatial board transient described below.</p>
+<p>For the separate steady multilayer model, set <code>"source_refinement_factor": 2</code> inside <code>thermal_network_settings</code> to subdivide rectilinear cells near mapped footprint sources. A CLI JSON config can also include <code>"mesh_acceptance": {"grid_cells_long_axis": [24, 48, 80], "maximum_change_c": 0.1, "minimum_source_cells": 4}</code>. The solver repeats the same saved geometry on increasing grids and reports PASS/FAIL from the two finest component, source-peak, layer-peak and spatial-field temperatures, numerical balance and effective source-contact coverage. An optional phase-shifted solve exposes grid sensitivity. A failed or absent mesh gate must not be read as a converged local hotspot result. Source-aligned refinement is a rectilinear screening mesh; it does not resolve package-to-copper contact geometry or qualify physical hotspots.</p>
+<h3 id="native-workspace-and-component-inputs">Native workspace and component inputs</h3>
+<p><strong>Automatic mesh</strong> is on by default in the native board setup. A run reviews the
+saved board dimensions, scoped heat-source bounds, selected pad/fixture contacts,
+barrels and copper-region bounds, then chooses a base grid and nonuniform local
+intervals for the multilayer finite-volume model. Heat sources and contacts take
+priority over tiny barrel/material targets when the budget is tight. The result
+shows the actual X/Y cells, minimum/maximum cell sizes, omitted regions and unmet
+targets in the setup sidebar, HTML report and JSON evidence. Uncheck the option
+to retain full manual control of the long-axis cells and existing source refinement.</p>
+<p>For CLI/config and job requests, set <code>"mesh_mode": "auto"</code> inside
+<code>thermal_network_settings</code>, or use <code>--config study.json --auto-mesh</code>.
+<code>--mesh-mode manual</code> restores the explicit <code>grid_cells_long_axis</code>. Automatic
+base grids use 24–64 long-axis cells, with up to four midpoint-refinement passes,
+at most 511 intervals per axis and a default budget of <strong>50,000 cells summed
+across all layers</strong>. <code>auto_mesh_max_layer_cells</code> (1152–150000) and
+<code>auto_mesh_max_refinement_passes</code> (1–4) may be reviewed explicitly. Storage/sink
+nodes still count against the solver's existing 150,000-node hard limit. At most
+2048 feature regions drive sizing; omitted/unmet features remain explicit.</p>
+<p>This is geometry-based sizing, not field-error adaptivity, contact qualification
+or proof of mesh convergence. Region bounds do not resolve rotated trace width,
+plated-wall thickness or package solids. Existing copper face connectivity and
+hole/annulus checks still apply. Thin-sheet mode recommends a <strong>uniform</strong> grid;
+CalculiX/Gmsh 3D sizing remains manual. Transient playback keeps one spatial grid
+and does not remesh at every frame. Explicit <code>mesh_acceptance</code> grid sweeps retain
+each requested base grid, scale local targets with that grid, and reject identical
+actual meshes; spatial and time-step convergence remain separate checks.</p>
+<p>QuickTherm opens maximized with two tabs: <strong>Component inputs</strong> and <strong>Board + results</strong>. The input table scans saved values and shows every component's power, RθJA, RθJB, RθJC, temperature limits, source and status. Edit numeric cells to add or override values. <strong>Select all</strong>, <strong>Select none</strong>, search and <strong>Include visible</strong> control the scope; filtering preserves checked hidden rows. <strong>Restore saved row</strong> removes overrides. Blank values remain unknown, and the PCB is unchanged.</p>
+<p>RθJB is always editable. A physical board study without virtual heatsinks needs known power, reviewed material/boundary settings and optional RθJB; it does not also require RθJA. A known RθJB gives <code>modeled board site + power × RθJB</code>; missing RθJB leaves the package junction and its limit check unknown. The independent air screen still requires RθJA, and virtual heatsink screening uses RθJC and declared sink paths. <strong>Field mapping…</strong> maps nonstandard property names or resolves ambiguous aliases. The default <strong>Scanned values + edits</strong> combines saved inputs with explicit overrides; <strong>Saved fields only</strong> ignores table overrides.</p>
+<p>The board tab keeps compact setup at the left and <strong>Details</strong>, <strong>Results</strong> and <strong>Probes</strong> at the right. Hide either side for more viewport space. <strong>Top</strong>, <strong>Bottom</strong>, <strong>3D</strong>, <strong>Fit</strong>, field/time selection and probes stay above the board. The native viewport removes graph axes; exported scientific plots keep units and axes. In 3D, drag to orbit, Shift-drag to pan and wheel to zoom. Saved contours and drilled voids stay open; unknown field cells remain blank. A thin-sheet field is shown once at the board midplane, and layered fields retain their declared depths. <strong>STEP models</strong> loads real saved component shapes with KiCad CLI and FreeCAD; native and offline views retain their placements, offsets, scale and rotation. Missing models remain explicit footprint outlines and are listed in the report. Select or hover over a part to see its temperature; labels stay sparse.</p>
+<p>On Windows, net, terminal and settings dropdowns open wider than the sidebar
+when needed. Hover over the closed control to read the complete selected value
+and its help text. Filtering and programmatic selection keep exact names. Other
+platforms retain native popup sizing and the same full-value tooltips.</p>
+<h3 id="component-heating-and-copper-losses">Component heating and copper losses</h3>
+<p>Setup inputs fit the available sidebar width. Long field names remain selectable,
+labels wrap, and expanded sections scroll vertically.</p>
+<p><strong>Lead / solder contacts…</strong> in the setup sidebar adds explicit physical package-to-pad paths. Select a saved copper layer by name and enter the pad number, axial dimensions and reviewed material conductivity. Repeat a Path ID for lead and solder segments in series; different IDs are parallel contacts. Cylindrical pins, rectangular leads and symmetric truncated spherical BGA balls are supported. Solder alloy, wetting, neck size and package properties are never inferred from STEP appearance or pad diameter. <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PACKAGE_CONDUCTION.md">Equations, input examples and model limits</a>.</p>
+<p>For each contacted part, enable <strong>Component heating · R / C…</strong> and declare whether its endpoint represents body or junction temperature. Physical paths replace aggregate R and the single-pad proxy: R is 0 in that table. Clear overlapping RθJB values; place reviewed internal/interface resistance in the explicit path, rather than adding a complete datasheet RθJB again. Steady studies may use C=0; transient studies need a positive reviewed heat capacity. The solver connects each path to its saved pad copper face, retains pad/barrel conduction and solves signed heat sharing. Selected-part details and HTML/JSON reports show each path's resistance and heat flow. Missing/ambiguous pads, duplicate ownership and unresolved annuli reject the study.</p>
+<p>PI import retains contact I²R heat separately from planar/barrel copper losses. Configure matching thermal paths with the same identities, pad faces and segment geometry before running. Constant-property massless segments allocate joint heat conservatively to package and board endpoints; series lead/solder paths use their thermal-resistance midpoints, rather than assuming equal heat splitting. Extra lumped interface/internal resistances have unknown heat location and reject joint-heat transfer; represent such a path with reviewed material segments. Component dissipation remains a separate input, entered once. This is a fixed-operating-point transfer: imported contact heat does not re-solve electrical currents or material properties during playback. These paths do not currently participate in Quick PI's separate electrothermal feedback model.</p>
+<p>Under <strong>Component heating · R / C…</strong> in the setup sidebar, enable individual sources and enter reviewed thermal resistance (K/W), heat capacity (J/K), body/junction meaning and optional initial temperature. Dissipated component power enters that storage node once, then flows through the declared contact resistance to the board or virtual sink. An optional contact pad uses saved copper geometry; blank uses a footprint bounding-box proxy. Optional exposed area (mm²), convection h (W/m²/K) and emissivity must be entered together to include direct package cooling. Vacuum requires h=0. Missing surface inputs do not imply a cooling boundary. Body temperatures leave junction limits UNKNOWN. A junction RC is a declared equivalent thermal model, not proof that the entire body shares the die temperature.</p>
+<p><strong>Board heat model → Import PI copper losses…</strong> reads a solved Quick PI 2.5D JSON report from the exact saved board. It verifies feasible operation, stackup, planar and via I²R watts, then deposits losses conservatively into the physical copper cells. Via segments use half power at each endpoint through the retained, resolved contact stencil. Unsupported cutouts, drill intersections, missing lands or unresolved coarse contacts reject the transfer; refine the model instead of accepting lost heat. Component branch and delivered load power are separate: enter actual dissipated component watts in Component inputs, avoiding duplicate heat. Clear imported losses before changing the operating point. Copper-only studies can run with no selected component sources.</p>
+<p>STEP supplies geometry, not material properties. Each enabled RC part has one computed temperature; internal solid gradients, die/package multilayer structure and radiation view factors are not resolved. Imported copper losses stay fixed during playback unless explicitly scheduled by their source IDs; use Quick PI's electrothermal studies for coupled current/resistivity/temperature feedback. Refine space and time and compare suitable measurements before treating a local peak or heating time as accurate. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/QUICKTHERM_COMPONENT_HEATING.md">component heating validation</a>.</p>
+<p><img alt="Real STEP models with computed component heating" loading="lazy" src="examples/quicktherm-component-heating.png"/></p>
+<p>This native capture uses the public demo, two validation STEP boxes and real library capacitor/connector models. The assumed component RC values and board stackup demonstrate heating playback; gray parts have no declared temperature. The <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/QUICKTHERM_COMPONENT_HEATING.md">component heating audit</a> records the inputs and verification.</p>
+<p><img alt="Editable scanned component inputs" loading="lazy" src="examples/quicktherm-input-3.6.38.png"/>
+<img alt="Interactive 3D thermal workspace" loading="lazy" src="examples/quicktherm-3d-3.6.38.png"/></p>
+<p>These native Windows/KiCad 10.0.6 captures use the public thermal demo with four invented power sources. The 3D field is a thin-sheet result using assumed 35 W/(m·K) conductivity, 0.8 emissivity and 10 m/s airflow. It demonstrates the workflow, not measured temperatures or a qualified hardware model. The screenshots contain no user project data or private paths.</p>
+<h3 id="interactive-views-and-time-evolution">Interactive views and time evolution</h3>
+<p>After a run, <strong>Dissipation Sankey…</strong> opens an offline, hoverable diagram in your
+browser. HTML reports from the UI and CLI always include the same diagram:
+individual components on the left flow into <strong>Total known dissipation</strong> on the
+right, in watts. Retained copper and package-contact I²R sources appear separately;
+component watts, imported Joule losses and heat-balance totals are not added twice.
+Known zero-power sources and unknown/excluded parts are listed explicitly.
+The total covers only known scoped sources at the saved steady/reference operating
+point; it is not heat-transfer routing, transient heat storage or proof that all
+board power has been captured. It does not change when playback selects a frame.</p>
+<p>Component labels appear only for the selected part or the part under the pointer in the main map, paired top/bottom workspace and 3D overview. Selection keeps one label visible; hovering another component shows one temporary label, which clears when the pointer leaves. Hovering does not reset the view or change component selection. Unknown junction temperatures stay unknown.</p>
+<p>Choose Top, Bottom or 3D. The 3D view fits the full board and loaded parts as the camera orbits and the window resizes. Drag to orbit, Shift-drag to pan, and use the wheel to zoom. Fit restores the whole scene after a manual pan or zoom. Hover over a board cell or component. Click with Probe enabled to pin a board reading. Values follow the selected field and stored time frame.</p>
+<p>Use the STEP selector above the board to choose <strong>STEP: Analyzed parts</strong>, <strong>STEP: All parts</strong> or <strong>STEP: Off</strong>. The default loads saved models for the analyzed parts through KiCad and FreeCAD. <strong>STEP: All parts</strong> includes other available board models while prioritizing analyzed parts within the mesh and display budgets. Switch scope after a solve to update the display without recomputing temperatures. Unavailable models retain their saved footprint outlines and coverage diagnostics. A gray STEP body carries no component temperature result. Small dots mark source locations where body geometry is unavailable. <strong>Details → Full 3D detail</strong> shows loaded bodies and internal copper layers beyond the fast exterior overview.</p>
+<p>The offline HTML report includes interactive board views, component temperature probes and time curves alongside printable snapshots. Saved spatial views default to <strong>Smooth gradient</strong>, using the native inferno color map and selected-field temperature scale. <strong>Solver cells</strong> exposes the raw cell display. Layer selection and computed transient frames retain the smooth view; probes still return the saved cell/sample values. Missing cells, board cutouts and drilled voids stay blank, and smoothing does not add a solved field to component-only results. Unknown junction temperatures remain unknown without explicit RθJB; coordinate probes in other analysis tools do not imply a solved field. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/ANALYSIS_INTERACTIONS.md">analysis interactions</a>.</p>
+<p>Air, vacuum, forced air, potting, sealed-enclosure and low-pressure modes are available. For <strong>forced air</strong>, enter the effective board/sink convection coefficients. <strong>Vacuum</strong> requires zero convection and an explicit radiation or fixture path. <strong>Potting</strong> needs conductivity, thickness and outer convection, and models their series thermal resistance. <strong>Sealed</strong> needs a fixed enclosure temperature and effective heat-transfer coefficient. Potting heat capacity and lateral spreading, enclosure heating and airflow fields are not solved.</p>
+<p>For <strong>Low pressure</strong>, enter absolute pressure (0–101325 Pa, exclusive) and a reviewed effective gas heat-transfer coefficient (W/m²K) under <strong>Environment boundaries</strong>. The desktop applies that coefficient to board faces and exposed virtual sinks. A value of zero omits gas heat transfer; radiation and the selected fixture paths continue to use their declared inputs. Declare any direct component surface coefficient for the same pressure. The solver records pressure and uses the entered coefficient rather than computing it from pressure, gas species, flow or rarefaction. Use <strong>Vacuum</strong> for zero pressure. The CLI accepts this mode through <code>--config</code> with <code>environment: "low_pressure"</code>, <code>thermal_model_kind: "multilayer"</code> and <code>thermal_network_settings</code> containing <code>ambient_pressure_pa</code> and <code>board_h_w_m2k</code>. Configs may supply a separate <code>sink_h_w_m2k</code>.</p>
+<p>In multilayer mode, <strong>Environment boundaries</strong> also lets you switch off surface convection, surface radiation or heat rejection through the selected mounts independently. Unchecking mounts keeps the saved selection for later studies. Board spreading and package-to-board conduction remain active. A steady powered region still needs a heat-rejection path. CLI multilayer settings can use <code>rejection_paths</code> with Boolean <code>convection</code>, <code>radiation</code> and <code>fixtures</code> keys; omitted switches keep their default on state.</p>
+<h4 id="build-a-detailed-via-study">Build a detailed via study</h4>
+<p>The QuickTherm CLI can solve a reviewed, circular plated via as a local 3D model. Supply a JSON file with <code>via</code>, <code>layers</code> and <code>settings</code>. Use the finished drill diameter, saved XY position, ordered layer IDs, and actual flashed land diameters. Enter distances in mm. Copper depth is measured from the model's first face. Use fabrication data and reviewed cooling conditions.</p>
+<pre><code class="language-text">python -m quick_therm_plugin.cli --via-coupon via.json --output via-study
+</code></pre>
+<p>Use a new output directory. In <strong>Coupled 3D…</strong>, open its <code>mesh.npz</code>, <code>temperatures.npz</code> and <code>via-profiles.json</code>. The material section shows the bore, barrel, lands, fill and caps where present. The depth plot gives wall and land temperatures and signed axial heat flow in the plated wall. Positive heat flow is toward increasing model depth. The <code>geometry.json</code> and <code>evidence.json</code> files keep the fabrication inputs and energy balance.</p>
+<p>For a two-layer circular coupon, this is a complete illustrative input.</p>
+<pre><code class="language-json">{
+  "via": {
+    "id": "reviewed-via-1", "kind": "via", "x_mm": 20.0, "y_mm": 15.0,
+    "drill_mm": 0.3, "span_layers": [0, 31], "contact_layers": [0, 31],
+    "outer_diameters_mm": {"0": 0.6, "31": 0.6}
+  },
+  "layers": [
+    {"id": 0, "name": "F.Cu", "z_mm": 0.0175, "thickness_mm": 0.035},
+    {"id": 31, "name": "B.Cu", "z_mm": 1.5825, "thickness_mm": 0.035}
+  ],
+  "settings": {
+    "half_width_mm": 0.6, "pitch_mm": 0.12, "sector_count": 32, "plating_divisions": 2,
+    "plating_mm": 0.025, "dielectric_k_w_mk": 0.3, "copper_k_w_mk": 385,
+    "heat_w": 0.02, "bottom_c": 25
+  }
+}
+</code></pre>
+<p>The default is an open bore. Use the reviewed <code>fill_k_w_mk</code> for a uniform fill that spans the entire modeled depth. For a cap, add <code>caps</code> in <code>settings</code>. Each <code>top</code> or <code>bottom</code> record supplies its reviewed <code>diameter_mm</code>, <code>thickness_mm</code> and <code>conductivity_w_mk</code>. For example, <code>"caps": {"top": {"diameter_mm": 0.48, "thickness_mm": 0.035, "conductivity_w_mk": 385}}</code> adds a copper cap with an open bore. Supply the other face independently for a two-sided cap.</p>
+<p>Use a face temperature or a uniform heat input on the first face. The opposite face requires a fixed temperature. The sides are adiabatic by default, or can follow temperatures supplied at the modeled layer depths. Compare mesh refinements before interpreting peak temperature or via heat flow.</p>
+<p>The built-in coupon generator supports circular through vias. The layered board model also follows saved blind and buried spans using axial links. For detailed tapered, partial-fill, blind, buried or backdrilled solids, prepare a reviewed mesh externally and open it under <strong>Coupled 3D…</strong>. The saved KiCad span alone does not specify the full drill or material geometry for those constructions. The layered extractor rejects backdrills that it cannot represent faithfully.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="thermal-vias-and-laminate-conductivity">Thermal vias and laminate conductivity</h2>
+<p>QuickTherm's layered model follows each saved plated via's layer span and uses the finished drill and entered plating thickness to compute the metal wall's axial conductance. Plated slots use the actual capsule-wall cross-section. The default uses the global plating input and models the bore as unfilled. Use the saved via ID from <code>board_thermal_view.drills</code> in a previous JSON result to attach fabrication-specific overrides.</p>
+<p>In a multilayer <code>--config</code> JSON, add these entries to the existing <code>thermal_network_settings</code> object. The via ID is an example.</p>
+<pre><code class="language-json">{
+  "dielectric_k_w_mk": 0.7,
+  "dielectric_through_k_w_mk": 0.3,
+  "via_construction": {
+    "00000000-0000-0000-0000-000000000001": {
+      "plating_mm": 0.025,
+      "fill_k_w_mk": 3.0
+    }
+  }
+}
+</code></pre>
+<p>Use reviewed material data. The optional laminate entry controls through-plane conduction independently of the in-plane value and defaults to the in-plane value when omitted. A positive fill conductivity models a uniformly filled bore with perfect contact to the barrel and adds a parallel axial path. The model does not infer fill from tenting, via size or proximity to a powered part. The report lists the saved span, cross-section areas and axial conductance. Partial fills, backdrills and separate cap geometry need additional modeling. The layered solver uses a reduced-order contact stencil. When cell centers miss a circular barrel, it clips the plated wall to the active cells. The result reports subcell wall mappings and unresolved contacts separately. A recovered wall mapping alone cannot establish imported barrel Joule-loss coverage. Use mesh refinement to check a dense via field. The separate CalculiX board bridge has a narrower supported geometry and currently rejects drilled boards.</p>
+<h3 id="coupled-3d-volume-studies">Coupled 3D volume studies</h3>
+<p>In the board toolbar choose <strong>Coupled 3D…</strong>, then <strong>Open mesh…</strong> and <strong>Solve</strong>. The window keeps the layered board result and runs the coupled mesh independently. Switch between <strong>3D temperature</strong>, <strong>Section temperature</strong> and <strong>Section materials</strong> where supported by the mesh. Select the plane normal and position in millimetres, then click <strong>Show section</strong>. Click a section to probe its temperature. <strong>Open via profiles…</strong> accepts a profile file tied to the loaded mesh hash. Choose <strong>Via profile</strong> to see wall and land temperatures and axial heat flow where the prepared model supplies them.</p>
+<p>The standalone conformal via model uses a selected saved circular through-via, a hollow bore, copper wall and flashed lands as separate tetrahedral regions. Its local temperature field depends on the declared coupon boundaries. The whole-board Marble reference uses an equivalent axial representation at its coarser scale.</p>
+<p>Replay a reviewed steady conduction mesh with <code>python -m quick_therm_plugin.cli --coupled-mesh input.npz --output temperatures.npz</code>. The input arrays are <code>nodes_mm</code>, zero-based <code>tetrahedra</code> with four node indices each, <code>conductivity_w_mk</code> per element, <code>loads_w</code> per node, <code>fixed_nodes</code> and <code>fixed_c</code>, and contact arrays <code>link_nodes</code> and <code>link_w_k</code>. Use empty arrays of shape (0, 2) and (0,) for a conformal mesh with no discrete links.</p>
+<p>The solver computes board and package temperatures together across the declared thermal contacts. A contact can represent an axial via or solder path. The solver validates thermal connectivity and reports heat balance, assembly time and solve time. The result contains nodal temperatures bound to the input mesh hash. The normal saved-board workflow continues to use its layered solver. Prepare and refine the coupled mesh with explicit material properties and contact evidence.</p>
+<h3 id="fixed-temperature-edges-zones-and-step-packages">Fixed-temperature edges, zones and STEP packages</h3>
+<p>In <strong>Board model</strong>, select <strong>Multilayer</strong> and open <strong>Fixed-temperature edges /
+zones…</strong>. Choose an exterior outline, a straight bounding edge, interior cutout
+edges, or a saved filled zone on a named copper layer. Set its fixture
+temperature. Edge settings apply through all modeled board layers. A zone
+setting applies only to its selected fill and layer. Refilling the board
+can change the geometric contact even if the zone UUID stays the same.
+QuickTherm applies the setpoint to finite-volume cells touched by the
+geometry. A coarse grid can clamp a cell only partly covered by a contact.
+Refine the mesh and check the reported heat flow. Shared contacts with the same
+setpoint count their heat reaction once, and conflicting setpoints fail.</p>
+<p>Use <strong>STEP package conduction…</strong> in the same pane to generate heat within a steady solid-body model. Select a powered footprint, one connected STEP solid, its local planar contact face, an effective thermal conductivity and a target tetrahedron size. Pick a single PCB pad with a reviewed contact resistance, or choose <strong>Lead / solder paths and adhesive</strong>. Define pin, lead, exposed-pad and BGA-ball paths to actual saved pads in <strong>Lead / solder contacts…</strong>. An optional adhesive patch models a reviewed width, height, through-thickness conductivity and bond thickness. It is centered on the saved footprint origin, aligned with the board axes, and excludes overlapping pads and drilled voids.</p>
+<p>The solver distributes the part's power through the STEP solid, uses an isothermal contact face, and resolves heat entering the board through the configured paths. Parallel paths share heat according to their conductances and local board temperatures. A board fill or via spreads heat after it enters the board. Clear overlapping body RC and junction-to-board inputs for a STEP source to avoid counting a heat path twice.</p>
+<p>The model records STEP SHA-256, mesh count, contact heat flow and balance. Other package faces are adiabatic. The result is peak package-body temperature. Die junction, internal die/lead-frame materials, solder wetting, glue coverage and transient solid temperatures need separate data and models. Display geometry is loaded independently. <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PACKAGE_CONDUCTION.md">Contact equations and units</a></p>
+<p>For CLI use, put the reviewed settings inside <code>thermal_network_settings</code>
+and select <code>"thermal_model_kind": "multilayer"</code>:</p>
+<pre><code class="language-json">{
+  "fixed_temperature_boundaries": [
+    {"kind": "edge", "target": "left", "temperature_c": 20},
+    {"kind": "zone", "zone_id": "actual-saved-zone-uuid", "layer_id": 0, "temperature_c": 24}
+  ],
+  "step_component_models": {
+    "U1": {
+      "file": "C:/Projects/Example/package.step",
+      "sha256": "replace-with-reviewed-file-sha256",
+      "conductivity_w_m_k": 10,
+      "mesh_mm": 0.15,
+      "contact_face": "min_z",
+      "contact_pad_number": "1",
+      "contact_r_k_per_w": 1.0
+    }
+  }
+}
+</code></pre>
+<p>The boundary portion also applies to multilayer transients. The <strong>Fixture
+conduction</strong> switch controls mounting-hole, edge and zone heat rejection.
+STEP model files must remain available alongside saved study inputs.
+The native regression solves a 2 × 2 × 1 mm uniformly heated STEP slab with
+conductivity 10 W/(m K). Refinement from 1,395 to 9,959 tetrahedra moves the
+peak resistance from 12.7088 to 12.5617 K/W, versus an analytical 12.5 K/W.
+The same solid contributes 0.2 W through one saved native PCB pad and the
+board outline fixture removes 0.2 W. The board and STEP source hashes survive
+the run. <a href="https://gmsh.info/doc/texinfo/">Gmsh OpenCASCADE geometry and tetrahedral mesh documentation</a>.</p>
+<p>Enable <strong>Transient · watch board heating</strong> on the board tab. This selects the multilayer board model and opens <strong>Transient setup</strong>. Review the saved stackup, copper/dielectric conductivity, plating, emissivity and boundaries in <strong>Board heat model</strong>. Enter copper and dielectric volumetric heat capacities, initial temperature, duration, maximum solver step and stored frame interval; the displayed capacity defaults are illustrative assumptions. Heatsinks additionally need explicit heat capacities. The native default is a 10 s study with 0.1 s solver steps and 0.1 s stored frames. The solver lands on stored-frame times and schedule events, so a frame interval shorter than the maximum solver step also makes integration steps shorter. Neither interval changes the spatial mesh or establishes numerical convergence.</p>
+<p><strong>Power steps…</strong> opens a table of included parts and entered power. Set an initial multiplier, optional switch time and final multiplier: <code>1</code> means the entered dissipation, <code>0</code> switches it off. <strong>Advanced schedules + sinks</strong> accepts several <code>[time_s, multiplier]</code> points per reference and optional sink capacities. Choose <strong>Power steps</strong> to hold each value until the next event, or <strong>Linear ramps</strong> for interpolated power with held endpoints. Integration lands on every schedule event and preserves interval input energy, including pulses shorter than the maximum time step.</p>
+<p>After running, the board starts at the computed initial frame. <strong>Play/Pause</strong>, <strong>Previous/Next</strong>, the time slider and <strong>0.25× / 1× / 5× / 20×</strong> speed show heating and cooling in top, bottom and interactive 3D views, and in the offline HTML report. Playback holds stored computed frames; it does not invent intermediate temperatures. Fast playback or a slow redraw may skip visible frames; use Previous/Next to inspect each stored solve. The fixed board-temperature scale spans the entire study, and the camera, selected component, probes, power and junction-limit checks remain synchronized. Select <strong>Steady state</strong> to compare the separate steady solution. Changing inputs stops playback and disables stale exports; closing the window stops its timer. At most 1000 frames and five million node values can be stored with <code>frame_interval_s</code>; a rejected study reports the required interval or mesh reduction instead of silently thinning output. Smaller intervals increase solve, memory and report size.</p>
+<p><img alt="Native vacuum transient playback at 10 seconds" loading="lazy" src="examples/quicktherm-transient-workspace.png"/></p>
+<p>This standalone PCM capture uses the public demo with an assumed two-layer stackup, illustrative material capacities and 0.8 emissivity. C2 switches off at 4 s. The colored field is a computed screening result; the footprint bounds are interactive, and component STEP solids are not loaded. Reproduction inputs and verification are recorded in the <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/QUICKTHERM_TRANSIENT_PLAYBACK.md">transient playback audit</a>.</p>
+<p>In <strong>Air</strong>, the board convection approximation is <code>h = 5 + 4 × airflow_m_s</code> W/(m²·K), with declared radiation to ambient; use <strong>Forced air</strong> for an explicit effective convection coefficient. In <strong>Vacuum</strong>, convection controls are disabled and the solve uses zero convection, with declared radiation and fixture conduction. The board workflow requires a solvable steady rejection path before evolving the transient: vacuum needs nonzero emissivity or a fixture path. These are thermal boundary models, not CFD or residual-gas flow simulations.</p>
+<p>Reduce the time step and compare results before relying on a peak; numerical stability and energy balance do not establish convergence. Check spatial refinement separately. Explicit component RC nodes include the reviewed package/die equivalent capacity; other package junction values use a massless RθJB offset. Plated-barrel thermal storage is excluded.</p>
+<p>A CLI JSON config accepts this top-level section together with the existing multilayer settings (the capacity values below are illustrative assumptions):</p>
+<pre><code class="language-json">{
+  "transient_settings": {
+    "duration_s": 60,
+    "timestep_s": 1,
+    "frame_interval_s": 0.5,
+    "initial_c": 25,
+    "copper_volumetric_capacity_j_m3k": 3450000,
+    "dielectric_volumetric_capacity_j_m3k": 1800000,
+    "power_schedules": {"U1": [[0, 1], [30, 1], [31, 0], [60, 0]]}
+  }
+}
+</code></pre>
+<p>Run with <code>wayricad-therm C:/Projects/Example/board.kicad_pcb --config thermal.json --html thermal.html</code>. Use separate grid analyses for transient spatial refinement; the steady mesh-acceptance option cannot be combined with this transient section.</p>
+<p>Start with the <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/QUICK_THERM_USER_GUIDE.md">step-by-step user guide</a> or its <a href="QUICK_THERM_USER_GUIDE.html">offline HTML version</a>. The <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/QUICK_THERM.md">model and limits</a> explain the equations and supported evidence.</p>
+<p>The optional <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/CALCULIX_BRIDGE.md">CalculiX 3D steady-conduction mode</a> meshes a supported saved board with Gmsh, runs <code>ccx</code>, checks its nodal temperatures and heat balance, and displays imported top/bottom board fields. Select it in the native board-model controls, locate the <code>ccx</code> executable, and check the solver setup before running; the executable choice is remembered locally. First use may install Gmsh in QuickTherm's private runtime. Enter or map dissipated power for the selected parts; RθJB is optional and is used only to estimate package junction temperature from the solved board field. The mode requires a fixed lower-face temperature and rejects vias, mounting contacts, heatsinks, convection and radiation until those physics have a qualified mesh contract.</p>
+<p><img alt="QuickTherm field mapping and board preview in the native window" loading="lazy" src="examples/quicktherm-native-window.png"/></p>
+<p><img alt="QuickTherm expanded board view with a temperature scale and component estimates" loading="lazy" src="examples/quicktherm-large-board-view.png"/></p>
+<p><img alt="QuickTherm approximate board-midplane temperature overlay from the optional heat model" loading="lazy" src="examples/quicktherm-board-model-view.png"/></p>
+<p><img alt="QuickTherm simultaneous top and bottom board workspace with shared temperature scale and cross-selectable component table" loading="lazy" src="examples/quicktherm-paired-workspace.png"/></p>
+<p>The paired-workspace screenshot was recaptured from the native KiCad Python window using the public thermal demo and the same four-source thin-sheet model described above. Both views show one approximate board-midplane field, with the back view mirrored. The editable-input, 3D and paired captures use opaque backgrounds; <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/README_GALLERY.md">recapture provenance</a> records the inputs and checks. These are demonstrations with assumed material and boundary values, not measured temperatures or qualified hardware results.</p>
+<p>The <strong>Open top + bottom workspace</strong> button opens simultaneous front and mirrored-back thermal views with a live cursor readout, probe placement and a component summary that cross-selects with the plots and PCB Editor. Top and bottom maps display component junction estimates with a translucent, same-side interpolation where enough mapped points exist. Only the selected or hovered component is labelled, so large studies remain readable. The optional board conduction model provides an approximate board-temperature overlay; it needs material, airflow and boundary inputs. The first expanded map above is <strong>not</strong> a computed board-surface temperature. The second view is the optional thin-sheet model, using an assumed 35 W/(m·K) in-plane conductivity, 0.8 emissivity, 10 m/s forced airflow, a 48-cell long-axis grid and the saved 1.6 mm thickness. Those inputs are illustrative, not measured properties of the fixture.</p>
+<p>The <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/examples/quicktherm-native-results.png">component-results screenshot</a> shows the sortable temperature table and summary in the same native window.</p>
+<h3 id="when-color-covers-only-a-small-area">When color covers only a small area</h3>
+<p>A small colored quadrilateral can be <strong>partial junction interpolation</strong> between selected same-side components. Its dashed boundary is the component-anchor hull; blank regions are unknown, not ambient temperature. This overlay is not a board-surface solution and is never extrapolated across the PCB.</p>
+<p>Click <strong>Whole-board study…</strong> to enable and reveal the existing board-model setup. Review the model, material conductivity, saved thickness, cooling and fixture boundaries, and include every actual heat source before running. The action retains your model choices, mappings, entered component values and scope; it does not infer missing physics. A solved board or layer field is preferred automatically, while a later deliberate view selection is retained. With insufficient interpolation support, the component map stays available with point estimates.</p>
+<p>Physical finite-volume colors cover known mesh cells through their declared edges, including supported edge and isolated cells. Smooth gradients require neighboring known samples. Cutouts, drills and unsupported cells remain blank; junction and sampled CalculiX interpolation keep their own support limits. Coverage and smoothness do not establish mesh convergence or qualified temperatures.</p>
+<p>Reloading the same board retains entered values, valid explicit field mappings and checked references. A unique recognized saved-field alias may be suggested; ambiguous aliases stay blank for review. A board with one component initially selects that reference, without inventing its power or thermal resistance. Reload still clears the previous result and export.</p>
+<p>Open a saved board in KiCad PCB Editor and launch <strong>WayriCAD QuickTherm</strong>. Choose only the dissipating components, review the ambient temperature, then use <strong>Component inputs</strong> to supply power and the applicable thermal resistance for each selected part. No saved <code>Power_W</code> or <code>RthetaJA</code> fields are required for this path, and the PCB is not modified. If your board has complete thermal properties, switch to <strong>Saved fields only</strong> and map them. Both paths show top and bottom views, contours, a 3D overview, a component temperature table, and cross-selection back to PCB Editor. Optional virtual heatsinks and board models include thin-sheet and layer-resolved copper/vertical-path approximations. The report records input provenance, assumptions, coverage and heat balance where applicable. The multilayer viewport also supports explicitly parameterized spatial time evolution. The separate four-board transient CLI remains a lumped RC screen; neither model is CFD.</p>
+<p>For automation, install the source wheel and use <code>wayricad-therm</code>:</p>
+<pre><code class="language-text">wayricad-therm C:/Projects/Example/board.kicad_pcb --environment air --power-field Power_W --theta-ja-field RthetaJA --thermal-refs U1 U2 --html quicktherm-air.html
+</code></pre>
+<h3 id="reproducible-example">Reproducible example</h3>
+<p>The public <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/examples/thermal-demo.kicad_pcb">demonstration PCB</a> has four hypothetical dissipating parts spread across a 60 × 40 mm board. From the repository root with KiCad 10 native Python and the declared dependencies available:</p>
+<pre><code class="language-text">python -m quick_therm_plugin.cli quick_therm_plugin/examples/thermal-demo.kicad_pcb --environment air --power-field Power_W --theta-ja-field RthetaJA --thermal-refs C1 C2 C3 J1 --ambient 20 --html quicktherm-demo.html
+</code></pre>
+<p>The actual run produced the <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/examples/thermal-demo-result.json">JSON summary</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/examples/thermal-demo-report.html">self-contained HTML report</a>. The result was generated with KiCad 10.0.6 on Windows; the public example files use relative paths.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Power</th>
+<th>Supplied RθJA</th>
+<th>Estimated junction at 20 °C ambient</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1</td>
+<td>0.20 W</td>
+<td>45 K/W</td>
+<td>29.0 °C</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>0.45 W</td>
+<td>35 K/W</td>
+<td>35.75 °C</td>
+</tr>
+<tr>
+<td>C3</td>
+<td>0.10 W</td>
+<td>65 K/W</td>
+<td>26.5 °C</td>
+</tr>
+<tr>
+<td>J1</td>
+<td>0.30 W</td>
+<td>50 K/W</td>
+<td>35.0 °C</td>
+</tr>
+</tbody>
+</table>
+<p>These are independent <code>ambient + power × RθJA</code> estimates. The sample board is a visual fixture with hypothetical fields and repositioned parts, not a routed design or thermal qualification. To regenerate it from the repository fixture, run <code>examples/build_demo.py</code>, then run the command above. The example report contains board views and assumptions; the JSON summary is a small subset of the full report evidence.</p>
+<p>For the board-model view and automatic limits, use the reviewed <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/examples/thermal-demo-config.json">example configuration</a>:</p>
+<pre><code class="language-text">wayricad-therm quick_therm_plugin/examples/thermal-demo.kicad_pcb --config quick_therm_plugin/examples/thermal-demo-config.json --html quicktherm-demo.html --require-limits-pass
+</code></pre>
+<p>The saved example converged with 1.05 W input and a heat-balance residual below 10⁻¹² W. The resulting board-midplane range is about 23.6–27.6 °C, with four component limits passing and two virtual probes recorded. This is a model output under the declared forced-air assumption, not a measurement. The displayed <code>Tj≈</code> labels in the board-model view come from the model and mapped <code>RthetaJB</code> fields; the simpler table above uses the separate <code>RthetaJA</code> screen.</p>
+<p>The PCM action uses the native KiCad Python runtime and launches a separate bounded worker for board analysis. Each installed QuickTherm ZIP carries its own shared runtime files, so it never imports a sibling plugin package.</p>
+<h3 id="inspecting-the-saved-board-in-a-thermal-report">Inspecting the saved board in a thermal report</h3>
+<p>The offline HTML report opens with an interactive full-board viewport. <strong>Top</strong> and <strong>Bottom</strong> show the corresponding saved footprint bounds, reference labels, Edge.Cuts, mounting drills, slots and vias; the bottom view is mirrored. Only the selected component and the component under the pointer show a reference and junction estimate. Hover a part for a temporary label, or select it in the view or sortable table to keep its label visible. Moving away clears the hover label; missing junction values remain unknown. Wheel zooms, drag pans, and <strong>Fit board</strong> resets the view. Hover exposed board space to see the modeled field or layer, board coordinates, containing cell or nearest saved sample, and selected frame time. Drilled voids and unsupported portions of the selected field have no probe temperature. A pin keeps its original field as you browse other layers or time steps.</p>
+<p>Native and HTML part hover identify the footprint and show the saved power, modeled junction or body temperature, contact and sink temperatures, heat path and junction-limit status when the study provides them. A modeled body temperature does not substitute for a missing junction temperature.</p>
+<p><strong>3D overview</strong> provides an orbitable board extrusion and saved footprint bounds on both faces. Package heights are illustrative and no STEP models are loaded. The report also embeds three offline Matplotlib plots: top board overlay, bottom board overlay and component temperature comparison with available limits. Junction, package case and board contact temperatures are separate quantities; a missing case temperature stays unknown. A thin-sheet solve supplies one shared midplane field on both faces, not independently calculated top and bottom surface temperatures. Drilled slots can be displayed even when the multilayer thermal-contact model does not support solving them.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="solver-methods">Solver methods</h2>
+<table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th>Method used</th>
+<th>References and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent component screen</td>
+<td>Lumped thermal resistances: ambient plus dissipated power times the applicable Rθ, or explicitly connected junction/case/sink paths.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/QUICK_THERM.md">Model and field meanings</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PACKAGE_CONDUCTION.md">package conduction assumptions</a>. Datasheet thermal resistance depends on its test conditions; maximum power ratings are not operating dissipation.</td>
+</tr>
+<tr>
+<td>Thin-sheet board</td>
+<td>Conservative cell-centered finite-volume conductance network for lateral heat flow, with convection and gray-body radiation. Sparse solves and Newton linearization enforce the nonlinear boundary balance.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/thermal_network.py">Implementation</a>, <a href="https://pages.nist.gov/fipy/en/stable/numerical/discret.html">NIST finite-volume discretization</a>. NIST explains the method; FiPy is not a dependency. One shared midplane field cannot resolve a top-to-bottom gradient.</td>
+</tr>
+<tr>
+<td>Copper layers and vertical paths</td>
+<td>Rectilinear finite-volume network using saved copper coverage, lateral and interlayer conductances, plated-barrel paths and explicit package/fixture/sink connections. Radiation is Newton-linearized.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/thermal_multilayer.py">Implementation</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/QUICK_THERM.md#layer-resolved-board-screen">layered model</a>, <a href="https://pages.nist.gov/fipy/en/stable/numerical/discret.html">finite-volume background</a>. Subcell coverage approximates copper geometry; unresolved contacts and failed mesh checks remain visible.</td>
+</tr>
+<tr>
+<td>Spatial thermal transient</td>
+<td>Backward Euler for the assembled thermal conductance/capacitance network, with scheduled power and Newton-linearized radiation.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/thermal_spatial_transient.py">Implementation</a>, <a href="https://pages.nist.gov/fipy/en/stable/numerical/discret.html#transient-term-partial-rho-phi-partial-t">finite-volume transient discretization</a>. Explicit heat capacities and initial/boundary conditions are required. Implicit stability does not replace time-step refinement.</td>
+</tr>
+<tr>
+<td>Independent single-RC transient</td>
+<td>Analytical exponential response to a declared component power step, sampled at the requested output times.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/transient.py">Implementation</a>. This separate lumped mode has one temperature per component; it does not resolve a board field or package gradients.</td>
+</tr>
+<tr>
+<td>Optional 3D steady conduction</td>
+<td>Gmsh creates the supported volume mesh; the external CalculiX <code>ccx</code> FEM solver computes nodal temperatures. QuickTherm imports the field and checks heat balance.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/CALCULIX_BRIDGE.md">Bridge setup and restrictions</a>, <a href="https://doi.org/10.1002/nme.2579">Gmsh paper</a>, <a href="https://www.dhondt.de/">CalculiX manuals</a>. This bridge requires a fixed lower-face temperature and currently rejects vias, mounting contacts, heatsinks, convection and radiation.</td>
+</tr>
+</tbody>
+</table>
+<p>Air, forced-air, vacuum, potting and sealed-enclosure settings select explicit
+boundary approximations; they do not run CFD or calculate radiation view factors.
+Imported PI losses stay fixed unless explicitly scheduled; a thermal-only run
+does not recompute electrical current. See the
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/MARBLE_COUPLED_ANALYSIS.md">Marble mesh, balance and unresolved-contact results</a>
+for the distinction between a completed solve and an accepted thermal estimate.</p>
+<h3 id="equations-inputs-and-discretization">Equations, inputs and discretization</h3>
+<p>These methods describe the v3.6.32 implementation. Thermal conductance is in
+W/K, thermal resistance in K/W, capacity in J/K, power in W and time in s.
+Board coordinates in mm are converted to metres for physical assembly.
+Temperature differences may use °C; radiation uses absolute kelvin.</p>
+<p>The independent component estimate is <code>Tj = Ta + P RθJA</code> only when the supplied
+RθJA applies to that cooling arrangement. It is not silently reused as RθJB or
+RθJC. Explicit board/case/sink paths retain their separate quantities and
+unknowns; see <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PACKAGE_CONDUCTION.md">package conduction</a>.</p>
+<p>The board networks balance each node's supplied heat against neighboring
+conduction and boundary loss. A representative node equation is
+<code>Σ Gij(Ti − Tj) + hA(Ti − Ta) + εσA(Ti,K⁴ − Ta,K⁴) = Pi</code>, with
+<code>G = kApath/ℓ</code>. The thin sheet uses lateral <code>k × thickness × face length / cell spacing</code>. Its exposed-area term includes both faces. Newton linearization
+uses the radiation derivative <code>4εσA T³</code>; the implementation checks finite,
+physical temperatures and convergence. These are gray-body exchange-to-ambient
+approximations without enclosure view factors or an airflow solution.</p>
+<table>
+<thead>
+<tr>
+<th>Supporting method</th>
+<th>Source and interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Heat-source placement</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/thermal_network.py">thermal_network.py</a> distributes footprint-bounding-box overlap weights conservatively across active cells, with a recorded point fallback when bounds are absent. A footprint box is a contact proxy, not measured die/pad heat spreading.</td>
+</tr>
+<tr>
+<td>Cooling coefficients</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/thermal_network.py">thermal_network.py</a> accepts explicit convection coefficients. Its fallback air correlations are <code>hboard = 5 + 4v</code> and <code>hsink = 5 + 5v</code> in W/(m²·K), with speed <code>v</code> in m/s; vacuum requires zero convection and airflow. These simple screening correlations are not geometry-resolved or experimentally calibrated CFD.</td>
+</tr>
+<tr>
+<td>Layers and contacts</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/thermal_multilayer.py">thermal_multilayer.py</a> uses saved copper coverage and explicit vertical/package/mount/sink conductances. Finite-contact and spreading approximations require declared geometry/material inputs. Missing or unresolved contacts remain reported rather than acquiring an invented thermal path.</td>
+</tr>
+<tr>
+<td>Mesh sizing</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/mesh_sizing.py">mesh_sizing.py</a> recommends/refines rectilinear cells from source, contact and via dimensions under bounded work limits. Feature coverage warnings and refinement checks matter independently of a successful sparse solve; this is not an a posteriori thermal error estimate.</td>
+</tr>
+<tr>
+<td>Spatial dynamics</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/thermal_spatial_transient.py">thermal_spatial_transient.py</a> adds declared node capacities: <code>C(Tnew − Told)/Δt + heat_loss(Tnew) = Pnew</code>, including conduction and Newton-linearized radiation. Heat/energy balance and time refinement remain necessary even with an implicit method.</td>
+</tr>
+<tr>
+<td>Independent component dynamics</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/transient.py">transient.py</a> uses <code>T(t) = Ta + PRθ + [T(0) − Ta − PRθ] exp[−t/(RθC)]</code> over each constant-power interval. Capacity and resistance are supplied; one scalar temperature cannot resolve internal package gradients.</td>
+</tr>
+<tr>
+<td>Thermal playback frames</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/thermal_spatial_transient.py">thermal_spatial_transient.py</a> retains solved states on a bounded timeline that includes requested output times and power-schedule knots. A requested frame interval can therefore add integration points; frames are not fabricated interpolated temperature fields. Storage/node budgets bound output. <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/tests/test_thermal_playback.py">Playback tests</a> check retention and UI controls; finer playback does not by itself establish time-step convergence.</td>
+</tr>
+<tr>
+<td>Imported electrical losses</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/README.md#solver-methods">PI coupling documentation</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PACKAGE_CONDUCTION.md">package conduction</a> describe conservative heat transfer and board/source identity checks. Imported power remains fixed in a thermal-only solve; electrical feedback belongs to the explicitly coupled PI workflow.</td>
+</tr>
+<tr>
+<td>Geometry and displayed fields</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/component_models.py">component_models.py</a> can supply native component geometry for supported views, but STEP geometry does not determine material properties. Junction interpolation, a solved board field and the illustrative offline 3D overview are distinct outputs. Blank unsupported regions are unknown, not ambient.</td>
+</tr>
+<tr>
+<td>External 3D bridge</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/thermal_calculix.py">thermal_calculix.py</a> writes supported mesh/boundary inputs and <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/thermal_calculix_result.py">thermal_calculix_result.py</a> imports results. Gmsh is the mesher and CalculiX is the external solver; neither runs in the internal finite-volume path.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="verification-evidence-and-research-scope">Verification evidence and research scope</h3>
+<p>Existing checks below verify declared numerical and data contracts. They are
+not measurement correlation or a claim of physical qualification; no solver
+test rerun is implied by this documentation update.</p>
+<table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>Scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/tests/test_thermal_network.py">Thin sheet</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/tests/test_thermal_multilayer.py">multilayer</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/tests/test_package_conduction.py">package conduction</a></td>
+<td>Known network behavior, heat accounting and explicit contact assumptions.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/tests/test_thermal_bounds.py">Bounds</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/tests/test_thermal_slots.py">slots</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/tests/test_mesh_sizing.py">mesh sizing</a></td>
+<td>Supported geometry/feature coverage and resolution guards.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/tests/test_spatial_transient.py">Spatial transient</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/tests/test_transient.py">independent RC</a></td>
+<td>Time-domain response, energy accounting and declared-capacity requirements.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/tests/test_thermal_calculix.py">CalculiX</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/tests/test_thermal_3d.py">3D</a></td>
+<td>Bridge input/output and unsupported-boundary contracts; a fixture/import test alone does not prove an external executable was run on a user board.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/tests/test_thermal_field_boundary.py">Field support</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/tests/test_thermal_plot_report.py">plot/report</a></td>
+<td>Known-domain rendering and report consistency, separately from numerical accuracy.</td>
+</tr>
+</tbody>
+</table>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="references-and-research">References and research</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>How it relates to QuickTherm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://gmsh.info/doc/preprints/gmsh_paper_preprint.pdf">Geuzaine &amp; Remacle, <em>Gmsh: a three-dimensional finite element mesh generator with built-in pre- and post-processing facilities</em>, 2009</a> — DOI <a href="https://doi.org/10.1002/nme.2579">10.1002/nme.2579</a></td>
+<td>Research provenance for the optional 3D meshing backend.</td>
+</tr>
+<tr>
+<td><a href="https://gmsh.info/doc/texinfo/gmsh.html">Gmsh manual</a></td>
+<td>Mesh syntax and MSH format used by the optional bridge.</td>
+</tr>
+<tr>
+<td><a href="https://www.dhondt.de/ccx_2.22.pdf">CalculiX manual, 2.22</a></td>
+<td>Reference for the heat-transfer input format and documented boundary cards. This manual revision does not pin every supported installed executable.</td>
+</tr>
+<tr>
+<td><a href="https://doc.comsol.com/6.3/doc/com.comsol.help.models.llac.busbar_llac/busbar_llac.html">COMSOL Joule-heated busbar</a></td>
+<td>Electrical/energy conservation and heating context for explicit contact-loss transfer. It is not an independent QuickTherm run.</td>
+</tr>
+<tr>
+<td><a href="https://ansyshelp.ansys.com/public/Views/Secured/corp/v242/en/ice_ug/ice_ug_sec_mdlpkg_approx_feat.html">Ansys Icepak approximated package features</a></td>
+<td>Background on package/substrate/ball details omitted by simplified package models. Icepak is not invoked.</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/CALCULIX_BRIDGE.md">CalculiX/Gmsh bridge and limits</a> ·
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/QUICK_THERM.md">QuickTherm model</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PACKAGE_CONDUCTION.md">Package conduction</a>.
+The paper documents the external mesher; the manuals describe backend interfaces.
+They do not turn the internal layered/RC screening model into CFD or a qualified
+package-gradient solver. Local analytical and energy checks remain separate evidence.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="search-long-names-and-choose-multiple-contacts">Search long names and choose multiple contacts</h2>
+<p>Use <strong>Find…</strong> beside mounting contacts to search any part of a contact name and check several contacts in one dialog. <strong>Check visible</strong> and <strong>Uncheck visible</strong> affect only matching rows; previously checked hidden contacts remain checked. The count includes hidden contacts. <strong>OK</strong> commits the selection; <strong>Cancel</strong> keeps it unchanged. The virtual-heatsink component selector has its own <strong>Find…</strong> button for long component references. Scalar inputs still select one item. Existing readable dropdowns also support <strong>Ctrl+F</strong> and a context-menu search.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="select-components-together">Select components together</h2>
+<p>Use Ctrl/Shift in the component table to select several parts. Plot highlights update without rebuilding the thermal mesh or resetting the camera. PCB synchronization retains multiple parts; selecting pads in PCB Editor also identifies their parent components. Selection changes queued during a job use the latest selection. Changing thermal inputs cancels the current job and discards its late output.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="resizing-the-workspace">Resizing the workspace</h2>
+<p>Drag the divider beside Setup or Details to resize that sidebar. Both sidebars can be hidden from the board toolbar and reopened; the board fills the released space. Setup sections scroll independently, and the Results and Probes tables retain horizontal scrolling for all columns.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="html-and-pdf-reports">HTML and PDF reports</h2>
+<p>Export report now offers HTML and PDF. PDF saves a printable companion together with HTML and complete numerical JSON; interactive views remain available in HTML. Reports place plots and data under recorded net/path scope, list full source paths, and identify grouped endpoints by reference and pin number. Series stages retain their declared order and models; absent connectivity stays Unknown.</p>
+<p>Use <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/REPORTS.md">the common report workflow</a> to save HTML as PDF, or render this tool's saved JSON as readable HTML/PDF tables. The direct PDF exporter retains text, tables and embedded PNG/JPEG figures; interactive-only views are listed explicitly and remain available in HTML. Install the optional <code>reports</code> extra only in the interpreter performing PDF export.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="workspace-shortcuts">Workspace shortcuts</h2>
+<p>Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.</p>
+
+<div class="wc-bar"><a href="help.html">First task</a><a href="QUICK_THERM_USER_GUIDE.html">Detailed tutorials</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>

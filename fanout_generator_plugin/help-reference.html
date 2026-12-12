@@ -1,0 +1,635 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WayriCAD Fanout Generator · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">WayriCAD Fanout Generator</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#wayricad-fanout-generator">WayriCAD Fanout Generator</a></li>
+<li><a href="#choose-style-review">Choose, style, review</a></li>
+<li><a href="#connector-comparison">Connector comparison</a></li>
+<li><a href="#perimeter-package-and-board-context">Perimeter package and board context</a></li>
+<li><a href="#measured-responsiveness-and-its-limits">Measured responsiveness and its limits</a></li>
+<li><a href="#capabilities">Capabilities</a></li>
+<li><a href="#limitations">Limitations</a></li>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#connector-edge-breakout">Connector-edge breakout</a></li>
+<li><a href="#fine-pitch-perimeter-packages">Fine-pitch perimeter packages</a></li>
+<li><a href="#workflow">Workflow</a></li>
+<li><a href="#controls-and-checks">Controls and checks</a></li>
+<li><a href="#advanced-styles-and-high-speed-selection">Advanced styles and high-speed selection</a></li>
+<li><a href="#fanout-style-catalogue">Fanout style catalogue</a></li>
+<li><a href="#qfp-qfn-soic-and-other-perimeter-banks">QFP, QFN, SOIC and other perimeter banks</a></li>
+<li><a href="#bga-lga-and-other-pad-grids">BGA, LGA and other pad grids</a></li>
+<li><a href="#connectors-smt-and-plated-through-hole">Connectors: SMT and plated through-hole</a></li>
+<li><a href="#general-and-custom-directions">General and custom directions</a></li>
+<li><a href="#via-in-pad-output">Via-in-pad output</a></li>
+<li><a href="#styles-modes-and-presets">Styles, modes and presets</a></li>
+<li><a href="#picture-provenance-and-dimensions">Picture provenance and dimensions</a></li>
+<li><a href="#implemented-methods-and-research-basis">Implemented methods and research basis</a></li>
+<li><a href="#local-preview">Local preview</a></li>
+<li><a href="#command-line">Command line</a></li>
+<li><a href="#compatibility">Compatibility</a></li>
+<li><a href="#different-rules-for-different-pins">Different rules for different pins</a></li>
+<li><a href="#adaptive-escapes-around-existing-routing">Adaptive escapes around existing routing</a></li>
+<li><a href="#resize-the-workspace-and-find-help">Resize the workspace and find help</a></li>
+<li><a href="#dense-board-geometry-and-pours">Dense-board geometry and pours</a></li>
+<li><a href="#workspace-shortcuts">Workspace shortcuts</a></li>
+</ul></div>
+<h2 id="wayricad-fanout-generator">WayriCAD Fanout Generator</h2>
+<img alt="WayriCAD Fanout Generator icon" height="96" loading="lazy" src="resources/icon-96.png" width="96"/>
+<p>The main board canvas expands as you resize the window. Use <strong>Focus view</strong> to temporarily hide setup and candidate details, then <strong>Exit focus</strong> to restore their sizes.</p>
+<p>Generate reviewed escapes from selected pads, footprints or filtered nets.
+Start with a small scope, choose a style, inspect the proposal, then apply.</p>
+<table>
+<thead>
+<tr>
+<th>Start here</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/wayri/WayriCAD/releases/latest">Latest release</a></td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/docs/INSTALLATION.md">Install</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/TOOL_CLI_CATALOGUE.md">Suite CLI</a></td>
+</tr>
+<tr>
+<td><a href="#choose-style-review">Choose, style, review</a></td>
+<td><a href="#command-line">Command line</a></td>
+</tr>
+<tr>
+<td><a href="#fanout-style-catalogue">All fanout styles in pictures</a></td>
+<td><a href="#styles-modes-and-presets">Modes, angles and presets</a></td>
+</tr>
+<tr>
+<td><a href="#connector-edge-breakout">Connector-edge breakout</a></td>
+<td><a href="#different-rules-for-different-pins">Per-pin/net rules</a></td>
+</tr>
+<tr>
+<td><a href="#adaptive-escapes-around-existing-routing">Adaptive escapes</a></td>
+<td><a href="#limitations">Limitations</a> · <a href="help.html">Offline help</a></td>
+</tr>
+</tbody>
+</table>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="choose-style-review">Choose, style, review</h2>
+<p>Choose <strong>Component land-pattern family</strong> to browse related styles. <strong>All styles</strong>
+shows the full list. Filtering keeps the current style available even when it is
+outside the selected family; it never changes geometry or selects a route for you.
+The note below the style reports the inspected component's observed pad layout,
+using actual pad positions, rotation and SMT/plated-THT attributes. It updates
+with PCB/component selection. Reference and footprint names are not classifiers.</p>
+<table>
+<thead>
+<tr>
+<th>Land-pattern family</th>
+<th>Styles</th>
+<th>Applicability</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>QFP/QFN / perimeter</td>
+<td>Perimeter pitch expansion; Staggered rows; Perimeter alternating inward / outward; Perimeter outward</td>
+<td>Aligned single banks on package edges; center/exposed pads need separate rules.</td>
+</tr>
+<tr>
+<td>BGA/LGA / grid</td>
+<td>BGA/LGA grid outward; Dogbone outward/inward; Quadrant outward/inward; Four-corner outward/inward</td>
+<td>Array breakouts and directional seeds; real pad/via spacing still determines acceptance.</td>
+</tr>
+<tr>
+<td>Connector / SMT or plated THT</td>
+<td>Connector edge</td>
+<td>Body/edge breakout for SMT or plated through-hole pins.</td>
+</tr>
+<tr>
+<td>General / custom direction</td>
+<td>Radial outward; 45-degree spread; Custom-angle spread; Straight + angled escape</td>
+<td>Explicit directional geometry; review actual pad access and direction.</td>
+</tr>
+</tbody>
+</table>
+<p>A fully populated grid of at least 3 × 3 pads is identified as a grid; aligned
+perimeter banks and plated THT pads get their corresponding suggestions. Sparse
+arrays, SMT connector rows and unusual/mixed shapes can be ambiguous. The note
+then requests manual family review; it does not infer a connector's function.
+The family note is advisory, not a compatibility certificate: styles outside the
+observed family remain explicit choices and Preview reports unsupported/blocked
+pads. Via-in-pad remains a separate output mode. Loading profile defaults
+explicitly returns the filter to All styles before applying the suggested style.</p>
+<p><img alt="Native component-family selector and geometry guidance" loading="lazy" src="help-families.png"/></p>
+<p>Windows / KiCad 10.0.6 source-window capture on a disposable 32-pad fixture,
+2026-10-29. It shows actual accepted local escapes, not onward routing or DRC
+signoff. No personal paths, private designs or redactions are present.</p>
+<p>For QFP/QFN and other aligned perimeter banks, <strong>Staggered rows</strong> alternates
+short/long straight outward escapes on every side. <strong>Perimeter alternating
+inward / outward</strong> alternates short outward and longer inward escapes. The
+sequence follows the complete bank's pad positions, preserving parity across
+pad/net filters and groups. Set <strong>Escape length</strong> and <strong>Row stagger</strong> under
+advanced settings; these styles require Fixed routing, Independent pins and
+Pattern direction with zero rotation/endpoint overrides. Exposed pads, keepouts
+and copper can block inward candidates; rejected routes remain untouched.
+Center pads and grids need separate rules. See the <a href="https://github.com/wayri/WayriCAD/blob/develop/fanout_generator_plugin/advanced-fanout.md#styles-and-angles">geometry and safety details</a>.</p>
+<p>Advanced settings include a live dimension guide for via diameter/drill and
+trace width/reach/angle. Expanding or collapsing controls keeps the window size
+and scrolls the settings pane. The guide is illustrative; the two component/board
+canvases show actual accepted geometry. Refill zones and run native DRC after Apply.</p>
+<p><img alt="Native fanout dimension guide" loading="lazy" src="help-dimensions.png"/></p>
+<p>Windows / KiCad 10.0.6 source-window capture from a disposable 32-pad fixture;
+0.5 mm via / 0.2 mm drill, 0.15 mm track, 1 mm reach, 0.4 mm extra reach.
+The angle setting guide is illustrative and separate from package-normal staggered
+geometry. No personal paths or design data are present; no redactions were needed.</p>
+<ol>
+<li>Select footprints or pads, or enter a reference wildcard. Expand <strong>Limit pins
+or nets</strong> to restrict pin numbers and net names with comma-separated wildcards.</li>
+<li>Choose a style. The small component preview shows its actual accepted routes.
+Dimensions and routing options remain under advanced settings.</li>
+<li>Review the accepted/rejected counts and <strong>Before / After</strong> comparison, then
+apply separately. <strong>Cancel</strong> stops an isolated preview; changing inputs
+immediately disables Apply and discards outdated results.</li>
+</ol>
+<p><strong>Saved board · fast</strong> plans in a separate native process from a private copy,
+leaving the window responsive during planning. Save editor changes first.
+<strong>Live snapshot · slower</strong> captures unsaved geometry explicitly; native capture
+can pause the window and therefore requires manual Refresh rather than automatic
+style refresh. Unsaved project rules must match the snapshot's effective
+netclass dimensions; mismatches are rejected. IPC previews use a fresh connection
+to the originating editor; uninspectable live netclass dimensions require explicit
+reviewed dimensions. Neither path bypasses Apply's source/rule checks or native DRC.</p>
+<p>Select parts or pins in PCB Editor, then choose a <strong>Fanout style</strong>. <strong>Live
+preview</strong> is on by default: selection changes and edits update the candidates
+after a short pause. <strong>Selected style on component</strong> shows the actual accepted
+fanouts in a small preview; use its component list when several parts are
+selected. The main canvas keeps the complete plan. A blocked component still
+shows its pads with zero accepted escapes; rejection details remain available.</p>
+<h3 id="connector-comparison">Connector comparison</h3>
+<p><img alt="Connector before adding the proposed escapes" loading="lazy" src="help-connector-before.png"/></p>
+<p><strong>Before:</strong> the main canvas shows only the existing six plated pads and connector
+courtyard. The small style thumbnail continues to show the accepted proposal.</p>
+<p><img alt="Connector with six accepted escapes" loading="lazy" src="help-connector-proposed.png"/></p>
+<p><strong>After:</strong> the same disposable connector has six accepted teal escapes and zero
+rejections. These are actual Windows / KiCad 10.0.6 native windows, using a saved
+snapshot and explicit <code>J1</code> scope. The capture run applied 12 track segments to the
+in-memory fixture, then Undo restored its empty routing; the saved source file
+was unchanged. Example dimensions are not manufacturing recommendations.
+See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/ROUTING_README_SCREENSHOTS_2026-10-23.md">capture provenance and checks</a>.</p>
+<h3 id="perimeter-package-and-board-context">Perimeter package and board context</h3>
+<p><img alt="Live fanout style preview on a selected QFP" loading="lazy" src="help-live-preview.png"/></p>
+<p>Actual native window on a disposable 32-pin QFP fixture: all 32 perimeter
+escapes accepted. Dimensions are illustrative. Existing screenshots below are
+retained. This is a source-window check, not installed-editor qualification.</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Change selection or style</td>
+<td>Immediately disables Apply, then refreshes after 300 ms without further edits. PCB selection is checked every 500 ms.</td>
+</tr>
+<tr>
+<td>Inspect another selected part</td>
+<td>Choose it in the small preview's component list; no board copper changes.</td>
+</tr>
+<tr>
+<td>Work on the whole board</td>
+<td>Choose the broad scope and click <strong>Refresh preview</strong>. Unrestricted reference wildcards also need explicit refresh.</td>
+</tr>
+<tr>
+<td>Turn off Live preview</td>
+<td>Edit freely, then use <strong>Refresh preview</strong> when ready.</td>
+</tr>
+<tr>
+<td>Apply</td>
+<td>Remains a separate action, with source/rule/settings checks and recoverable groups.</td>
+</tr>
+</tbody>
+</table>
+<p>Detailed dimensions, signal-family defaults and netclass filters are under
+<strong>Dimensions and advanced settings</strong>. Connector exit controls appear for the
+connector style. Both preview panes support pan/zoom; hovering and dragging use
+cached pixels, followed by an exact redraw after a drag. Settings changes reuse
+display context only for the same snapshot mode, source path and saved file stamp;
+Apply always performs fresh geometry and rule checks.</p>
+<h3 id="measured-responsiveness-and-its-limits">Measured responsiveness and its limits</h3>
+<p>Earlier 3.6.27 measurement: fresh fixed-style planning on Marble U35 fell from <strong>21.94 s to 0.29 s</strong>, with
+identical full plans and rejection reasons. The complete new native preview
+pipeline took 3.54 s initially and 2.86 s on refresh; source checks remain a
+significant cost. See the <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/FANOUT_LIVE_PERFORMANCE_2026-10-23.md">benchmark and limits</a>.
+That earlier measurement predates the richer source guards and isolated source workflow.</p>
+<p>Current source validation on public Marble U35 produced the same 103 accepted
+escapes and 258 rejections. Preview submission took 22–55 ms and the largest
+20 ms timer gap was 323–376 ms. Full completion was 13.72 s initially and
+9.17–10.11 s on refresh, versus 8.24–9.14 s for the old synchronous UI call.
+Isolation improves responsiveness and adds startup overhead; it is not an
+end-to-end solver speedup. These changes are included in release 3.6.28.
+An additional instrumented capture completed in 13.08 s with a 0.695 s largest
+timer gap. See the <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/SUITE_RESPONSIVENESS_2026-10-23.md">current suite validation</a>
+for source checks and remaining limits.</p>
+<p><img alt="Guided native preview on public Marble U35" loading="lazy" src="help-guided-preview.png"/></p>
+<p>Actual Windows / KiCad 10.0.6 source window using the public Marble board;
+103 accepted escapes, 258 rejected. No source board was modified or private
+path displayed. This does not qualify an installed or connected-editor workflow.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="capabilities">Capabilities</h2>
+<ul>
+<li>Generate perimeter pitch expansion, BGA/grid dogbones, 45-degree/custom-angle spreads, staggered escapes and via-in-pad placements.</li>
+<li>Assign different styles, dimensions and copper layers by ordered pad, reference, net or netclass groups.</li>
+<li>Use optional adaptive routing to avoid existing copper or continue a supported simple open stub.</li>
+<li>Review named differential-pair escapes, shared parallel sections, escape lengths and configured gap/skew checks.</li>
+<li>Preview actual board context and rejection reasons before applying recoverable groups; use CLI plan/apply with JSON and SVG.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="limitations">Limitations</h2>
+<p>The <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/FANOUT_REAL_BOARD_TRIALS_2026-10-23.md">initial Marble trials</a>
+exposed false collision rejections and connector search delays. The
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/FANOUT_DENSE_BOARD_FIXES_2026-10-23.md">dense-board fixes and native checks</a>
+now demonstrate working escapes on deliberately unrouted BGA and partly routed
+connector copies. These are fanout seeds; they do not finish the rest of a net.
+Read the measured scope, rejected pads and native checks before adopting a plan.</p>
+<ul>
+<li>This generates fanout seeds, not complete autorouting or guaranteed impedance, timing or protocol compliance.</li>
+<li>Adaptive routing searches a bounded candidate family; branches, loops, arcs, existing-via endpoints and same-net zone topology require manual review. Coupled pairs use fixed routing.</li>
+<li>Via-in-pad needs fabricator review; through vias span F.Cu to B.Cu. Plated through-hole pins are supported by Connector edge; other styles exclude them. Non-plated holes and pads without nets are excluded.</li>
+<li>Conservative obstacle checks can reject feasible layouts; native KiCad DRC remains required. KiCad 11 live behavior is unverified.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="overview">Overview</h2>
+<p>A fully local routing tool for PCB Editor. No hosted UI or remote preview assets are required.</p>
+<p><img alt="Current native fanout preview with via-in-pad and two escape angles" loading="lazy" src="help-workflow.png"/></p>
+<p>Actual 3.1.1 window on a disposable SOIC fixture: pads 2–3 use via-in-pad, corner pads use 45° escapes, and pads 6–7 use 30° escapes. Existing copper is muted; new copper is teal. These example dimensions are not manufacturing recommendations.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="connector-edge-breakout">Connector-edge breakout</h2>
+<ol>
+<li>Select a connector footprint or individual pins in PCB Editor. Choose <strong>Selected footprints</strong> or <strong>Selected pads</strong>. For every connector on the board choose <strong>All connector pads</strong> and narrow the pin/net filters as needed. Alternatively choose <strong>Reference wildcard</strong> and enter the connector reference under advanced settings.</li>
+<li>Choose <strong>Connector edge</strong>. This enables plated through-hole and SMD pins, independent pin routing and a bounded obstacle search. Endpoint vias default off for this style.</li>
+<li>Select <strong>Nearest edge</strong>, <strong>Top</strong>, <strong>Bottom</strong>, <strong>Left</strong> or <strong>Right</strong> in footprint-local coordinates. Set <strong>Beyond connector body</strong> (initially 0.5 mm) and the trace layer. The target uses the courtyard when available, otherwise the body/pad hull. PTH pins already span copper layers, so routing on B.Cu does not add an unnecessary source via.</li>
+<li>Under advanced settings, filter <strong>Pin numbers</strong> and <strong>Net names</strong> with comma-separated wildcards, for example <code>1,2,5</code> and <code>/Interface/*</code>. Both filters combine with PCB selection and netclass. Use per-pin/net groups for different layers or dimensions.</li>
+<li>Click <strong>Preview</strong>. Inspect routes and rejected pins, then <strong>Apply to board</strong>. Existing copper is retained. Connected pins are rejected rather than given duplicate escapes; non-plated mounting holes, other copper, zones and board edges remain obstacles. Run native KiCad DRC.</li>
+</ol>
+<p><img alt="Native connector-edge preview" loading="lazy" src="help-connector.png"/></p>
+<p>Actual KiCad 10 wxPython window on a disposable six-pin plated connector fixture. All six independent escapes were accepted. This is an illustrative fixture, not validation of a particular connector or manufacturing process. No personal paths appear in the capture.</p>
+<p><strong>Local clearance:</strong> leave the field blank to preserve normal clearance. For a reviewed local exception, enter the requested clearance (at least the board fabrication minimum), preview, and use <strong>Export local-rule review…</strong>. Choose a new project name: a new directory of that name contains the board, project and scoped custom rules. Live Apply is disabled for these candidates. The source stays unchanged. The rule covers only enclosed copper pairs on the chosen layer, with at least one selected net, inside a named connector rule area. Hole and board-edge constraints remain unchanged; existing custom rules retain higher priority. Open the exported project and run DRC before adopting it.</p>
+<p>The search is bounded to 4,096 visited grid positions and three seconds per pin. It may reject dense or blocked connectors; narrow the scope, change the exit side/layer, or use a finer <strong>Adaptive search step</strong>. Differential-pair/skew constraints require the existing paired styles; Connector edge does not certify protocol performance.</p>
+<p>CLI settings use <code>pattern: "Connector edge"</code>, <code>pad_filter</code>, <code>net_filter</code>, <code>connector_exit</code>, <code>connector_edge_margin</code> and optional <code>connector_clearance</code> (millimetres; blank keeps normal clearance). Use the existing <code>fanout plan</code> / <code>fanout apply</code> commands. With local clearance, apply creates a new review directory named after the output board stem, containing all three project files. A changed board or saved custom-rule/netclass input invalidates the plan.</p>
+<p>Local rules use KiCad's <a href="https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html#custom_design_rules">enclosedByArea condition</a>: the whole item must be inside the area, not just its center.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="fine-pitch-perimeter-packages">Fine-pitch perimeter packages</h2>
+<p><strong>Perimeter pitch expansion</strong> is the default for SOIC, QFP and aligned perimeter-pad packages. Tracks launch straight beyond the pad ends, use staggered 45° bends, then finish parallel at a wider pitch. Outer tracks bend first; inner tracks remain straight longer, avoiding a compressed diagonal bundle.</p>
+<p><img alt="Actual QFP pitch-expansion preview" loading="lazy" src="help-perimeter.png"/></p>
+<p>This disposable 32-pin fixture expands 0.5 mm pad pitch to 0.8 mm outer pitch. All 32 escapes were accepted; native DRC found no clearance or unconnected-item violations. Its 32 dangling-via warnings are expected because this fixture stops at escape vias rather than complete routed connections.</p>
+<p>Under <strong>Dimensions and advanced settings</strong>, set <strong>Straight launch</strong> and <strong>Outer pitch</strong>. Zero outer pitch automatically accommodates the existing pad pitch and configured track/via clearance. Escape length is the minimum outward reach; the planner extends it when needed to fit the expansion and final straight section. An explicit pitch must not compress the pin bank. Direction/endpoint overrides are rejected for this style so the bends stay package-aligned.</p>
+<p>Choose a BGA/grid style for array pads; center exposed pads need a separate via-in-pad group. Independent perimeter escapes do not promise differential coupling, length matching or impedance. Other-net obstacles and neighboring groups still undergo clearance checks. Non-perimeter and custom-angle styles remain explicit alternatives.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="workflow">Workflow</h2>
+<p>After a PCB or rules save, previous candidates become unavailable. Live preview
+refreshes the current supported scope with the existing style and dimensions.
+Whole-board and manual live-snapshot modes continue to use Refresh preview.
+Activate an accepted row to locate its launch pad in the originating PCB Editor.</p>
+<ol>
+<li>Select parts or pads and choose a style. The live preview follows selected components.</li>
+<li>Inspect the main canvas and small component preview; expand candidate details for rejection reasons. Use <strong>Refresh preview</strong> for broad scopes or after board geometry edits. Preview creates no PCB copper.</li>
+<li>Inspect the result, then <strong>Apply to board</strong>. A named WayriCAD group contains the committed geometry. Run KiCad DRC before saving or manufacturing.</li>
+</ol>
+<p>The optional <strong>More → Review placement again</strong> command rechecks the board snapshot and prepares the same geometry; it is not required before Apply. <strong>More → Clear preview</strong> discards unattached candidates. Settings changes invalidate the preview. Board changes require a new preview. Plugin Undo/Redo preserves a recoverable group; reopen the tool to find its existing named groups.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="controls-and-checks">Controls and checks</h2>
+<p>Choose selected SMD pads, selected footprints, reference wildcards, or all SMD pads. Through-hole pads and pads without a net are excluded. Choose <strong>Output → Via-in-pad</strong> to place vias directly in selected pads, or <strong>Escape traces</strong> with radial, eight-direction dogbone, diagonal quadrant, perimeter, corner, or BGA/LGA diagonal style. Configure track width, escape length, angle, X/Y offsets, via diameter/drill, and copper clearance. <strong>Netclass</strong> filters pads using live board classes plus saved project explicit assignments and wildcard patterns. <strong>Trace layer</strong> lists actual enabled copper layers. Choosing a different layer creates a source via at the pad, then routes on that layer; this keeps the trace connected. Through vias span F.Cu to B.Cu.</p>
+<p>The planner checks existing other-net pad/track envelopes, zones and routing keepouts, board edges/cutouts, and collisions between generated copper. Checks are conservative, so valid arrangements can be rejected. This is a fanout seed generator; it does not autoroute an entire BGA or guarantee manufacturing clearance.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="advanced-styles-and-high-speed-selection">Advanced styles and high-speed selection</h2>
+<p>Choose <strong>45-degree spread</strong>, <strong>Custom-angle spread</strong>, <strong>Straight + angled escape</strong> or <strong>Staggered rows</strong>. The primary angle field supports footprint-aware spread, a board-absolute heading, or a footprint-relative heading. Advanced controls expose straight-launch length, stagger distance, net-name wildcards, pair gap, breakout skew and saved netclass dimensions.</p>
+<p>Signal families include <strong>DDR, GDDR, SERDES, PCIe, PCI, PXI, PXIe and LVDS</strong>. Choosing a family leaves manual settings intact; <strong>Load defaults</strong> explicitly loads its suggested geometry and naming filter. Inspect the matched nets before applying. DDR/GDDR bus signals use independent escapes; narrow the filter to a clock/strobe pair before selecting paired mode. Profiles contain no assumed impedance or stackup-derived width.</p>
+<p><strong>Auto differential pairs</strong> reviews named mates together, routes a shared parallel section, reports actual escape lengths and rejects both members when a path, spacing or skew check fails. Every path segment appears in the canvas and exported SVG. See the bundled <a href="https://github.com/wayri/WayriCAD/blob/develop/fanout_generator_plugin/advanced-fanout.md">advanced guide</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/fanout_generator_plugin/high-speed-settings.json">high-speed settings example</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/fanout_generator_plugin/custom-angle-settings.json">custom-angle example</a>. Example dimensions are illustrative and must be adapted to your board constraints.</p>
+<p><img alt="Paired escape preview" loading="lazy" src="help-paired.png"/></p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="fanout-style-catalogue">Fanout style catalogue</h2>
+<p>The selector contains <strong>16 styles</strong>. <strong>Via-in-pad</strong> is a separate output mode.
+Choose by the actual pad layout, then inspect the live component preview before
+applying. The pictures below show each construction on a spacious synthetic
+footprint; they are <strong>geometry illustrations, not validated routing plans</strong>.
+Gold marks pads, teal marks constructed tracks/vias, and the dashed outline gives
+footprint context (the connector outline is its courtyard). Click a picture to
+enlarge it. Existing native-window screenshots above and below are retained.</p>
+<h3 id="qfp-qfn-soic-and-other-perimeter-banks">QFP, QFN, SOIC and other perimeter banks</h3>
+<p>Use these on single aligned banks around a package. Center/exposed pads need
+their own explicit rule. Directions follow the footprint, including its rotation.</p>
+<table>
+<thead>
+<tr>
+<th>Style and when to use it</th>
+<th>Geometry picture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Perimeter pitch expansion</strong> — Spreads a bank to a wider outer pitch while preserving pin order. Straight launches, 45° spreading segments and a common outer front make space for vias or onward routing. <strong>Outer pitch = 0</strong> selects a noncompressing pitch from the pad pitch and reviewed track/via clearance; set a positive pitch to request it explicitly. <strong>Launch length</strong> and <strong>Escape length</strong> control reach. Requires Fixed routing, Independent pins, Pattern direction and no angle/XY overrides.</td>
+<td><img alt="Perimeter pitch expansion with straight launches and wider ordered outer endpoints" loading="lazy" src="style-gallery/perimeter-pitch-expansion.png" width="360"/></td>
+</tr>
+<tr>
+<td><strong>Staggered rows</strong> — Alternates short and long straight outward escapes along each bank. Useful when adjacent via endpoints need two rows. <strong>Escape length</strong> is the short reach; <strong>Row stagger</strong> adds reach to alternate pads. Alternation follows the complete geometric bank, so selecting fewer pins does not restart it.</td>
+<td><img alt="Perimeter bank with alternating short and long outward escapes" loading="lazy" src="style-gallery/staggered-rows.png" width="360"/></td>
+</tr>
+<tr>
+<td><strong>Perimeter alternating inward / outward</strong> — Alternates a short outward escape with a longer inward escape along each bank. Useful only where there is real internal space. The long reach is <strong>Escape length + Row stagger</strong>. Exposed pads or internal copper can block inward routes; rejected pads remain untouched.</td>
+<td><img alt="Perimeter bank alternating outward and inward escape directions" loading="lazy" src="style-gallery/perimeter-alternating-inward-outward.png" width="360"/></td>
+</tr>
+<tr>
+<td><strong>Perimeter outward</strong> — Sends each pad straight along its dominant footprint-local edge normal. A simple starting point when a bank already has enough pitch; it does not widen spacing between endpoints. <strong>Escape length</strong> controls reach.</td>
+<td><img alt="Straight outward escapes normal to each package edge" loading="lazy" src="style-gallery/perimeter-outward.png" width="360"/></td>
+</tr>
+</tbody>
+</table>
+<p>Both alternating styles require <strong>Fixed → Independent → Pattern</strong>, with zero
+angle offset and XY endpoint overrides. They reject multiple rows on one side;
+use a grid style for arrays. Row stagger is added to the pad-center reach, not
+measured from the copper edge.</p>
+<h3 id="bga-lga-and-other-pad-grids">BGA, LGA and other pad grids</h3>
+<p>These establish short local escape directions; they do not route all inner rows
+out of a dense BGA. Similar-looking pictures can represent different rules.
+In particular, the current BGA/LGA grid and Quadrant outward rules both choose
+the local quadrant diagonal.</p>
+<table>
+<thead>
+<tr>
+<th>Style and when to use it</th>
+<th>Geometry picture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BGA/LGA grid outward</strong> — Sends pads diagonally outward according to their footprint-local quadrant. Useful as a grid breakout seed; it does not assign routing channels or layers automatically. Adjust <strong>Escape length</strong> to the real pitch and via geometry.</td>
+<td><img alt="Pad array with diagonal outward escapes by quadrant" loading="lazy" src="style-gallery/bga-lga-grid-outward.png" width="360"/></td>
+</tr>
+<tr>
+<td><strong>Dogbone outward</strong> — Quantizes the direction away from the footprint origin to the nearest 45°. Creates a short track and terminal via; dogbone styles create vias even when the ordinary add-vias option is off. Useful where a nearby offset via fits between array pads.</td>
+<td><img alt="Dogbone outward with nearest-45-degree directions and terminal vias" loading="lazy" src="style-gallery/dogbone-outward.png" width="360"/></td>
+</tr>
+<tr>
+<td><strong>Dogbone inward</strong> — Reverses the quantized dogbone direction toward the footprint interior, retaining the terminal via. Useful only when inward space is available. Converging routes can collide; the construction picture does not imply acceptance.</td>
+<td><img alt="Dogbone inward pointing toward the array interior" loading="lazy" src="style-gallery/dogbone-inward.png" width="360"/></td>
+</tr>
+<tr>
+<td><strong>Quadrant outward</strong> — Uses one of four 45° diagonal headings from the signs of the footprint-local X/Y pad position. Useful for a consistent diagonal direction throughout a quadrant. Unlike Dogbone outward, it does not choose horizontal or vertical headings.</td>
+<td><img alt="Four array quadrants using four outward diagonal headings" loading="lazy" src="style-gallery/quadrant-outward.png" width="360"/></td>
+</tr>
+<tr>
+<td><strong>Quadrant inward</strong> — Reverses each quadrant diagonal. A directional seed for selected pads with usable interior space; check neighboring pads and other inward endpoints carefully.</td>
+<td><img alt="Array quadrants with reversed inward diagonal headings" loading="lazy" src="style-gallery/quadrant-inward.png" width="360"/></td>
+</tr>
+<tr>
+<td><strong>Four-corner outward</strong> — Points toward the corresponding corner of the native footprint bounding box. Headings vary with pad position rather than using four fixed diagonals. Review the bounding box, especially on rotated or unusually shaped footprints.</td>
+<td><img alt="Array escapes aiming toward the corresponding footprint bounding-box corners" loading="lazy" src="style-gallery/four-corner-outward.png" width="360"/></td>
+</tr>
+<tr>
+<td><strong>Four-corner inward</strong> — Reverses the corresponding corner heading. Intended for explicit inward breakout choices, with the same obstacle checks and potential convergence problems as other inward styles.</td>
+<td><img alt="Array escapes pointing away from their corresponding bounding-box corners toward the interior" loading="lazy" src="style-gallery/four-corner-inward.png" width="360"/></td>
+</tr>
+</tbody>
+</table>
+<h3 id="connectors-smt-and-plated-through-hole">Connectors: SMT and plated through-hole</h3>
+<table>
+<thead>
+<tr>
+<th>Style and when to use it</th>
+<th>Geometry picture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Connector edge</strong> — Routes to just beyond the selected connector's footprint-local courtyard, falling back to its body/pad hull. Choose <strong>Nearest edge</strong>, <strong>Top</strong>, <strong>Bottom</strong>, <strong>Left</strong> or <strong>Right</strong>; these directions rotate with the footprint. <strong>Edge margin</strong> controls the extra distance. Its bounded obstacle-aware search is separate from the Adaptive mode and requires Fixed routing with Independent pins. Suitable for pin headers, D-sub and other connectors when a legal local breakout exists; NPTH holes are not signal pads.</td>
+<td><img alt="Six plated connector pads escaped to their nearest courtyard edge" loading="lazy" src="style-gallery/connector-edge.png" width="360"/></td>
+</tr>
+</tbody>
+</table>
+<p>The example uses six plated pins, nearest-edge exits, no added vias and a 0.5 mm
+edge margin. For dense connectors, select only the intended pins/nets and inspect
+rejections. Copper collisions list the blocking item's net and UUID when
+available and the clearance used in the check. A conflict with another planned
+escape identifies that escape by its launch pad. A reduced local clearance is
+an explicit review-project export, not
+a silent rule change in the working board. See <a href="#connector-edge-breakout">connector-edge breakout</a>.</p>
+<h3 id="general-and-custom-directions">General and custom directions</h3>
+<table>
+<thead>
+<tr>
+<th>Style and when to use it</th>
+<th>Geometry picture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Radial outward</strong> — Points directly away from the footprint origin without snapping the heading. Useful for irregular distributions where a radial launch fits. A pad at the origin has no meaningful radial direction, so give center pads an explicit rule.</td>
+<td><img alt="Continuous radial outward directions from the footprint origin" loading="lazy" src="style-gallery/radial-outward.png" width="360"/></td>
+</tr>
+<tr>
+<td><strong>45-degree spread</strong> — Turns 45° from the nearest footprint-local edge normal, spreading toward the relevant half of that side. Useful for outward diagonal launches around perimeter packages.</td>
+<td><img alt="Perimeter escapes spreading 45 degrees from their edge normals" loading="lazy" src="style-gallery/45-degree-spread.png" width="360"/></td>
+</tr>
+<tr>
+<td><strong>Custom-angle spread</strong> — The same edge-normal spreading rule with an editable <strong>Escape angle</strong> below 90° in Pattern mode. The picture uses <strong>30°</strong>. Use this when a shallower outward angle fits better than 45°.</td>
+<td><img alt="Perimeter escapes spreading at a custom 30-degree angle" loading="lazy" src="style-gallery/custom-angle-spread.png" width="360"/></td>
+</tr>
+<tr>
+<td><strong>Straight + angled escape</strong> — Starts straight along the footprint edge normal, then turns to the chosen spreading angle. <strong>Launch length</strong> sets the initial straight portion; <strong>Escape length</strong> includes both portions before XY offsets and must exceed the launch. The picture uses a 0.35 mm launch and 30° turn.</td>
+<td><img alt="Perimeter escapes with a straight launch followed by a 30-degree angled segment" loading="lazy" src="style-gallery/straight-angled-escape.png" width="360"/></td>
+</tr>
+</tbody>
+</table>
+<h3 id="via-in-pad-output">Via-in-pad output</h3>
+<table>
+<thead>
+<tr>
+<th>Mode and when to use it</th>
+<th>Geometry picture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Via-in-pad</strong> — Places the via at the selected pad center, without an escape track. Select it through <strong>Output mode</strong>, rather than the 16-style selector. Useful for explicitly reviewed SMD connections where the fabrication process supports the required via treatment. Pad/via geometry and through-layer obstacles still matter; the plugin does not decide whether filling, capping or special assembly processing is required.</td>
+<td><img alt="Vias centered directly on the array pads with no escape tracks" loading="lazy" src="style-gallery/via-in-pad.png" width="360"/></td>
+</tr>
+</tbody>
+</table>
+<h3 id="styles-modes-and-presets">Styles, modes and presets</h3>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What it changes</th>
+<th>Picture / details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Fixed / Adaptive routing</strong></td>
+<td>Fixed constructs the selected template. Adaptive searches supported nearby paths, can continue a simple open straight-track stub and may differ from the fixed picture. It does not move existing copper. Connector edge already has its own search; paired escapes use Fixed.</td>
+<td><a href="#adaptive-escapes-around-existing-routing">Actual adaptive preview</a></td>
+</tr>
+<tr>
+<td><strong>Independent / Auto differential pairs</strong></td>
+<td>Pair mode replaces individual paths with a coupled parallel escape, optional terminal via flare and an escape-skew check. It requires an unambiguous named mate; it does not compute impedance or perform full-route length matching.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/fanout_generator_plugin/help-paired.png">Paired escape picture</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/fanout_generator_plugin/advanced-fanout.md#differential-pair-review">pair settings</a></td>
+</tr>
+<tr>
+<td><strong>Pattern / Board absolute / Footprint relative</strong></td>
+<td>Pattern uses the style's geometric rule. Board absolute sets a fixed board heading; Footprint relative rotates a specified heading with the component. In board coordinates, 0° is +X and 90° is +Y, downward in the preview. Package-aligned expansion/stagger styles restrict overrides as described above.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/fanout_generator_plugin/help-dimensions.png">Angle and dimension guide</a></td>
+</tr>
+<tr>
+<td><strong>Add vias / Escape layer</strong></td>
+<td>Adds terminal through vias to ordinary escapes, or selects the escape copper layer. Dogbone and via-in-pad have their own mandatory via behavior; a layer transition may require a source via.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/fanout_generator_plugin/advanced-fanout.md">Advanced geometry guide</a></td>
+</tr>
+<tr>
+<td><strong>Signal profile</strong></td>
+<td>Generic, DDR, GDDR, SERDES, PCIe, PCI, PXI, PXIe and LVDS suggest naming filters and geometry/pair defaults when explicitly loaded. They are not extra fanout styles and do not calculate width or impedance.</td>
+<td><a href="#advanced-styles-and-high-speed-selection">High-speed selection</a></td>
+</tr>
+<tr>
+<td><strong>Per-pin / net groups</strong></td>
+<td>Combines styles, dimensions, layers and output modes within one reviewed plan. First matching rule wins; inspect unmatched-pin policy.</td>
+<td><a href="#different-rules-for-different-pins">Group picture and workflow</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="picture-provenance-and-dimensions">Picture provenance and dimensions</h3>
+<p>All 17 catalogue pictures were generated with KiCad 10.0.6 from native synthetic
+footprints using the plugin's path-construction functions. The connector uses
+the actual planner and its six routes were accepted locally. The other pictures
+deliberately show <strong>construction before obstacle/clearance acceptance</strong>, so inward
+convergence remains visible rather than being presented as a successful plan.
+No user board, private path or personal data appears in the pictures.</p>
+<p>Common illustrative settings: 0.15 mm track, 0.15 mm clearance, 0.5/0.2 mm via
+diameter/drill, 0.9 mm escape length, 0.35 mm launch, 0.65 mm extra stagger and
+2.05 mm expanded outer pitch. These are examples, not manufacturing defaults or
+recommendations. The grids have 2.4 mm pitch to make headings readable; they do
+not represent a qualified fine-pitch BGA breakout.</p>
+<p>The reproducible <a href="https://github.com/wayri/WayriCAD/blob/develop/tools/render_fanout_style_catalogue.py">renderer</a> and
+<a href="https://github.com/wayri/WayriCAD/blob/develop/fanout_generator_plugin/style-gallery/provenance.json">geometry/settings receipt</a> cover every current
+style. Preview your actual board, inspect rejected pins, then refill zones and
+run native DRC after Apply.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="implemented-methods-and-research-basis">Implemented methods and research basis</h2>
+<p>The shared planner is <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/routing.py">routing.py</a>, with bounded
+adaptive search in <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/adaptive_fanout.py">adaptive_fanout.py</a>,
+perimeter geometry in
+<a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/perimeter_escape.py">perimeter_escape.py</a>, and ordered
+rule matching in <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/fanout_groups.py">fanout_groups.py</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Implemented geometry/workflow</th>
+<th>Assumptions and limits</th>
+<th>Validation evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pad scope and ordered groups</td>
+<td>Native selection, exact/reference/pad/net wildcards and saved-project netclass membership filter eligible pads. Per-pin/net groups use first match, override only named settings, and reject unmatched/split-pair ambiguity according to policy. Saved netclass mode imports width, via, drill, clearance and pair gap without silently filling missing fields.</td>
+<td>Naming filters express user intent; they do not identify protocols or electrical requirements. Profiles are suggestions only.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_fanout_groups.py">test_fanout_groups.py</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_advanced_fanout.py">test_advanced_fanout.py</a></td>
+</tr>
+<tr>
+<td>Fixed escape construction</td>
+<td>Footprint rotation transforms each pad into local coordinates. Radial/eight-direction/quadrant/corner/BGA/perimeter/custom-angle styles form one- or two-segment paths in integer board units. Perimeter pitch expansion identifies the dominant local edge normal, keeps a straight launch, orders pins along the tangent and fans them to a noncompressing outer pitch. Staggered rows alternate added reach.</td>
+<td>These are project-specific dogbone/breakout templates, not complete routing or an IPC-qualified escape calculation. Center/exposed pads need an explicit compatible style.</td>
+<td>rotated-corner, angles, stagger, perimeter and segment-export cases in <a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_advanced_fanout.py">test_advanced_fanout.py</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_adaptive_fanout.py">test_adaptive_fanout.py</a></td>
+</tr>
+<tr>
+<td>Coupled named pairs</td>
+<td>Strict case-sensitive P/N, +/− or delimited T/C suffixes form exactly two pads on one footprint. The average outward direction defines parallel lanes separated centreline-to-centreline by <code>track_width + pair_gap</code>; an optional terminal flare makes room for vias. Both members are accepted or rejected atomically and actual polyline lengths enforce <code>max_pair_skew</code>.</td>
+<td>This is geometric breakout coupling only. It does not calculate impedance, delay, layer transitions or uncoupled-length constraints; fixed routing is required.</td>
+<td>pair gap, flare, skew, atomic failure and netclass tests in <a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_advanced_fanout.py">test_advanced_fanout.py</a></td>
+</tr>
+<tr>
+<td>Adaptive enumeration</td>
+<td>A supported open straight-track stub is followed from the pad endpoint, refusing branches, loops, arcs, vias, interior contacts or same-net-zone ambiguity. A finite lattice enumerates axis/45° paths with at most two bends inside the radius, adds BGA pitch-centre candidates, ranks added length then bend count/alignment, and returns the first exact-clearance legal route. Limits are 4,096 candidates, 3 seconds, 20 mm radius and radius/step ≤ 20.</td>
+<td>“Shortest” means shortest in the enumerated candidate family, not globally optimal. Existing copper is never rewritten.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_adaptive_fanout.py">test_adaptive_fanout.py</a>, including stub continuation, pitch centres, budget and obstacle changes</td>
+</tr>
+<tr>
+<td>Connector-edge search and local-rule export</td>
+<td>The target begins beyond the selected footprint-local courtyard/body edge. A bounded grid search preserves the chosen exit direction while checking board/native copper. A requested reduced local clearance must remain above manufacturing floors and is exported only to a new review project with a named rule area and scoped custom rule; live Apply is disabled.</td>
+<td>The search can fail on dense connectors. <code>enclosedByArea</code> requires the complete item inside the area. Custom rule precedence and final acceptance remain KiCad responsibilities.</td>
+<td>pad filters, local rotations, PTH/NPTH and existing-route cases in <a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_connector_escape.py">test_connector_escape.py</a>; scoped-rule/export custody in <a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_connector_review.py">test_connector_review.py</a></td>
+</tr>
+<tr>
+<td>Native obstacle and acceptance checks</td>
+<td>A cell index is broad phase only. Native effective pad polygons, holes, tracks/arcs, vias, rule areas/zones, board outline/cutouts and generated candidates undergo layer-aware copper-distance/containment tests with the larger applicable clearance. Plans are source/rule/settings fingerprinted; Apply recomputes geometry and uses recoverable groups. KiCad's <a href="https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html#design_rules_checking">PCB Editor manual</a> remains the authority for final DRC/custom-rule evaluation.</td>
+<td>Conservative native envelopes can reject feasible routes; ordinary pours are refilled only after materialization. Preview is not DRC, SI or manufacturing approval.</td>
+<td>native-shape/index tests in <a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_fanout_native_shapes.py">test_fanout_native_shapes.py</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_fanout_obstacle_index.py">test_fanout_obstacle_index.py</a>; rollback/staleness in <a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_routing_behavior.py">test_routing_behavior.py</a></td>
+</tr>
+</tbody>
+</table>
+<p>No published autorouter is implemented. The fixed templates, perimeter
+expansion and bounded adaptive family are explicit WayriCAD heuristics; KiCad
+documentation is cited for native rule semantics, not as evidence that a
+generated breakout is electrically qualified.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="local-preview">Local preview</h2>
+<p>Primary choices remain visible; detailed dimensions and rejection tables are collapsed until needed. The clean, neutral canvas shows footprint outlines and references, real native pad polygons/rotation, existing copper, and generated geometry. A visible legend, millimetre scale, and coordinate orientation support review; the grid is optional and off by default. The resizable canvas supports wheel zoom at the cursor, drag to pan, double-click to fit, and via picking for coordinates. Pads, existing tracks/vias, zone outlines, and board edges provide context. Candidate copper and drill sizes use board units. Arc tracks currently appear as conservative bounding envelopes; native pads use their effective polygons; the IPC fallback uses supported padstack shapes. The canvas is a review aid, not a replacement for PCB Editor or DRC.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="command-line">Command line</h2>
+<p>Use KiCad 10's bundled Python so <code>pcbnew</code> is available. List JSON option names and actual project choices with <code>python -m wayricad_runtime.cli fanout settings --board source.kicad_pcb</code> (or <code>stitching settings</code>). Settings are a JSON object, for example:</p>
+<pre><code class="language-json">{"scope":"Reference wildcard","ref":"U1","pattern":"Dogbone outward","length":1.2,"width":0.2,"via_diameter":0.6,"via_drill":0.3,"clearance":0.2}
+</code></pre>
+<pre><code class="language-text">python -m wayricad_runtime.cli fanout plan --board source.kicad_pcb --settings settings.json --output plan.json --svg preview.svg
+python -m wayricad_runtime.cli fanout apply --board source.kicad_pcb --plan plan.json --output routed.kicad_pcb
+</code></pre>
+<p>Plan is read-only and produces reviewable JSON plus an optional standalone local SVG. Apply recomputes and checks the reviewed geometry and board fingerprint, then writes a <strong>new</strong> <code>.kicad_pcb</code> file. It refuses source overwrites, existing destinations, empty plans, and stale or altered candidate geometry. The source remains unchanged.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="compatibility">Compatibility</h2>
+<p>Native in-memory board tests, file round-trips, and hidden wx frame smoke checks run against KiCad 10. The suite also packages an IPC entry point for forward compatibility; supported geometry depends on the live IPC API. Unsupported capabilities fail explicitly. Live KiCad 11 behavior must be validated against its released runtime.</p>
+<p>Use <strong>Per-pin / net groups</strong> to combine different styles, layers, dimensions and
+via-in-pad rules in one reviewed plan. Rules match net names, netclass, references
+and pad numbers in order; unmatched pads can use defaults, be skipped, or stop the
+preview. See <a href="https://github.com/wayri/WayriCAD/blob/develop/fanout_generator_plugin/advanced-fanout.md#different-styles-for-different-pins-and-nets">group workflow and JSON example</a>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="different-rules-for-different-pins">Different rules for different pins</h2>
+<p>Expand <strong>Per-pin / net groups</strong> and open the rule list. Add a named rule, match its nets/netclass/references/pads, then override only the geometry you need. Put specific rules above broad rules: the first match wins. Preview again after changing rules and inspect the <strong>Group</strong> column under candidate details.</p>
+<p><img alt="Ordered fanout groups" loading="lazy" src="help-groups.png"/></p>
+<p>The example separates via-in-pad and two escape angles. Each group can also select a different enabled copper layer. Group names describe user intent; the selectors determine which pads actually match.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="adaptive-escapes-around-existing-routing">Adaptive escapes around existing routing</h2>
+<p>Current source rejects Fixed escape proposals from pads already touching
+same-net tracks or vias on their copper layers, including interior track
+contacts. It reports the affected pad instead of duplicating its launch.
+This guard and support for nullable saved-project netclass assignments were
+included in release 3.6.29. Earlier 3.6.28 downloads do not contain them.
+Use Adaptive for a supported simple open-stub continuation. Via-in-pad keeps
+its separate fixed-location checks. Native planning uses KiCad padstack, arc
+and track shapes instead of treating their whole bounding rectangles as copper.
+A rejected pad is not proof that its complete net is routed.</p>
+<p><img alt="Adaptive preview continuing an existing stub while avoiding nearby copper" loading="lazy" src="help-adaptive.png"/></p>
+<p>Four selected signals on a disposable SOIC fixture. Muted copper already exists; teal is the proposed addition. The right-hand upper escape continues the existing two-segment stub.</p>
+<p>Set <strong>Routing → Adaptive</strong>, choose a narrow pad/net scope and preview. This is a separate option from the fanout style. It searches nearby simple paths with up to two 45° bends, ranks shorter added copper before extra bends, and checks existing/generated copper and the board edge. Perimeter pads retain a straight outward launch before the search expands; BGA/grid styles can search all directions.</p>
+<p>A simple existing straight-track stub is continued from its open endpoint, including a short launch wholly inside its pad. Existing tracks are never moved, removed or rewritten. Already connected pads, branches, loops, arcs, existing via endpoints and same-net zone topology are reported for manual review rather than guessed. <strong>Via-in-pad</strong> remains a fixed placement; coupled differential pairs use Fixed routing.</p>
+<p><strong>Adaptive radius</strong> limits endpoint distance from the pad or continued stub, and <strong>Adaptive search step</strong> sets the candidate lattice. Defaults are 3 mm and 0.25 mm. Search is limited to 4,096 checked candidates and three seconds per pad, with a maximum 20 mm radius and radius/step ratio of 20. This is the shortest valid result in the examined candidate family, not proof of a globally optimal route. Narrow the scope when reviewing dense designs. Failed searches retain an explicit rejection reason.</p>
+<p>CLI settings use <code>"routing_mode":"Adaptive"</code>, <code>"adaptive_radius":3</code>, <code>"adaptive_step":0.25</code>; they also work as per-group overrides. Preview/apply uses the same search and stale-board checks.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="resize-the-workspace-and-find-help">Resize the workspace and find help</h2>
+<p>Drag the settings/board-preview divider to inspect source pads, escape controls or connector-edge settings at a readable width. Expanded settings scroll inside their own pane; preview and Apply remain separate actions.</p>
+<p>Open <a href="help.html">offline help</a> for the workflow and troubleshooting. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/UI_ACCESSIBILITY.md">readable windows, panels and tables</a> for resizing, complete-row reading and keyboard controls.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="dense-board-geometry-and-pours">Dense-board geometry and pours</h2>
+<p>Native previews use KiCad copper shapes and actual keepout polygons. Ordinary
+pours refill around added tracks and vias. After Apply or opening an exported
+CLI candidate, <strong>refill zones (B), then run native DRC</strong>. Existing copper is
+retained. Adaptive BGA search includes package-pitch centers even when they fall
+between the chosen search-grid points. See the <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/FANOUT_DENSE_BOARD_FIXES_2026-10-23.md">Marble validation</a>
+for working cases, timing boundaries and remaining rejected pads.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="workspace-shortcuts">Workspace shortcuts</h2>
+<p>Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.</p>
+
+<div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>

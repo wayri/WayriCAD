@@ -1,0 +1,335 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WayriCAD PCB / Foil Heater Designer · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">WayriCAD PCB / Foil Heater Designer</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#wayricad-pcb-foil-heater-designer">WayriCAD PCB / Foil Heater Designer</a></li>
+<li><a href="#current-native-preview-3.6.38">Current native preview · 3.6.38</a></li>
+<li><a href="#getting-started">Getting started</a></li>
+<li><a href="#capabilities">Capabilities</a></li>
+<li><a href="#introduced-in-4.8.3-shared-3d-electrothermal-studies">Introduced In 4.8.3: Shared 3D Electrothermal Studies</a></li>
+<li><a href="#limitations">Limitations</a></li>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#circular-annular-and-maze-layouts">Circular, annular and maze layouts</a></li>
+<li><a href="#materials-and-foil-export">Materials and foil export</a></li>
+<li><a href="#native-interface">Native interface</a></li>
+<li><a href="#resize-the-workspace-and-find-help">Resize the workspace and find help</a></li>
+<li><a href="#implemented-methods-and-research-basis">Implemented methods and research basis</a></li>
+<li><a href="#research-standards-and-property-provenance">Research, standards and property provenance</a></li>
+</ul></div>
+<h2 id="wayricad-pcb-foil-heater-designer">WayriCAD PCB / Foil Heater Designer</h2>
+<img alt="WayriCAD PCB / Foil Heater Designer icon" height="96" loading="lazy" src="resources/icon-96.png" width="96"/>
+<table>
+<thead>
+<tr>
+<th>Start here</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Download and install</td>
+<td><a href="https://github.com/wayri/WayriCAD/releases/latest">Latest release</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/INSTALLATION.md">Installation guide</a></td>
+</tr>
+<tr>
+<td>First use</td>
+<td><a href="#getting-started">Getting started</a></td>
+</tr>
+<tr>
+<td>Help</td>
+<td><a href="help.html">Offline help</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/COMPATIBILITY.md">Compatibility</a></td>
+</tr>
+<tr>
+<td>Command line</td>
+<td><code>wayricad tools run heater-designer -- --help</code></td>
+</tr>
+</tbody>
+</table>
+<p>CLI scope: JSON heater analysis; PCB placement remains in the GUI. The unified command requires the <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/TOOL_CLI_CATALOGUE.md">suite CLI installation</a>; installing this PCM plugin alone does not install the complete CLI suite.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="current-native-preview-3.6.38">Current native preview · 3.6.38</h2>
+<p><img alt="Native serpentine preview with readable controls" loading="lazy" src="help-workflow-3.6.38.png"/></p>
+<p>Illustrative 80 × 50 mm serpentine, 0.5 mm trace and gap, 35 µm copper,
+12 V supply: 99 proposed segments, 3.940 Ω, 3.05 A and 36.55 W.
+Preview only; no copper applied and no thermal simulation performed.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/QUICK_TOOL_VISUALS_3.6.38.md">Capture scope</a>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="getting-started">Getting started</h2>
+<ol>
+<li>Save the PCB and open the Heater Designer PCM plugin. Choose a clear placement area and the intended copper layer and net.</li>
+<li>Choose a pattern, dimensions, spacing and material. Enter the electrical loading and actual material properties where required.</li>
+<li>Preview the conductor, then inspect the thermal estimate with its stated boundary assumptions. Changing inputs requires a fresh preview.</li>
+<li>Review placement before applying copper, or export foil SVG for an external process. Connect terminals afterward and run KiCad DRC; validate thermal behaviour on a prototype.</li>
+</ol>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="capabilities">Capabilities</h2>
+<h3 id="introduced-in-4.8.3-shared-3d-electrothermal-studies">Introduced In 4.8.3: Shared 3D Electrothermal Studies</h3>
+<p>Local source checks do not establish
+installed updates or public release CI. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/RELEASE_NOTES_4.8.3.md">4.8.3 notes</a>.</p>
+<p><strong>Preview &gt; 3D study</strong> builds a true 3D rectilinear current/heat model from
+a single-foil pattern. Review rigid, flex, rigid-flex/local stiffener or free-foil
+construction, conductivity, cooling and physical film thickness. Electrical
+Joule heating iterates with temperature; explicit Seebeck data enable
+Kelvin-consistent Peltier/Seebeck terms.</p>
+<p>Quick PI, Quick SI and QuickTherm use the same study format, solver and offline
+interactive Three.js viewer, including rotation/pan/zoom, physical layers,
+temperature/voltage/Joule density, original-cell probes, source identities and
+energy diagnostics. See <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/THERMAL_3D.md">3D workflow, examples and limits</a>.</p>
+<p>This is separate from the fast 2D screen. Automatic heater meshing rejects
+unmodelled multilayer/via substitution; generic solid studies can contain
+explicit volumetric conductors. Temperature-dependent Seebeck remains an edge
+approximation, not a qualified continuum Thomson model.</p>
+<ul>
+<li>Designs series-connected serpentine, zoned-raster, and concentric-spiral copper heaters.</li>
+<li>Generates circular rasters, wide circular foil strips, annular arc meanders
+with two bottom terminals, split circular foil with adjacent side terminals,
+and seeded rectangular or circular maze fills.</li>
+<li>Calculates loading for copper, Nikrothal 80, INCONEL 600, MANGANIN,
+ISOTAN constantan, custom bulk alloys, and custom sheet-resistance films.</li>
+<li>Exports positive conductor SVG artwork in millimetres for foil workflows.</li>
+<li>Designs organic series paths from ordered control points entered as percentages or placed by clicking the preview.</li>
+<li>Adjusts regional trace resistance to bias local Joule heating.</li>
+<li>Provides directional width bias and a model-based search for a requested hot-to-cool temperature difference.</li>
+<li>Continues multilayer heater paths through transition vias.</li>
+<li>Previews geometry and runs a steady-state 2D conduction/convection thermal model.</li>
+<li>Marks PTC hotspot/safety and NTC representative-control locations on the thermal preview and exports their coordinates.</li>
+<li>Draws heating regions on the preview with a right drag, then shows their
+boundaries and resulting width-coded copper before applying anything.</li>
+<li>Reviews existing copper, zones, and keepouts before applying a recoverable named group.</li>
+<li>Supports persistent heater-group undo after reopening the plugin.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="limitations">Limitations</h2>
+<ul>
+<li>The thermal model is reduced-order and steady-state; it does not establish thermal performance or safety acceptance.</li>
+<li>Sensor markers are heuristic sampling positions, not placed footprints or proof of optimal control response.</li>
+<li>Organic-path spacing screening does not replace KiCad DRC or fabrication review.</li>
+<li>It does not solve enclosure airflow, radiation, anisotropic laminate, adhesive interfaces, attached masses, or closed-loop control dynamics.</li>
+<li>Generated terminals must be connected afterward, and KiCad DRC remains the final geometry check.</li>
+<li>Fabrication requires coupled-solver and physical-prototype validation of temperature, current density, materials, airflow, and control stability.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="overview">Overview</h2>
+<h3 id="circular-annular-and-maze-layouts">Circular, annular and maze layouts</h3>
+<p>Use <strong>Pattern setup</strong> to load an annular, circular foil or maze preset, then
+adjust the Geometry dimensions, trace width and spacing. Spacing is the cut
+gap between conductor strips. Circular foil uses wide strips with narrow gaps;
+circular serpentine uses the same clipped series raster with user-selected
+width. Annular arc meanders alternate around a bottom slot, with one series
+path ending at the two bottom leads. Configure its inner diameter, slot angle
+and lead length. Width and height describe the complete envelope, including
+leads; the circle is inscribed in the available space.
+<strong>Split circular foil</strong> fills two half-disks with vertical strips, joins them
+at the opposite midline, and brings both terminals to the left. Its lead length
+reserves space on the left instead of the bottom.</p>
+<p><strong>Seeded maze</strong> and <strong>Circular maze</strong> produce one connected, nonbranching series
+route. Changing the seed changes its turns; repeating a seed reproduces it.
+Circular maze coverage follows complete grid cells, so its edge is stepped.
+These six patterns currently use a single conductor layer. Heating regions
+may narrow their strips (resistance factor at least 1); widening is rejected
+because it would consume the specified gap. Directional heat bias remains
+available. The existing organic path supports manually drawn routes.</p>
+<h3 id="materials-and-foil-export">Materials and foil export</h3>
+<p>Select the exact material on <strong>Material</strong>. Presets use nominal reference
+resistivity for annealed copper, Kanthal Nikrothal 80, Special Metals INCONEL
+alloy 600, Isabellenhuette MANGANIN and ISOTAN CuNi44. They are grade-specific
+bulk/wire data, not measurements of a deposited film. Enter actual supplier
+or measured resistivity and optional TCR using <strong>Custom bulk alloy</strong>.
+<strong>Custom sheet / film</strong> uses resistance in ohms per square directly:
+<code>R = sheet resistance × length / width</code>. Conductor thickness is used for bulk
+materials; sheet mode already includes thickness in its measured property.</p>
+<p>Reference resistance, current and power use the chosen material. Temperature
+correction uses the published table or coefficient where available and rejects
+extrapolation. MANGANIN and ISOTAN publish coefficient ranges; the tool leaves
+their unique TCR unknown. A blank custom TCR also remains unknown; enter zero
+only when an explicitly constant-resistance model is intended. Thermal previews
+continue with reference-temperature power and identify missing corrections.
+They do not iterate electrical/thermal feedback. Circular edges, slots and holes
+are geometry boundaries, while this thermal model still uses a rectangular
+substrate envelope. It is not a circular-film or cutout thermal solver.</p>
+<p>Use <strong>More → Export foil SVG</strong> for positive conductor artwork in physical
+millimetres, or CSV for ordered strip coordinates and widths. SVG records the
+material and design properties as metadata. It contains round-ended strips,
+not kerf-compensated cutting paths. Non-copper artwork is exported for an
+external foil process; <strong>Apply to PCB</strong> accepts the copper preset because KiCad
+PCB layers represent copper. No alloy assignment is written into a KiCad file.
+Nominal strip resistance omits contact resistance, bend current crowding,
+thermal expansion and process tolerances. Review those effects and measure
+the actual film before fabrication.</p>
+<p>Material data sources: <a href="https://help.copper.fyi/hc/en-us/article_attachments/14627231747484">Copper Development Association</a>,
+<a href="https://www.kanthal.com/products/datasheets/material-datasheets/wire/resistance-heating-wire-and-resistance-wire/nikrothal-80/">Kanthal Nikrothal 80</a>,
+<a href="https://www.specialmetals.com/documents/technical-bulletins/inconel/inconel-alloy-600.pdf">Special Metals INCONEL 600</a>,
+<a href="https://www.isabellenhuette.com/de/fileadmin/Daten/Praezisionslegierungen/Datenblaetter_Widerstand/MANGANIN.pdf">Isabellenhuette MANGANIN</a>,
+<a href="https://www.isabellenhuette.com/hubfs/Files/Data-sheets/LE/Resistor/ISOTAN.pdf">Isabellenhuette ISOTAN</a>.</p>
+<p>Design series-connected serpentine, zoned-raster, or concentric-spiral copper
+heaters. Regional resistance factors narrow or widen the trace to bias local
+Joule heating, while multilayer mode continues the path through transition
+vias. The generated geometry can be inspected in the window, simulated, reviewed for placement, and applied to the PCB only after review.</p>
+<p>Heating regions are visible on the Geometry tab. Enter one region per line as
+<code>name,X%,Y%,radius%,resistance factor</code>, or right-drag on the preview to add a
+region with an initial factor of 1.5. Edit the generated row to fine-tune its
+position, size, and heating bias, then select <strong>Preview</strong> again. The region
+outlines, copper widths, and board dimensions are shown in the preview.</p>
+<p>For an organic route, choose <strong>Organic path</strong> and enter at least three ordered
+<code>X%,Y%</code> control points. The generator rounds corners, samples one continuous
+series path, checks board-edge and nonlocal copper spacing, and reverses
+alternate layers so transition vias join consecutive paths. <strong>Draw path on
+preview</strong> clears the preset path and lets you click to add points. Draft points
+appear immediately; <strong>Preview</strong> shows the width-coded copper.</p>
+<p>Choose a heat-bias direction and ratio from 0.5 to 4. A ratio above 1 narrows
+copper toward the nominated hot end; a ratio below 1 narrows copper toward the
+opposite end. Fixed-voltage current and total power also change. On <strong>Thermal</strong>,
+optionally enter a positive target hot-to-cool
+difference and select <strong>Simulate / tune</strong>. The tool samples candidate ratios,
+refines a crossing when present, then reports the achieved model difference or
+warns when the target is not reached. This is model feedback, not temperature
+regulation.</p>
+<p>The thermal preview marks a PTC candidate near the hottest accessible grid
+cell and an NTC candidate near the model's average temperature, separated from
+the PTC where possible. The copper keepaway applies to each marker's center;
+it does not account for a particular footprint, pad, solder or neighboring
+part. The results and JSON export include PCB coordinates based on the chosen
+origin. Place actual sensors manually, check isolation and KiCad DRC, and
+validate control and over-temperature behavior on a prototype.</p>
+<p><img alt="Organic path with directional thermal estimate and PTC/NTC markers" loading="lazy" src="organic-gradient-preview.png"/></p>
+<p>This is an offscreen rendering of a synthetic 80 × 50 mm example at 1.5 V,
+not a board measurement or qualified sensor placement.</p>
+<p>The thermal preview is a reduced-order steady-state 2D conduction/convection
+model. Validate maximum temperature, copper current density, laminate limits,
+adhesive behavior, airflow, attached masses, and control stability using an
+appropriate coupled solver and physical prototype before fabrication.</p>
+<p>Window previews do not create board geometry. Apply writes the reviewed geometry as a recoverable group. Committed heaters
+use persistent named groups, and the latest WayriCAD heater commit can be undone
+after reopening the plugin.</p>
+<p>Placement review now checks existing copper, zones and keepouts before creating a group, including copper on the selected net that would short around the designed conductor. Pad, text and zone bounding boxes are reserved conservatively. Choose a clear area and connect the generated terminals afterwards; KiCad DRC remains the final geometry check. Redo repeats the placement check.</p>
+<p>Native operational validation uses <code>python tools/validate_marble_operations.py</code> from the suite root. It exercises review, apply, undo/redo, preserved net assignment, native saved-board reload and full DRC on explicit isolated test coupons in copies of Marble. These coupons are validation fixtures, not proposed Marble modifications.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="native-interface">Native interface</h2>
+<p><img alt="Native WayriCAD PCB / Foil Heater Designer window" loading="lazy" src="help-workflow.png"/></p>
+<p>Generated serpentine preview from the documentation fixture. Geometry preview alone does not establish thermal performance or placement acceptance.</p>
+<p>The installed package includes <a href="help.html">offline help</a> with its workflow and limitations.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="resize-the-workspace-and-find-help">Resize the workspace and find help</h2>
+<p>Drag the settings/preview divider to make room for pattern and material controls. When results are open, drag the preview/results divider to enlarge the metrics; settings scroll independently.</p>
+<p>Open <a href="help.html">offline help</a> for the workflow and troubleshooting. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/UI_ACCESSIBILITY.md">readable windows, panels and tables</a> for resizing, complete-row reading and keyboard controls.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="implemented-methods-and-research-basis">Implemented methods and research basis</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Inputs and outputs</th>
+<th>Implementation, validation and applicability</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Legacy series patterns</td>
+<td>Heater envelope, trace width and isolating spacing produce one ordered rectangular serpentine or inward rectangular spiral centerline.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/analysis.py"><code>_serpentine</code> and <code>_spiral</code></a> connect consecutive points into one electrical path. Multilayer copper reverses alternate copies and adds one transition via at each layer boundary. These are geometric constructors, not autorouters. Series continuity and layer transitions are checked in <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/tests/test_material_patterns.py"><code>test_material_patterns.py</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/tests/test_organic_gradient.py"><code>test_organic_gradient.py</code></a>.</td>
+</tr>
+<tr>
+<td>Circular raster and wide foil</td>
+<td>A disk inscribed in the requested envelope is filled by alternating clipped chords; trace width distinguishes ordinary circular serpentine from wide-strip foil.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/patterns.py"><code>_circular_raster</code></a> offsets the usable radius by half the trace width, centers rows and alternates chord direction. It returns a polyline centerline, not an area-fill solver or compensated cutting path. Envelope, pitch and containment cases are exercised in <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/tests/test_patterns.py"><code>test_patterns.py</code></a>.</td>
+</tr>
+<tr>
+<td>Annular arc meander</td>
+<td>Outer envelope, inner diameter, trace/cut gap, bottom lead space and slot angle produce alternating concentric arc lanes and two bottom terminals.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/patterns.py"><code>_annular</code></a> includes half-width and chord-sag tolerance at the inner opening, requires an odd lane count, bounds angular sampling error, reserves a slot corridor and rejects insufficient clearance/detail. This establishes the implemented centerline clearances only; fabrication and current crowding still need review.</td>
+</tr>
+<tr>
+<td>Split circular foil</td>
+<td>A disk with left-side lead reservation becomes two vertical-strip half-disks joined at the opposite midline, with adjacent left terminals.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/patterns.py"><code>_split_circular_foil</code></a> uses identical even-count columns for both banks and omits short edge stubs. <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/tests/test_patterns.py"><code>test_patterns.py</code></a> checks terminal orientation, disk containment and invalid lead reservations.</td>
+</tr>
+<tr>
+<td>Seeded rectangular/circular maze</td>
+<td>Width, height, pitch and seed define complete grid cells, a seeded spanning tree and one branch-free route through every retained cell.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/patterns.py"><code>_maze</code></a> begins with a four-edge cycle per cell, merges cycles along the tree, opens one edge for terminals and verifies that the final path visits every vertex exactly once. Circular coverage retains only complete cells, so its boundary is stepped. Seed repeatability, unique coverage, spacing and complexity rejection are in <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/tests/test_patterns.py"><code>test_patterns.py</code></a>. This topology is a project construction, not a claim of optimal heat uniformity.</td>
+</tr>
+<tr>
+<td>Organic path smoothing and clearance</td>
+<td>Three to 100 ordered percentage control points become a sampled series route.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/analysis.py"><code>_organic</code></a> applies two 25/75-percent corner-cutting passes, samples by width-plus-spacing scale and checks nonlocal segment crossings/endpoint distances. Width-biased paths are rechecked against the envelope and clearance. The corner-cutting background is Chaikin's 1974 paper cited below; the sampling and clearance policy are project-specific. Rejection cases are in <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/tests/test_organic_gradient.py"><code>test_organic_gradient.py</code></a>.</td>
+</tr>
+<tr>
+<td>Regional and directional resistance bias</td>
+<td>Circular heat regions and an axis/ratio scale the local resistance factor, implemented by changing segment width between one quarter and four times the base-resistance factor.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/analysis.py"><code>_apply_zone</code></a> classifies each segment by midpoint; the last overlapping region wins, and the directional factor varies linearly over the selected axis. Narrower width raises resistance per length. For circular/maze fills, widening is refused because it would consume the declared cut gap. This is geometry-based Joule-power shaping, not closed-loop temperature control.</td>
+</tr>
+<tr>
+<td>Material resistance and temperature correction</td>
+<td>Bulk resistivity, length, width and thickness use <code>R = ρL/(wt)</code>; sheet/film input uses <code>R = R_s L/w</code>. Validated table interpolation or a bounded linear TCR produces <code>R(T)/R_ref</code>.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/materials.py"><code>segment_resistance_ohm</code> and <code>resistance_factor</code></a> keep bulk and sheet models mutually exclusive, reject non-finite/non-positive inputs and refuse table/TCR extrapolation or an unknown coefficient. Presets retain grade, reference temperature, source URL and applicability text. Equation/table cases are covered by <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/tests/test_materials.py"><code>test_materials.py</code></a>. Manufacturer datasheets above are property sources, not validation of an actual deposited or fabricated heater.</td>
+</tr>
+<tr>
+<td>Fixed-voltage loading and zone accounting</td>
+<td>The generated series resistance gives <code>I = V/R</code>, total <code>P = VI</code>, areal loading over the rectangular envelope and per-zone <code>I²R</code> sums.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/analysis.py"><code>HeaterEngine.generate</code></a> sums every segment at the material reference temperature. It omits contacts, bend crowding, conductor tolerances and electrical/thermal feedback. <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/tests/test_material_patterns.py"><code>test_material_patterns.py</code></a> checks series power accounting across patterns/material modes; <a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_heater_magnetics.py"><code>test_heater_magnetics.py</code></a> checks multilayer/zone identities and Ohm's-law consistency.</td>
+</tr>
+<tr>
+<td>Reduced steady-state thermal grid</td>
+<td>Declared ambient, in-plane conductivity, board thickness, two-sided convection, grid and iteration count produce a rectangular temperature array and min/max/average/uniformity metrics.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/analysis.py"><code>simulate</code></a> samples each segment's <code>I²R</code> onto cells and repeatedly balances four-neighbour in-plane conductance, uniform two-sided convection and heat input. It uses fixed iterations without a residual/convergence criterion, rectangular substrate boundaries, isotropic constant properties and reference-temperature power. It is neither CFD nor a coupled electrothermal solution. A nonuniform-result regression is in <a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_heater_magnetics.py"><code>test_heater_magnetics.py</code></a>; it does not validate temperatures against measurement.</td>
+</tr>
+<tr>
+<td>Directional target search</td>
+<td>A positive requested hot-to-cool difference triggers coarse-grid trials over ratios 0.5–4, refines a bracket when present, then evaluates/refines candidates on the requested grid.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/analysis.py"><code>tune_gradient</code></a> selects the closest model result because fixed-voltage power makes monotonic response unsafe to assume. It reports an unmet target rather than extrapolating outside the allowed range. Search direction and opposite-bias cases are in <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/tests/test_organic_gradient.py"><code>test_organic_gradient.py</code></a>.</td>
+</tr>
+<tr>
+<td>Sensor-marker suggestions</td>
+<td>Accessible thermal cells are screened by board edge and center-to-copper keepaway; the hottest becomes a PTC candidate and a separated cell nearest average temperature becomes an NTC candidate.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/analysis.py"><code>_sensor_markers</code></a> reports estimated coordinates, temperature and center clearance. It does not model a footprint, pads, sensor self-heating or control dynamics. Marker/grid behavior is covered in <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/tests/test_organic_gradient.py"><code>test_organic_gradient.py</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/tests/test_preview.py"><code>test_preview.py</code></a>.</td>
+</tr>
+<tr>
+<td>Placement preflight</td>
+<td>Proposed PCB segments/vias are compared on shared copper layers with existing tracks, drawings, zones, pads, footprint graphics/fields and owned rule areas.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/placement.py"><code>validate_placement</code></a> uses the maximum saved global/netclass/local clearance and conservative existing-item bounding boxes before the exact proposed segment capsule check. Same-net copper is intentionally not exempt because it could bypass a series heater. Supported collision/refusal cases are in <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/tests/test_placement.py"><code>test_placement.py</code></a>. This guard does not replace KiCad DRC.</td>
+</tr>
+<tr>
+<td>Review, apply and recovery</td>
+<td>Preview records settings and a board fingerprint. Apply regenerates items, rechecks both, runs placement validation and adds the copper/vias to a named PCB group.</td>
+<td>The shared <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/generated.py"><code>ReviewedGeometry</code></a> lifecycle makes changed settings/board state stale, clears review after Apply and supports group-based undo/redo, including discovery of persistent heater groups. <a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_heater_magnetics.py"><code>test_heater_magnetics.py</code></a> checks use of that guarded lifecycle. Native copy/apply/reload/DRC exercises live in <a href="https://github.com/wayri/WayriCAD/blob/develop/tools/validate_marble_operations.py"><code>validate_marble_operations.py</code></a>; they are operational evidence, not heater thermal qualification.</td>
+</tr>
+<tr>
+<td>Foil and data export</td>
+<td>The reviewed segments become CSV/JSON or an SVG with millimetre view box, per-layer groups, round strokes and embedded design/material/electrical metadata.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/foil_export.py"><code>export_svg</code></a> emits positive conductor artwork and terminal coordinates without kerf/tool compensation. <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/tests/test_material_patterns.py"><code>test_material_patterns.py</code></a> checks the explicit convention and metadata. Non-copper output is not written to KiCad copper layers.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="research-standards-and-property-provenance">Research, standards and property provenance</h3>
+<ul>
+<li>
+<ol start="7" type="A">
+<li>
+<ol start="13" type="A">
+<li>Chaikin, <a href="https://doi.org/10.1016/0146-664X(74)90028-8">“An algorithm for high-speed curve generation”</a>, <em>Computer Graphics and Image Processing</em> 3(4), 1974, is the primary background for the organic route's repeated 25/75-percent corner cutting. The implementation uses only two passes and adds its own bounded sampling and copper-clearance checks.</li>
+</ol>
+</li>
+</ol>
+</li>
+<li><a href="https://www.ipc.org/TOC/IPC-2152.pdf">IPC-2152</a> is PCB current-capacity/thermal-background material. The tool does not implement IPC-2152 charts as its temperature solver, and citing the standard does not establish compliance.</li>
+<li>KiCad's official <a href="https://dev-docs.kicad.org/en/file-formats/sexpr-pcb/">board file format</a> describes the tracks, vias, layers, zones and groups consumed or created by placement/apply. Native DRC remains the authoritative KiCad geometry backend for the saved candidate, not a validation of heater temperature or safety.</li>
+<li>Copper, Nikrothal 80, INCONEL 600, MANGANIN and ISOTAN links in <a href="#materials-and-foil-export">Materials and foil export</a> are dependency/property sources. Preset tests verify transcription/interpolation behavior; only supplier or measured properties for the fabricated conductor establish applicable input data.</li>
+</ul>
+
+<div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>

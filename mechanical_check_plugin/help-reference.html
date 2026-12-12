@@ -1,0 +1,290 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WayriCAD Mechanical Check · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">WayriCAD Mechanical Check</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#wayricad-mechanical-check">WayriCAD Mechanical Check</a></li>
+<li><a href="#capabilities">Capabilities</a></li>
+<li><a href="#limitations">Limitations</a></li>
+<li><a href="#measured-local-benchmark-workflow-scope">Measured local benchmark &amp; workflow scope</a></li>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#review-findings-without-losing-the-board">Review findings without losing the board</a></li>
+<li><a href="#interboard-collision-workflow">Interboard collision workflow</a></li>
+<li><a href="#native-interface">Native interface</a></li>
+<li><a href="#quick-in-editor-screening">Quick in-editor screening</a></li>
+<li><a href="#runtime">Runtime</a></li>
+<li><a href="#cli">CLI</a></li>
+<li><a href="#checks-and-limits">Checks and limits</a></li>
+<li><a href="#implemented-methods-and-research-basis">Implemented methods and research basis</a></li>
+<li><a href="#source-and-validation">Source and validation</a></li>
+<li><a href="#inspect-3d-geometry">Inspect 3D geometry</a></li>
+<li><a href="#measure-clearance-and-inspect-nearby-parts">Measure clearance and inspect nearby parts</a></li>
+<li><a href="#global-height-limits-and-proximity-warnings">Global height limits and proximity warnings</a></li>
+<li><a href="#performance-and-validation">Performance and validation</a></li>
+<li><a href="#html-and-pdf-reports">HTML and PDF reports</a></li>
+</ul></div>
+<h2 id="wayricad-mechanical-check">WayriCAD Mechanical Check</h2>
+<p><strong>Saved results (updated source):</strong> exports retain complete JSON and meshes
+alongside HTML/CSV. Saved single-board scenes also include a portable
+<code>.pocket-kivi.json</code> companion. Live snapshots and multi-board scenes do not claim
+a single saved-PCB binding; scene coordinates remain explicit.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/POCKET_KIVI_EXPORT.md">Export workflow and limits</a>.</p>
+<img alt="WayriCAD Mechanical Check icon" height="96" loading="lazy" src="resources/icon-96.png" width="96"/>
+<table>
+<thead>
+<tr>
+<th>Start here</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Download and install</td>
+<td><a href="https://github.com/wayri/WayriCAD/releases/latest">Latest release</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/INSTALLATION.md">Installation guide</a></td>
+</tr>
+<tr>
+<td>First use</td>
+<td><a href="#review-findings-without-losing-the-board">Getting started</a></td>
+</tr>
+<tr>
+<td>Help</td>
+<td><a href="help.html">Offline help</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/COMPATIBILITY.md">Compatibility</a></td>
+</tr>
+<tr>
+<td>Command line</td>
+<td><code>wayricad tools run mechanical-check -- --help</code></td>
+</tr>
+</tbody>
+</table>
+<p>CLI scope: Saved-board 2D screening and optional exact-solid checks. The unified command requires the <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/TOOL_CLI_CATALOGUE.md">suite CLI installation</a>; installing this PCM plugin alone does not install the complete CLI suite.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="capabilities">Capabilities</h2>
+<ul>
+<li>Run a quick saved-board 2D footprint-envelope overlap and XY-clearance screen without FreeCAD.</li>
+<li>Use optional FreeCAD exact-solid intersection/distance checks with STEP models and enclosure geometry.</li>
+<li>Import a second saved PCB into the current board’s STEP coordinate frame, position it with X/Y/Z offset and Z rotation, and check exact interboard collisions or close approaches.</li>
+<li>Inspect each interboard finding in the 3D cutaway and exact X/Y/Z or custom-direction 2D section curves; the HTML/JSON report retains these sections.</li>
+<li>Review height/keepout rules, hardware and access envelopes, severity filters and reasoned waivers.</li>
+<li>Configure a circular PnP nozzle tip and wider head with a live dimensioned side view; review conservative tip/head access warnings in the offline report.</li>
+<li>Inspect local geometry/conflict surfaces and export HTML, JSON or CSV through the GUI or CLI.</li>
+<li>Measure any two modelled parts with exact surface witnesses, or use a point ruler between two picked surface locations. Hover shows the nearest measured part and its closest-approach line.</li>
+<li>Keep the whole board in view, switch between top/bottom/side/isometric views, and use reference labels, an orthographic scale, grid and persistent rulers.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="limitations">Limitations</h2>
+<ul>
+<li>Quick 2D mode is always incomplete for mechanical sign-off: it omits height, enclosure and exact solids, and can flag harmless bounding-box overlaps.</li>
+<li>Exact 3D checks require FreeCAD and usable models; model gaps and unconfirmed mounting intent prevent a complete pass.</li>
+<li>Hardware and assembly-access checks use conservative envelopes; static fit does not validate manufacturing processes or electrical DRC.</li>
+<li>Analysis uses the saved board, not unsaved edits. Native KiCad 11 extraction remains unverified.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="measured-local-benchmark-workflow-scope">Measured local benchmark &amp; workflow scope</h2>
+<ul>
+<li><strong>Local measurement</strong> (Windows 11, KiCad 10.0.6 Python): <code>&lt; 30 s</code> setup; <strong><code>17.68 s</code></strong> wall-clock CLI run (including KiCad STEP export, solid/height/clearance audit, and HTML/JSON/CSV report generation) on an 18-part board.</li>
+<li><strong>Scope vs. commercial tools</strong>: Full MCAD tools (SolidWorks, NX, Altium MCAD) handle parametric assemblies; Mechanical Check runs local, license-free STEP and 2D envelope screening directly from KiCad.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="overview">Overview</h2>
+<p>Local, read-only board mechanical validation with actual STEP conflict surfaces and offline reports.</p>
+<p>Install the independently built WayriCAD Mechanical Check ZIP with KiCad 10 Plugin and Content Manager. The IPC action opens a native window through installed KiCad 10 Python. Save PCB edits first: launch context identifies the saved file and does not capture unsaved changes. If context is unavailable, choose a board manually.</p>
+<p>The compact Board → Rules → Run → Review → Report navigation retains clearances, hardware, enclosure/zone rules, search, severity filters, 3D inspection, reasoned waivers, and HTML/JSON/CSV exports. Advanced geometry settings stay behind one button. The canvas uses a neutral background with actual solid geometry and conflict volumes.</p>
+<p>On Rules, enter the PnP <strong>tip radius</strong>, <strong>head radius</strong>, <strong>head setback</strong> above the pickup plane, and <strong>access travel</strong> in millimetres. The side-view diagram updates as values change. The head radius must be at least the tip radius, and setback cannot exceed travel. Exact 3D runs screen same-side obstacles against each circular section and identify which one triggered a warning. The HTML report shows the configured profile and a schematic obstacle for a selected nozzle warning; use the 3D viewer for actual locations. This is an access envelope, not a machine-path or certified nozzle simulation.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="review-findings-without-losing-the-board">Review findings without losing the board</h2>
+<p>Launch from PCB Editor and choose a finding, then use <strong>Locate in KiCad</strong> to select its primary-board footprints by UUID. A mixed finding lists any comparison-board or enclosure objects separately. The editor must still be showing the reviewed board revision.</p>
+<p>The saved-board window follows saves to the primary and comparison PCBs and their adjacent project/rule files. A change clears the old scene, findings and export, cancels a running check, and refreshes the primary footprint inventory. Mount settings follow surviving footprint UUIDs. Run checks again to rebuild the results.</p>
+<p>The review workspace keeps board inspection and finding navigation together. <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/MECHANICAL_REVIEW_UI.md">Validation and screenshot provenance</a>.</p>
+<p><img alt="Mechanical Check findings and 3D inspection" loading="lazy" src="help-review.png"/></p>
+<p>Actual KiCad/FreeCAD STEP-solid review of the public synthetic fixture. It deliberately has collisions, height violations and incomplete coverage; the picture is not a passed board audit.</p>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Give the board more room</td>
+<td>Toggle <strong>Findings / tools</strong> to hide the sidebar, or drag its divider. Drag the divider between the findings list and selected details too.</td>
+</tr>
+<tr>
+<td>Find an issue</td>
+<td>Search for a reference, rule or description. Multiple search words must all match. Choose <strong>Errors</strong>, <strong>Warnings</strong>, <strong>Waived</strong> or <strong>Open</strong>, and sort by priority, parts or rule.</td>
+</tr>
+<tr>
+<td>Review issues in order</td>
+<td>Use <strong>Previous / Next</strong>. The selected issue remains selected after sorting when it still matches.</td>
+</tr>
+<tr>
+<td>Inspect the contact</td>
+<td>Double-click a finding or click <strong>Focus finding</strong>. <strong>Isolate parts</strong> hides unrelated components; <strong>Fit board</strong> restores the assembly context.</td>
+</tr>
+<tr>
+<td>Preserve a manual camera view</td>
+<td>Turn off <strong>Frame parts when selecting a finding</strong>. Search/sort keeps the camera when the same finding remains selected.</td>
+</tr>
+<tr>
+<td>Cross-select from 3D</td>
+<td>Click a part to select its first finding in the visible filtered list and show the part's dimension card. The camera stays where it is.</td>
+</tr>
+<tr>
+<td>Measure geometry</td>
+<td>Open <strong>Measure</strong> for part gaps, surface points, CAD edges or body centers. <strong>Display</strong> contains cutaway, transparency, sections and PNG export.</td>
+</tr>
+<tr>
+<td>Use keyboard help</td>
+<td><strong>Ctrl+F</strong> opens findings search. <strong>F1</strong> opens the bundled guide. In supported tables, <strong>Ctrl+Shift+Enter</strong> reads complete row values.</td>
+</tr>
+</tbody>
+</table>
+<p>Errors and Warnings show unwaived findings; Waived remains a separate review filter. Filtering to zero findings clears the old 3D highlight and disables issue actions. A clean filtered list does not establish a pass: coverage gaps and the overall report status remain visible.</p>
+<p>Board, Rules and Report pages scroll on smaller screens. <strong>Compare another board</strong> and <strong>Hardware, nozzle and section options</strong> keep optional setup out of the main flow. Expand hardware options to confirm mounting intent; hiding that section does not waive any check.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="interboard-collision-workflow">Interboard collision workflow</h2>
+<ol>
+<li>Save both KiCad boards. Open <strong>Mechanical Check</strong> from the current board and choose <strong>Exact 3D solids</strong>.</li>
+<li>On <strong>Board</strong>, choose the <strong>Comparison board</strong>. Enter its X/Y/Z translation in millimetres relative to the current board’s KiCad STEP export origin and its rotation about the CAD Z axis. This placement is an assembly assumption; the plugin does not infer connector mating or mounting-hole alignment.</li>
+<li>On <strong>Rules</strong>, set the minimum 3D clearance. Optionally enter a nonzero custom section-plane normal such as <code>1,1,0</code>. Run the check. It exports each board independently, then applies the configured transform to the comparison board’s STEP solids.</li>
+<li>In <strong>Review</strong>, select an <code>interboard.collision</code> or <code>interboard.clearance</code> finding. The comparison board is blue/orange and its references begin <code>Other:</code>. Enable <strong>Cutaway PCB</strong>, choose X, Y, Z or Custom and adjust the section offset to scan through the contact. <strong>2D section…</strong> shows exact STEP intersection curves through the finding for that direction.</li>
+<li>Export the HTML/JSON/CSV report. The HTML includes the selected finding’s exact 2D section curves and a cutaway control; JSON retains placement and section geometry without the comparison board’s local path. Re-run after changing either board or the placement.</li>
+</ol>
+<p>The two source board files are read only and independently hashed. Missing STEP models or a missing board substrate are coverage gaps, never a pass. Only static placed solids are checked: mating alignment, motion during assembly, cables, flexible sections and manufacturing tolerances need separate review. The custom direction is set before Run so its exact section curves are generated by FreeCAD; the 3D cutaway offset can be adjusted afterward. Quick 2D mode does not accept a comparison board.</p>
+<p>For CLI use, create a rules JSON file with <code>"comparison_board": {"path": "C:/Projects/Example/other.kicad_pcb", "translation_mm": [0, 0, 8], "rotation_deg": 0}</code> and <code>"section_normal": [1, 1, 0]</code>, then run the usual <code>python launch.py current.kicad_pcb --rules rules.json --output reports</code> command. Relative comparison paths resolve from the current board’s directory.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="native-interface">Native interface</h2>
+<p><img alt="Native WayriCAD Mechanical Check window" loading="lazy" src="help-workflow.png"/></p>
+<p>Saved-board setup using a small validation fixture. Model coverage and exact-solid findings are assessed after Run.</p>
+<p>The installed package includes <a href="help.html">offline help</a> with its workflow and limitations.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="quick-in-editor-screening">Quick in-editor screening</h2>
+<p>Choose <strong>Quick 2D footprint screen (no FreeCAD)</strong> on the Board page, then Run. The saved originating board is screened for same-side footprint bounding-box overlap and XY clearance. DNP filtering, searchable findings, native geometry preview and HTML/JSON/CSV reports work in this mode. No STEP models are resolved or copied.</p>
+<p><img alt="Native 2D envelope review" loading="lazy" src="help-quick2d.png"/></p>
+<p>This conservative screen can report harmless bounding-box overlap, particularly for rotated parts. It is <strong>always INCOMPLETE for mechanical sign-off</strong>: height, enclosure, exact solid interference, hardware and assembly access are unchecked. Opposite-side components are not compared. Choose <strong>Exact 3D solids</strong> for the existing detailed FreeCAD workflow; that mode remains the default. CLI rules use <code>"mode": "quick2d"</code> or <code>"mode": "exact3d"</code>.</p>
+<p>The pictured synthetic fixture uses a 20 mm proximity warning threshold to demonstrate the markers: nine warnings across six footprint envelopes, including seven optional proximity findings. No STEP export or FreeCAD analysis runs in this mode, and the source hash remains unchanged.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="runtime">Runtime</h2>
+<ul>
+<li>Python 3.10+ CLI; the IPC environment uses <code>kicad-python&gt;=0.8,&lt;0.9</code>.</li>
+<li>KiCad 10 Python with <code>pcbnew</code>, <code>wxPython</code> and <code>PyOpenGL</code> for extraction/native UI, plus <code>kicad-cli</code> STEP export.</li>
+<li><strong>Exact 3D mode only:</strong> FreeCAD Python with <code>FreeCAD</code>, <code>Part</code> and <code>Import</code> for Open CASCADE solid checks.</li>
+</ul>
+<p>The following launcher correction is in development source; published 3.6.32
+packages predate it. <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/MECHANICAL_OPENGL_STARTUP_2026-10-26.md">Validation</a>.</p>
+<p>The IPC launcher, standalone <code>--gui</code>/<code>--review</code> commands and optional native action
+prepare PyOpenGL in a private dependency environment when needed, then open the
+viewer in a separate process. KiCad's Python installation is not modified. Setup
+checks both <code>OpenGL.GL</code> and <code>OpenGL.GLU</code>; a setup failure reports its log path.
+See <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/RUNTIME_SETUP.md">runtime setup</a> for offline wheels and
+proxy configuration. Saved-board command-line analysis does not require OpenGL.</p>
+<p><code>python launch.py --doctor</code> prints executable discovery. Set <code>WAYRICAD_MECHANICAL_KICAD_CLI</code>, <code>WAYRICAD_MECHANICAL_KICAD_PYTHON</code>, or <code>WAYRICAD_MECHANICAL_FREECAD_PYTHON</code> to override paths. The Windows auto-discovery intentionally selects KiCad 10 because the extraction worker uses SWIG. KiCad 11 live integration and extraction are unverified; installation metadata does not claim runtime certification.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="cli">CLI</h2>
+<pre><code class="language-powershell">python launch.py --init-rules rules.json
+python launch.py board.kicad_pcb --rules rules.json --output reports
+&amp; 'C:/Program Files/KiCad/10.0/bin/python.exe' launch.py --gui
+</code></pre>
+<p>Exit codes: 0 passed/waived, 1 runtime/configuration failure, 2 review required, 3 incomplete coverage. Every completed run can produce a unique timestamped report folder; HTML contains its own viewer assets, without CDN/network access.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="checks-and-limits">Checks and limits</h2>
+<p>Exact solid intersection/distance, component-to-enclosure and PCB fit, top/bottom heights, regional heights and rectangular keepouts are included. Hardware/copper-pad proximity, screw/washer/tool/nozzle access and independent XY/Z allowances are conservative envelopes, visibly reported as such. Model gaps and unconfirmed mounting intent prevent a pass even if findings are waived. See <a href="help.html">local help</a> for coordinates and workflow. Static fit checks do not replace electrical DRC or validate manufacturing processes.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="implemented-methods-and-research-basis">Implemented methods and research basis</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Implementation and units</th>
+<th>Evidence boundary and limits</th>
+<th>Source and tests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Saved-board extraction</td>
+<td>A native KiCad worker extracts footprint identity, side, 2D bounds, model transforms, board outline/thickness, pads and source hashes; <code>kicad-cli</code> exports STEP for the same saved revision. Missing/failed models remain coverage gaps.</td>
+<td>Unsaved editor state is outside the analysis. STEP placement is accepted as saved intent; material tolerances and flexible objects are not inferred.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/src/wayricad_mechanical/extract.py">extract.py</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/src/wayricad_mechanical/snapshot_worker.py">snapshot_worker.py</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/tests/test_pipeline.py">pipeline tests</a></td>
+</tr>
+<tr>
+<td>Quick 2D screen</td>
+<td>Same-side axis-aligned footprint envelopes use per-axis interval gaps and Euclidean gap <code>sqrt(dx²+dy²)</code> in mm. An adaptive sweep broad phase retains all pairs whose boxes can be within the requested XY threshold.</td>
+<td>This is deliberately conservative: rotated/concave bodies can be false positives; height, enclosure and solid intersection are unavailable and the result stays incomplete.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/src/wayricad_mechanical/quick.py">quick.py</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/src/wayricad_mechanical/findings.py">findings.py</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/tests/test_quick.py">test_quick.py</a></td>
+</tr>
+<tr>
+<td>Exact solid collision and clearance</td>
+<td>Bounding boxes prune impossible pairs; FreeCAD/Open CASCADE <code>distToShape</code> returns minimum surface distance and witness points. At contact, Boolean common supplies intersection volume and conflict geometry; positive volume above <code>volume_tolerance_mm3</code> is a collision, otherwise distance is compared with the mm clearance. Open CASCADE documents the underlying <a href="https://occt3d.com/dev/doc/refman/html/class_b_rep_extrema___dist_shape_shape.html">minimum-distance query</a> and <a href="https://occt3d.com/dev/doc/refman/html/class_b_rep_algo_a_p_i___common.html">Boolean common</a>.</td>
+<td>Kernel failure or missing finite witnesses remains unknown, never zero or pass. A zero surface distance without sufficient positive overlap is contact/clearance evidence, not invented penetration.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/src/wayricad_mechanical/solid_worker.py">solid_worker.py</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/src/wayricad_mechanical/proximity.py">proximity.py</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/tests/test_pipeline.py">test_pipeline.py</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/tests/test_measurements.py">test_measurements.py</a></td>
+</tr>
+<tr>
+<td>Nearest-part proof</td>
+<td>A longest-axis bounds tree is traversed by increasing AABB-distance lower bound. Exact/cached surface queries continue until every remaining lower bound is no better than the best witness; any failed query whose lower bound could win prevents a nearest claim. Full collision screening remains separate.</td>
+<td>The tree accelerates queries but does not substitute box distance for solid distance. Eligibility filters exclude board/enclosure or opposite-side items where the workflow requires it.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/src/wayricad_mechanical/proximity.py">proximity.py</a>, brute-force/random/dense comparisons in <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/tests/test_measurements.py">test_measurements.py</a></td>
+</tr>
+<tr>
+<td>Heights, keepouts and access envelopes</td>
+<td>Top height is <code>max(0, zmax − board_thickness)</code> and bottom height is <code>max(0, −zmin)</code>. Regional height/rectangular keepout checks use board/CAD coordinate transforms. Hardware allowances are cylinders/boxes; the PnP model is two coaxial circular sections (tip and head) over configured Z ranges, screened against obstacle bounds.</td>
+<td>Axis-aligned extents and nozzle/hardware envelopes are conservative; they do not model mass, compliance, assembly sequence or machine motion.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/src/wayricad_mechanical/solid_worker.py">solid_worker.py</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/tests/test_height_proximity.py">test_height_proximity.py</a> and stepped-nozzle cases in <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/tests/test_core.py">test_core.py</a></td>
+</tr>
+<tr>
+<td>Interboard transforms and sections</td>
+<td>The comparison assembly receives the explicit XYZ translation and Z rotation before the same exact pair checks. For each finding, Open CASCADE sections each solid with X/Y/Z and optional custom planes; report curves remain in the placed assembly frame.</td>
+<td>Connector mating and mounting alignment are user-entered assumptions. Sections are diagnostic slices, not swept-volume checks.</td>
+<td><code>interboard_checks</code>/<code>sections_for_pair</code> in <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/src/wayricad_mechanical/solid_worker.py">solid_worker.py</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/tests/test_interboard.py">test_interboard.py</a></td>
+</tr>
+<tr>
+<td>Feature and point measurements</td>
+<td>Minimum part/edge distances use immutable BREP curves/surfaces and kernel witnesses. Body centers are volume-weighted geometric centroids, <code>Σ(Vᵢcᵢ)/ΣVᵢ</code>, in mm; point rulers use Euclidean distance between picked tessellation points.</td>
+<td>Tessellation is only for display/picking; it is explicitly approximate. Geometric centroid is not center of mass. Invalid witness/distance disagreement is rejected.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/src/wayricad_mechanical/feature_geometry.py">feature_geometry.py</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/tests/test_feature_measurements.py">test_feature_measurements.py</a></td>
+</tr>
+</tbody>
+</table>
+<p>The exact distance, Boolean and section results come from the documented CAD
+kernel operations. Pair scheduling, bounds trees, access envelopes and review
+policy are WayriCAD-specific engineering heuristics; they are not presented as
+certified collision, tolerance-stack or process simulation research.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="source-and-validation">Source and validation</h2>
+<p>Integrated from the user-provided <code>3d-interference-check</code> project (3Dvalid 0.1.0), with original MIT <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/LICENSE">license</a> preserved. <a href="https://github.com/wayri/WayriCAD/blob/develop/mechanical_check_plugin/PROVENANCE.md">Provenance</a> records the import. No Marble checkout, source screenshots, third-party model libraries, generated reports or build artifacts are included. The small synthetic test board references external KiCad libraries.</p>
+<p>Run <code>python -m unittest discover -s mechanical_check_plugin/tests -v</code> from the suite root. Pure checks run without CAD; native pipeline tests require KiCad, FreeCAD and the installed model library. Runtime verification details are reported by the suite validation record.</p>
+<h3 id="inspect-3d-geometry">Inspect 3D geometry</h3>
+<p>The Review workspace gives the board most of the window, with measurements and findings in a resizable sidebar. <strong>Fit board</strong> retains framing during window resize, orbit and sidebar changes. Manual pan and zoom hold the camera until the next fit. The toolbar identifies the loaded geometry. <strong>Load 3D models</strong> runs the exact STEP analysis from a Quick 2D result; after that, <strong>3D view</strong> restores the orbitable solid assembly. If FreeCAD is missing, the action opens Board setup with an explanation. Changing camera views never turns 2D envelopes into component solids.</p>
+<p>Drag to orbit, right-drag to pan and use the wheel to zoom. Hover over visible solid triangles for the component reference and XYZ position; click to select, or Ctrl-click to pin a surface probe. Section clipping and isolated-part visibility apply to picking. Offline HTML includes a clearable probe list. These coordinate probes do not alter either board or create new collision findings.</p>
+<p>Native labels show the active ruler, hovered closest approach and selected/hovered parts. Saved ruler lines remain visible; label placement respects the viewport and scale bar, and omits crowded labels. Grid and PCB transparency start off. Display contains advanced view controls and <strong>Save view…</strong>, which exports the rendered view directly to an opaque PNG. Help images can be clicked to inspect their original pixels in a scrollable window.</p>
+<p>Click a part in <strong>Select / orbit</strong> to open its dimension card: CAD X/Y/Z extents and ranges, solid volume, geometric volume centroid and edge count when available. Extents are axis aligned in the saved assembly coordinates; they are not a local oriented bounding box or manufacturing dimensions. Missing metrics remain unavailable.</p>
+<p>The measurement selector includes <strong>Point → point</strong>, <strong>Edge → edge</strong>, <strong>Point → edge</strong>, <strong>Body center → center</strong> and <strong>Minimum part gap</strong>. In exact 3D, hover highlights selectable CAD edges; click two edges, or choose references and their one-based Edge A/B numbers in the sidebar. Two different edges of the same body are supported. For point-to-edge, click the first surface point, then click an edge or enter Part B / Edge B. For body centers, click two bodies or choose their references. Curved-edge distances use the CAD kernel and show the shortest witness line. Body centers are geometric volume centroids using uniform volume weighting, without density or mass properties. Minimum part gap remains a separate whole-surface query.</p>
+<p>Picked surface points come from the display tessellation; their approximation is stated in the readout. Sampled CAD curves support highlighting/picking only, while exact edge indices resolve against immutable BREP copies. Display sampling is bounded; edges without display samples remain listed by number for manual queries. Older reports without feature inspection require a new native Run. Portable reports preserve and display saved feature rulers, but cannot create arbitrary new exact edge measurements without the native CAD cache.</p>
+<h3 id="measure-clearance-and-inspect-nearby-parts">Measure clearance and inspect nearby parts</h3>
+<p>After <strong>Run</strong>, choose <strong>Minimum part gap</strong> and click two different parts, or type their references in <strong>Part A / Part B</strong> and choose <strong>Measure</strong>. Exact 3D mode computes the shortest surface distance using the already transformed solid geometry; it does not re-export either PCB. The ruler joins the two closest witness points, and the readout includes distance, evidence and ΔX/ΔY/ΔZ in millimetres. A zero gap means touching or overlapping geometry; positive intersection volume is reported separately when available. Missing models or failed geometry queries remain unavailable.</p>
+<p>Choose <strong>Point → point</strong> to click any two visible surface locations, including two points on one part. This measures the straight-line distance between the picked tessellated points; it is not a minimum part clearance. Green rulers persist until <strong>Clear</strong>, while the orange hover ruler shows the nearest eligible part found by the analysis. Hover information describes the saved analysis snapshot. Live part queries reject changed boards, models or enclosure files and request a new Run.</p>
+<p><strong>Fit</strong> restores the full assembly; <strong>Focus contact</strong> in Display centers a finding. <strong>Top</strong>, <strong>Bottom</strong> and <strong>Side</strong> use orthographic projection with a millimetre scale; <strong>3D view</strong> restores perspective, whose scale is marked “at view center.” Selected/hovered reference labels can be toggled in Display. <strong>Isolate selected parts</strong> is optional. Rulers appear through surfaces so their witness positions remain visible; use cutaway or a section view to inspect the geometry around them.</p>
+<p>Quick 2D shows the saved Edge.Cuts outline, including cutouts and sampled curves, as unfilled contour lines. It measures same-side axis-aligned footprint envelopes, not actual part surfaces. Invalid or missing outlines are reported as unavailable instead of inventing a rectangle. Exact 3D retains its STEP substrate and solid models.</p>
+<p>Exported HTML/JSON preserves measured pairs and point rulers. The offline viewer can display saved pair distances and create new point rulers; an arbitrary uncached part pair requires a new native run. “Nearest known measured pair” in an older report is distinct from a proven nearest part. Imported reports do not retain the private live geometry cache.</p>
+<h3 id="global-height-limits-and-proximity-warnings">Global height limits and proximity warnings</h3>
+<p>On <strong>Rules → Global board limits</strong>, set <strong>Max top height</strong> and <strong>Max bottom height</strong> in millimetres. Heights are measured outward from the corresponding PCB face: top <code>max(0, zmax − board thickness)</code>, bottom <code>max(0, −zmin)</code>. Every primary component solid is checked on both sides, including through-hole tails and other opposite-side protrusions. Different sides have separate findings. The limits include model placement/standoff; a zero height limit permits no protrusion. Missing models remain unchecked coverage, and Quick 2D cannot establish height.</p>
+<p>Violating parts appear red with an excess label such as <code>J1 top +0.8 mm</code>. Select the finding or hover/click the part to inspect the height, maximum and excess. Height markers show the CAD envelope beyond the threshold; curved geometry can have conservative bounds, and these markers are not closest-surface witnesses. Labels avoid overlap and are bounded on dense boards; every violation remains in the findings table, and selected/hovered parts get label priority. Display can hide <strong>Violation / proximity markers</strong>. Waived findings retain their recorded measurements but do not mark parts as active violations.</p>
+<p><strong>Proximity warning</strong> sets an optional soft gap threshold; <code>0</code> disables it. Exact 3D warns for component-to-component surface gaps below that threshold while preserving collision and hard-clearance findings. Quick 2D uses same-side footprint-envelope gaps and explicitly retains its conservative evidence. Warning parts appear amber; select a proximity finding for its measured witness line or hover for the gap and warning threshold. Comparison-board and enclosure checks keep their existing clearance rules. Settings and exports preserve the threshold as <code>proximity_warning_mm</code>.</p>
+<h3 id="performance-and-validation">Performance and validation</h3>
+<p>The collision broad phase adapts its sweep axis to the assembly. Nearest-part search uses a bounds tree and cached surface distances; full collision screening still examines every potentially colliding pair. Native and offline picking use triangle indices, and viewers reuse GPU buffers. These optimizations preserve exact geometry checks rather than substituting bounding-box gaps for solid distances.</p>
+<p>An 80-solid FreeCAD fixture produced the same nearest distances as an all-pairs reference, using 64 exact queries instead of 3,160 on the spaced arrangement. This is a nearest-search benchmark, not a whole-board runtime guarantee; dense collision analysis and expensive imported geometry can still take longer. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/MECHANICAL_INSPECTION.md">inspection validation</a> for analytical, native and package checks.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="html-and-pdf-reports">HTML and PDF reports</h2>
+<p>Use <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/REPORTS.md">the common report workflow</a> to save HTML as PDF, or render this tool's saved JSON as readable HTML/PDF tables. The direct PDF exporter retains text, tables and embedded PNG/JPEG figures; interactive-only views are listed explicitly and remain available in HTML. Install the optional <code>reports</code> extra only in the interpreter performing PDF export.</p>
+
+<div class="wc-bar"><a href="help.html">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>

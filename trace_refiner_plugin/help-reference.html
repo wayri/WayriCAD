@@ -1,0 +1,457 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WayriCAD Trace Refiner · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">WayriCAD Trace Refiner</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#wayricad-trace-refiner">WayriCAD Trace Refiner</a></li>
+<li><a href="#kicad-11-overlap-and-maintenance">KiCad 11 overlap and maintenance</a></li>
+<li><a href="#native-workflow-compare-validate-and-apply">Native workflow: compare, validate and apply</a></li>
+<li><a href="#earlier-routing-and-review-examples">Earlier routing and review examples</a></li>
+<li><a href="#use">Use</a></li>
+<li><a href="#center-pad-and-via-contacts">Center pad and via contacts</a></li>
+<li><a href="#choosing-the-bounds">Choosing the bounds</a></li>
+<li><a href="#reading-the-result">Reading the result</a></li>
+<li><a href="#review-and-choose-changes">Review and choose changes</a></li>
+<li><a href="#what-is-protected">What is protected</a></li>
+<li><a href="#implemented-methods-and-research-basis">Implemented methods and research basis</a></li>
+<li><a href="#command-line">Command line</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+<li><a href="#pcb-navigation-and-refresh">PCB navigation and refresh</a></li>
+<li><a href="#validation">Validation</a></li>
+<li><a href="#install-and-compatibility">Install and compatibility</a></li>
+<li><a href="#faster-viewport">Faster viewport</a></li>
+<li><a href="#geometry-and-performance-changes-in-0.2.0">Geometry and performance changes in 0.2.0</a></li>
+<li><a href="#resize-the-workspace-and-find-help">Resize the workspace and find help</a></li>
+<li><a href="#comparing-proposed-routes">Comparing proposed routes</a></li>
+<li><a href="#workspace-shortcuts">Workspace shortcuts</a></li>
+</ul></div>
+<h2 id="wayricad-trace-refiner">WayriCAD Trace Refiner</h2>
+<img alt="Trace Refiner icon" height="64" loading="lazy" src="icon.png" width="64"/>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="kicad-11-overlap-and-maintenance">KiCad 11 overlap and maintenance</h2>
+<p><strong>Under consideration for reduced maintenance or eventual deprecation.</strong> KiCad 11 is still in development. This plugin is available in WayriCAD 5.2.0 while the native workflow and remaining differences are reviewed.</p>
+<p><strong>Native KiCad workflow.</strong> PCB Editor’s Tools → Cleanup Tracks &amp; Vias merges collinear segments and removes redundant or dangling copper within its selected scope. <a href="https://docs.kicad.org/master/en/pcbnew/pcbnew.html#cleaning-up-tracks-and-vias">KiCad reference</a></p>
+<p><strong>What this plugin adds.</strong> Review before/after geometry for jog refinement and same-net pad/via endpoint centering, then validate connectivity and DRC before applying.</p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/docs/KICAD11_FEATURE_PARITY.md">Full workflow parity checklist</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/README.md#kicad-11-native-feature-overlap">Suite maintenance review</a></p>
+<p>Use <strong>Focus view</strong> beside Compare to give Before, After or Side by side more space. <strong>Exit focus</strong> restores setup and proposals.</p>
+<p>Remove small routing jogs or center off-center track contacts on an open KiCad 10 PCB. Choose <strong>Routing jogs</strong> or the separate <strong>Pad / via centering</strong> tab, preview the changes, validate them with native KiCad connectivity and DRC, then apply. This tool adjusts existing tracks; it does not route missing connections or tune signals.</p>
+<table>
+<thead>
+<tr>
+<th>Start here</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/wayri/WayriCAD/releases/latest">Latest release</a></td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/docs/INSTALLATION.md">Install</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/TOOL_CLI_CATALOGUE.md">Suite CLI</a></td>
+</tr>
+<tr>
+<td><a href="#use">Preview → Validate → Apply</a></td>
+<td><a href="#command-line">Command line</a></td>
+</tr>
+<tr>
+<td><a href="#comparing-proposed-routes">Compare old and new routing</a></td>
+<td><a href="#what-is-protected">Protected geometry</a></td>
+</tr>
+<tr>
+<td><a href="#center-pad-and-via-contacts">Center pad/via contacts</a></td>
+<td><a href="#troubleshooting">Troubleshooting</a> · <a href="help.html">Offline help</a></td>
+</tr>
+</tbody>
+</table>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="native-workflow-compare-validate-and-apply">Native workflow: compare, validate and apply</h2>
+<p><img alt="Validated routing shown side by side" loading="lazy" src="help-validated-comparison.png"/></p>
+<p>Actual Windows / KiCad 10.0.6 window on a disposable two-pad fixture. Amber is
+the original route; teal is the proposed replacement. Five segments become one,
+with 0.1243 mm shortening, within the selected 0.20 mm displacement and 0.30 mm
+shortening limits. Native validation reported unchanged terminal connectivity
+and <strong>zero new DRC findings</strong>; two baseline findings remained in both reports.
+The saved source was unchanged during preview and validation.</p>
+<p><img alt="Successful refinement with Undo available" loading="lazy" src="help-applied-refinement.png"/></p>
+<p>After explicit Apply, the proposal table is cleared and both comparison panes
+show the current, refined board context. The native status confirms Apply and
+offers Undo. This run retained the first source track UUID, checked native
+connectivity, and restored all five original tracks with Undo. These are source
+window checks on a synthetic fixture, not a claim that a user board or installed
+editor session was qualified. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/ROUTING_README_SCREENSHOTS_2026-10-23.md">capture provenance and checks</a>.</p>
+<h3 id="earlier-routing-and-review-examples">Earlier routing and review examples</h3>
+<p><img alt="Native Trace Refiner preview" loading="lazy" src="help-workflow.png"/></p>
+<p>The screenshot uses a disposable routing fixture. Amber and teal show centreline changes; grey is surrounding routing. It is a native window capture, not a result from your board.</p>
+<p><img alt="Proposal metrics and focused review" loading="lazy" src="help-review.png"/></p>
+<p>The 0.2.0 native fixture capture shows per-chain metrics, click-to-focus highlighting and proposal exclusion. Neither screenshot is a result from a user board.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="use">Use</h2>
+<ol>
+<li>Refill zones, then save the PCB and matching project. Save Board Setup changes first so validation uses the intended <code>.kicad_pro</code> and <code>.kicad_dru</code>.</li>
+<li>Open <strong>WayriCAD Trace Refiner</strong>. Choose a scope below and optionally restrict copper layers.</li>
+<li>Set <strong>Maximum displacement</strong> and <strong>Maximum shortening / chain</strong>, both in mm. Defaults are 0.10 mm. These are geometric bounds, not timing or impedance tolerances. Add any tuned or critical net names to <strong>Protected nets</strong>.</li>
+<li>Click <strong>Preview</strong>. Amber shows original chains, teal shows proposed replacements. Wheel zooms, drag pans and double-click fits. A bounded search may leave routing unchanged.</li>
+<li>Click <strong>Validate candidate</strong>. The tool serializes detached copies of the current live geometry, copies the matching saved project/rule files, checks native pad/via/zone connectivity, refills candidate zones for DRC and compares before/after native reports. Validation runs in a separate native Python process with cancellation and a six-minute timeout. The live PCB is not edited during validation. Core copper collision/dimension checks are enabled in the disposable validation project even if disabled in your saved settings; the original project is unchanged. Cancellation or any failed check blocks Apply.</li>
+<li>Click <strong>Apply refinement</strong>. Inspect routing, refill zones and run final KiCad DRC before saving. This window provides <strong>Undo</strong> and <strong>Redo</strong>. Closing it discards that operation history; ordinary PCB Editor Undo is not claimed.</li>
+</ol>
+<h3 id="center-pad-and-via-contacts">Center pad and via contacts</h3>
+<ol>
+<li>Open <strong>Pad / via centering</strong>. Choose selected tracks, selected nets, net filters/classes or the whole board, and optionally restrict layers.</li>
+<li>Set <strong>Maximum contact centering shift</strong>. The initial limit is 0.25 mm; the permitted range is greater than zero and at most 2 mm. This is a movement bound, not permission to bridge a gap or ignore clearance.</li>
+<li>Click <strong>Preview</strong>. The proposal moves an eligible straight-track endpoint to the center of an unambiguous same-net pad or via it already contacts. Pads, vias, footprints, layers and widths remain fixed. Already centered contacts need no change.</li>
+<li>Inspect the amber/teal overlay and preservation reasons. Centering can increase trace length; the signed <strong>Shorter mm</strong> column is negative when it does. Routing-jog displacement and shortening controls do not govern this separate mode.</li>
+<li>Click <strong>Validate candidate</strong>, then <strong>Apply contact centering</strong>. Apply remains blocked until native terminal connectivity and before/after DRC checks succeed. Undo/Redo uses the same source-bound history as jog refinement.</li>
+</ol>
+<p>The native <strong>Track endpoint not centered on via</strong> finding is a repair target for this mode. Validation enables that rule in disposable copies, verifies the exact reviewed track/via contact and requires the candidate to remove the finding. Other affected-track errors still block Apply. Copied project/custom rules are preserved during validation serialization.</p>
+<p>This is endpoint centering, not a general unconnected-net repair. Ambiguous contacts, uncertain pad geometry, branch/interior contacts and protected or detected tuning routing remain unchanged. A native DRC marker can have other causes; inspect the reported reason rather than assuming every marker is an off-center endpoint.</p>
+<p><img alt="Native pad/via centering tab" loading="lazy" src="help-centering.png"/></p>
+<p>Actual KiCad 10 native window on a disposable two-pad fixture after validation.
+The focused preview shows the fixed gold pad and teal centered track; no user
+project appears in this capture. The image is stored as opaque RGB without
+altering the displayed geometry or results.</p>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>What it includes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Selected tracks</td>
+<td>Selected straight tracks only; selection boundaries stay fixed</td>
+</tr>
+<tr>
+<td>Selected nets</td>
+<td>Nets of selected tracks, vias, pads or parts</td>
+</tr>
+<tr>
+<td>Whole board</td>
+<td>Eligible straight tracks on permitted layers</td>
+</tr>
+<tr>
+<td>Net filters</td>
+<td>Checked net names; search narrows the list without clearing checked choices</td>
+</tr>
+<tr>
+<td>Net groups</td>
+<td>Checked native net classes; combine with a layer filter</td>
+</tr>
+</tbody>
+</table>
+<p>No checked layers means all enabled copper layers. Grouped and locked tracks are always preserved. Net groups here means native <strong>net classes</strong>, not component groups.</p>
+<h3 id="choosing-the-bounds">Choosing the bounds</h3>
+<p>Start with a few selected tracks or one net and inspect the preview before expanding the scope. A 0.03 mm jog can fit inside a 0.05 mm displacement bound; a 0.005 mm bound will preserve that jog. A larger bound permits more movement, but does not force a change. Both controls must be greater than zero and at most 1 mm.</p>
+<p><strong>Maximum displacement</strong> limits centreline distance in both directions: every part of the original chain must remain near the replacement, and every part of the replacement must remain near the original. This is checked again after rounding to KiCad coordinates. It is separate from the copper clearance enforced by DRC.</p>
+<p><strong>Maximum shortening / chain</strong> limits the total length removed from one connected eligible chain, including all local cleanup windows in that chain. It is an absolute distance, not a percentage or a board-wide budget. A 0.10 mm setting can permit up to that amount on each of several independent chains. Replacements do not deliberately add length; floating-point equality is handled at sub-nanometre scale.</p>
+<p>Eligible chains contain connected straight tracks with the same net, layer and width. Each local cleanup considers only a small window, replacing it with a straight segment or a single bend using horizontal, vertical or 45-degree legs. Larger necessary turns remain. Collinear subdivisions can disappear even when there is no visible displacement or meaningful length reduction.</p>
+<h3 id="reading-the-result">Reading the result</h3>
+<p>The table lists proposed chains and explicit preservation notices. A proposal is a complete replacement chain; amber and teal can overlap when only redundant segment boundaries disappear. Pan or zoom to inspect short jogs. A preservation notice describes a condition encountered by the planner, not every track excluded by scope or protection.</p>
+<p>An empty preview is a valid result. It can mean the selected routing is already simple, the shortening/displacement budget is too small, a protection applies, or the bounded geometry check cannot prove a suitable replacement. Preview approval does not enable Apply until validation succeeds.</p>
+<p>Changing scope, checked nets, classes, layers or numeric inputs clears the preview. Changing the board, its relevant selection, live Board Setup dimensions/net classes or saved project/rule files invalidates source-bound operations. Save the intended settings and preview again rather than reusing an old proposal.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="review-and-choose-changes">Review and choose changes</h2>
+<p>The review table shows the layer, original and proposed lengths, shortening in
+mm, and segment counts for each chain. Click a proposed row to focus and
+highlight that chain in the preview. This does not change the PCB selection or
+copper. Hover over rows for full hierarchical net names and preservation reasons.</p>
+<p>Select one or more proposed rows, then <strong>Exclude selected</strong> to leave those chains
+unchanged. Preserved notices cannot be excluded as if they were proposals. Every
+subset edit clears the old validation evidence and disables Apply: <strong>Validate
+candidate</strong> checks the retained subset again. Excluding everything gives a valid
+empty preview with no writes. This is useful when a baseline DRC finding belongs
+to one proposal and the other chains can be reviewed separately; it never skips
+DRC checks for the remaining changes.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="what-is-protected">What is protected</h2>
+<ul>
+<li>In Routing jogs mode, chain endpoints and pad/via contacts. Centering mode explicitly permits only the reviewed terminal endpoint moves. Both modes protect branch junctions, net ownership, width boundaries and original copper layers.</li>
+<li>Vias, arcs, grouped routing, locked tracks and repeated tuning meanders.</li>
+<li>Native differential-pair names ending in <code>_P</code>, <code>_N</code>, <code>+</code> or <code>-</code>, numbered P/N counterparts found on the board, plus editable protected wildcards. Initial wildcards protect common clock, DDR, USB, PCIe, LVDS, RF and CAN names. Names alone cannot identify all design intent: protect any other critical or tuned nets yourself.</li>
+<li>Boards with saved custom length, skew or differential-pair gap/uncoupled constraints are blocked in the current implementation. It does not infer a safe pair/skew update.</li>
+<li>A baseline with 199 or more findings of any one type is blocked conservatively: potentially capped native reports cannot prove a reliable no-new-findings comparison. Resolve those existing findings first.</li>
+<li>Chains with existing native DRC findings are not changed, except a verified <strong>Track endpoint not centered on via</strong> finding for the exact contact reviewed in centering mode. That finding must disappear; other affected-track baseline errors and all new DRC/unconnected findings block the entire candidate. Narrow the scope if an otherwise valid proposal shares a batch with an unsafe one.</li>
+</ul>
+<p>Native validation is bound to the exact proposed geometry and settings; modifying a proposal or its replacement tracks after validation blocks Apply. Native operations that mutate and then raise also restore the original routing or report a recovery failure explicitly.</p>
+<p>Geometry generation checks both directions of the original/replacement centreline distance, absolute shortening and self intersections. Native copper checks remain required because centreline similarity does not establish clearance, plane-reference continuity, timing or signal integrity. Necessary routing detours remain if no accepted local replacement exists.</p>
+<p>Search is local and bounded: eligible chains up to 2,048 segments are supported; longer chains, loops and exhausted planning budgets remain unchanged. Exact collinear fragmentation is collapsed before the bounded local-window search. Mask-opening or local mask-margin changes are chain boundaries, just like width changes. No shove routing, rule relaxation, via movement or automatic differential-pair correction is performed. Whole-board validation can be slow; selected nets or layers give a smaller review.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="implemented-methods-and-research-basis">Implemented methods and research basis</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Implementation</th>
+<th>Assumptions and limits</th>
+<th>Source and tests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chain extraction</td>
+<td>Eligible straight tracks are grouped only across coincident endpoints with identical net, layer, width and mask settings. Degree other than two fixes a boundary; loops, grouped/locked items, arcs, vias, tuned/protected nets and pad/via/interior contacts are preserved. A native-bounds spatial index limits contact queries without changing the narrow-phase shape test.</td>
+<td>Connectivity is topological/native copper contact, not merely visual proximity. Chains over the work cap remain intact.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/trace_refiner_plugin/refiner.py">refiner.py</a>, extraction/protection cases in <a href="https://github.com/wayri/WayriCAD/blob/develop/trace_refiner_plugin/tests/test_native.py">test_native.py</a></td>
+</tr>
+<tr>
+<td>Local octilinear simplification</td>
+<td>Exact duplicate/collinear subdivisions collapse first. Bounded windows then try a direct segment or each horizontal/vertical/45° one-bend candidate, preserving endpoints. Candidates must be simple, forward-moving, no longer than the source, within the remaining per-chain shortening budget and free of repeated transverse excursions.</td>
+<td>This is deterministic local enumeration, not Ramer–Douglas–Peucker, a router or a global shortest path. It intentionally preserves large turns and likely tuning meanders. All public distances are mm.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/trace_refiner_plugin/geometry.py">geometry.py</a>, comprehensive direction, tuning, long-chain and budget cases in <a href="https://github.com/wayri/WayriCAD/blob/develop/trace_refiner_plugin/tests/test_geometry.py">test_geometry.py</a></td>
+</tr>
+<tr>
+<td>Bidirectional displacement proof</td>
+<td>For each source segment interval, endpoint membership in one candidate segment's radius capsule proves the whole interval by convexity; otherwise the interval is subdivided at candidate capsule boundaries. The same directed coverage is tested in reverse, bounding the polyline Hausdorff distance by <code>max_deviation</code>. This is rechecked after rounding to KiCad's integer coordinate grid.</td>
+<td>The proof bounds centreline geometry only. It does not include track width clearance, electrical length, impedance or return path. <code>_EQUALITY_MM = 1e-12 mm</code> is numerical tie handling, not physical accuracy.</td>
+<td><code>_covered</code> in <a href="https://github.com/wayri/WayriCAD/blob/develop/trace_refiner_plugin/geometry.py">geometry.py</a>, interior-capsule, translated-grid and bidirectional regressions in <a href="https://github.com/wayri/WayriCAD/blob/develop/trace_refiner_plugin/tests/test_geometry.py">test_geometry.py</a></td>
+</tr>
+<tr>
+<td>Endpoint centering</td>
+<td>A straight-track endpoint may move only when its current copper capsule already contacts exactly one supported same-net pad/via on the same layer. The target is the native pad shape center including layer offset, or via center; maximum movement is measured by Euclidean distance and the remaining route must pass topology/tuning guards.</td>
+<td>It never bridges a gap, moves the terminal object, repairs an interior contact or chooses among ambiguous overlapping targets. Supported pad shapes are explicitly bounded.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/trace_refiner_plugin/centering.py">centering.py</a>, shape/contact/ambiguity/tuning cases in <a href="https://github.com/wayri/WayriCAD/blob/develop/trace_refiner_plugin/tests/test_centering.py">test_centering.py</a></td>
+</tr>
+<tr>
+<td>Native acceptance</td>
+<td>A detached candidate preserves native pad/via/zone connected-component partitions, refills zones, runs before/after DRC, requires comparable uncapped reports and rejects new findings. Centering has one narrow exception: the exact reviewed off-center-via finding must disappear and every other affected-track error still blocks. KiCad's <a href="https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html#design_rules_checking">PCB Editor manual</a> defines DRC as the rules/connectivity check; it does not turn this geometric heuristic into SI validation.</td>
+<td>Baseline categories at the report cap, changed rules, source drift, custom length/skew/pair constraints, cancellation or worker failure block Apply.</td>
+<td>validation/report gates in <a href="https://github.com/wayri/WayriCAD/blob/develop/trace_refiner_plugin/refiner.py">refiner.py</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/trace_refiner_plugin/tests/test_report_gate.py">test_report_gate.py</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/trace_refiner_plugin/tests/test_native.py">test_native.py</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/trace_refiner_plugin/tests/test_centering.py">test_centering.py</a></td>
+</tr>
+<tr>
+<td>Guarded exchange</td>
+<td>Materialization reuses the first source UUID when supported, creates the remaining straight segments, and exchanges the complete chain atomically. Proposal digests and board/rule fingerprints bind Validate, Apply, Undo and Redo; partial native failures run explicit recovery.</td>
+<td>History belongs to the open plugin window. A recovery error requires manual inspection and is not reported as success.</td>
+<td>transaction, UUID-compatibility and injected-failure cases in <a href="https://github.com/wayri/WayriCAD/blob/develop/trace_refiner_plugin/tests/test_native.py">test_native.py</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/trace_refiner_plugin/tests/test_uuid_compatibility.py">test_uuid_compatibility.py</a></td>
+</tr>
+</tbody>
+</table>
+<p>The simplifier and capsule-coverage proof are WayriCAD-specific conservative
+geometry, not an implementation of a named published simplification algorithm.
+External KiCad documentation is cited only for the native acceptance layer;
+no research pedigree is claimed for the local jog heuristic.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="command-line">Command line</h2>
+<p>Use the CLI for a repeatable review of a <strong>saved</strong> PCB. It uses the same geometry and native validation gates as the window. It does not connect to an open editor or include unsaved editor changes. Run it with KiCad's native Python, which supplies <code>pcbnew</code>; an ordinary Python installation without those bindings cannot run the workflow.</p>
+<p>From the repository root, this PowerShell example previews one exact net and writes the JSON review to a file:</p>
+<pre><code class="language-powershell">&amp; 'C:/Program Files/KiCad/10.0/bin/python.exe' -m trace_refiner_plugin `
+  'C:/Projects/Example/board.kicad_pcb' --net SIGNAL `
+  --layer F.Cu --max-deviation 0.05 --max-shortening 0.10 `
+  --report 'C:/Projects/Example/refinement-review.json'
+</code></pre>
+<p>Without <code>--validate</code> or <code>--output</code>, the command previews only and prints JSON to stdout. <code>--report</code> also saves that report to a new file; an existing report is not overwritten. A report describes a proposal; a preview-only report is not native DRC approval. To check the proposal without creating a PCB:</p>
+<pre><code class="language-text">python -m trace_refiner_plugin C:/Projects/Example/board.kicad_pcb --net SIGNAL --validate
+</code></pre>
+<p>To validate and export a separate refined board, first create the destination directory, then run:</p>
+<pre><code class="language-text">python -m trace_refiner_plugin C:/Projects/Example/board.kicad_pcb --net SIGNAL --output C:/Projects/Example/review/refined.kicad_pcb
+</code></pre>
+<p><code>--output</code> validates before writing. It creates the new PCB with matching project/custom-rule copies under the new board stem, leaving the source files unchanged. Existing output files are not overwritten. Open the exported project in KiCad, inspect it, refill zones and run final DRC before adopting it. CLI export has no in-window Undo history; the original project remains the review reference.</p>
+<p>Center existing contacts on one net and export a separate validated project:</p>
+<pre><code class="language-text">python -m trace_refiner_plugin C:/Projects/Example/board.kicad_pcb --center-contacts --net SIGNAL --max-center-shift 0.25 --output C:/Projects/Example/review/centered.kicad_pcb
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BOARD</code></td>
+<td>Saved <code>.kicad_pcb</code> input path</td>
+</tr>
+<tr>
+<td><code>--net EXACT</code></td>
+<td>Include an exact, case-sensitive net name; repeat for several names. Bus names such as <code>DATA[0]</code> are literal names, not wildcards</td>
+</tr>
+<tr>
+<td><code>--netclass NAME</code></td>
+<td>Include a native net class; repeat for several classes</td>
+</tr>
+<tr>
+<td><code>--track UUID</code></td>
+<td>Include a specific straight track by native UUID; repeat for several tracks</td>
+</tr>
+<tr>
+<td><code>--layer NAME</code></td>
+<td>Restrict every scope to a copper layer such as <code>F.Cu</code>; repeat for several layers</td>
+</tr>
+<tr>
+<td><code>--max-deviation MM</code></td>
+<td>Bidirectional centreline displacement bound; default <code>0.10</code> mm</td>
+</tr>
+<tr>
+<td><code>--max-shortening MM</code></td>
+<td>Total shortening bound per chain; default <code>0.10</code> mm</td>
+</tr>
+<tr>
+<td><code>--center-contacts</code></td>
+<td>Use pad/via endpoint centering instead of jog cleanup</td>
+</tr>
+<tr>
+<td><code>--max-center-shift MM</code></td>
+<td>Endpoint movement bound for centering; default <code>0.25</code> mm, range <code>(0, 2]</code></td>
+</tr>
+<tr>
+<td><code>--protected GLOBS</code></td>
+<td>Replace the default protected-net wildcards with a comma-separated list, such as <code>*CLK*,*DDR*,ANALOG_*</code>; quote it in your shell and include every default protection you intend to retain</td>
+</tr>
+<tr>
+<td><code>--validate</code></td>
+<td>Run native connectivity and before/after DRC without writing a new board</td>
+</tr>
+<tr>
+<td><code>--output NEW.kicad_pcb</code></td>
+<td>Validate, then export a separate board and matching project/rules</td>
+</tr>
+<tr>
+<td><code>--report FILE</code></td>
+<td>Save the JSON report to a new file in an existing directory, in addition to stdout</td>
+</tr>
+<tr>
+<td><code>--help</code></td>
+<td>Display the installed command's usage</td>
+</tr>
+</tbody>
+</table>
+<p>Choose one selector family: <code>--net</code>, <code>--netclass</code> or <code>--track</code>; do not combine those families. Repetition within one family is supported. With no selector, the scope is the eligible whole board. Layer and protection filters apply in every scope. Native differential-pair protection still applies when a net or track is explicitly selected.</p>
+<p>The installed console entry point, <code>wayricad-trace-refiner</code>, accepts the same arguments when the package and native KiCad bindings are available in that Python environment. PCM installation alone does not add a system-wide console command. Validation/export needs the saved matching <code>.kicad_pro</code>, the optional <code>.kicad_dru</code>, and matching <code>kicad-cli</code>. The module command from a source checkout works without installing a console entry point.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="troubleshooting">Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Message or symptom</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No proposed changes</td>
+<td>Check selection/scope, layer names and protected nets. Inspect whether the route already has the simplest permitted shape. Try a small, known jog before increasing scope</td>
+</tr>
+<tr>
+<td>Board or rules changed; operation blocked</td>
+<td>Save the intended board and Board Setup, then create and validate a fresh preview. This also applies after edits outside the plugin window</td>
+</tr>
+<tr>
+<td>Live Board Setup differs from saved project</td>
+<td>Save Board Setup/project settings and preview again. Validation must use the same rule dimensions and net classes as the editor</td>
+</tr>
+<tr>
+<td>A proposed chain already has DRC findings</td>
+<td>Fix that routing's baseline findings or narrow the scope to clean chains. The tool does not treat an existing error as permission to move that chain</td>
+</tr>
+<tr>
+<td>199 or more baseline findings of one type</td>
+<td>Resolve the excessive existing baseline first. Report limits/order prevent a reliable acceptance comparison; equal before/after totals are insufficient</td>
+</tr>
+<tr>
+<td>New native DRC/connectivity findings</td>
+<td>Keep the original routing. Try a smaller displacement, fewer nets or another layer, then validate again. Do not disable the failing check to force acceptance</td>
+</tr>
+<tr>
+<td>Custom length/skew/pair rule detected</td>
+<td>Use native routing/tuning for this constrained board. Removing a rule to obtain approval does not establish safe timing</td>
+</tr>
+<tr>
+<td>Interior contact, long chain or loop preserved</td>
+<td>Leave that topology intact or perform a focused native routing edit. The bounded cleanup intentionally does not solve every route</td>
+</tr>
+<tr>
+<td>Worker, CLI or native Python unavailable</td>
+<td>Use the matching KiCad 10 installation and its native Python/CLI. Restart PCB Editor after installation; <code>pcbnew</code> is not supplied by a normal editable Python install</td>
+</tr>
+<tr>
+<td>Validation cancelled, timed out or worker crashed</td>
+<td>Apply remains blocked and the live board stays unchanged. Retry with a smaller scope after addressing the reported runtime issue</td>
+</tr>
+<tr>
+<td>Output already exists</td>
+<td>Choose a new export stem or destination. Keep the old output for comparison; the command does not overwrite it</td>
+</tr>
+<tr>
+<td>Undo/Redo blocked after another edit</td>
+<td>The board no longer matches that transaction's expected state. Do not force the old objects back into the changed board; inspect the current board and use a saved reference if needed</td>
+</tr>
+</tbody>
+</table>
+<p>Apply, Undo and Redo use a grouped object exchange with recovery on failure. If an error explicitly says recovery needs inspection, inspect the current board before continuing or saving; do not assume that operation completed. Closing Trace Refiner discards its window history. Keep a saved project reference for longer-term comparison.</p>
+<h3 id="pcb-navigation-and-refresh">PCB navigation and refresh</h3>
+<p>Select one proposal and choose <strong>Locate in PCB</strong> to focus its original route in
+the originating editor. A uniquely matching selected trace in that editor also
+focuses the proposal in the plugin. Saving board or rule changes clears stale
+proposals and refreshes the visible board context. Returning to the plugin
+after a live edit clears a stale review as well. Existing scope and input values
+remain available for Preview. Each new proposal still needs native validation.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="validation">Validation</h2>
+<p>When native validation rejects a proposal, the review table shows the rule
+description and item UUIDs on the affected proposal where possible. Unmatched
+findings and changed terminal connectivity partitions appear as separate rows.
+The CLI returns a rejected report with the same evidence and a nonzero exit
+status. Apply and board export still require a successful validation.</p>
+<p>Windows / KiCad 10.0.6: native and geometry checks cover the UI, scopes, endpoint/branch/contact preservation, protected nets, source/rule staleness, clearance rejection and rollback. An extracted PCM package was tested without source-tree or sibling-plugin imports; this is distinct from launching a PCM-installed plugin inside PCB Editor. The repository records exact checks and counts in <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/TRACE_REFINER_0.2.0.md">validation details</a>.</p>
+<p>The public Marble board preview was exercised on 41,044 tracks. Applying its candidate remains blocked by the large existing native DRC baseline; this is not a claim of validated Marble edits.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="install-and-compatibility">Install and compatibility</h2>
+<p>The current source/candidate is <strong>0.2.0</strong>. The latest published suite package is
+0.1.1 in <a href="https://github.com/wayri/WayriCAD/releases/tag/v3.6.19">WayriCAD 3.6.19</a>;
+the public PCM feed is unchanged until the new candidate is published.
+Install the new <code>WayriCAD-trace-refiner-0.2.0-PCM.zip</code> using <strong>KiCad Manager →
+Plugin and Content Manager → Install from File</strong>, then restart PCB Editor.
+The plugin has its own toolbar icon and needs no IPC API or sibling plugin. It
+requires the matching KiCad CLI for validation.</p>
+<p>For source development, <code>python build_pcm.py --output-dir candidate</code> builds disposable independent installers in <code>candidate/</code>.</p>
+<p>Windows with KiCad 10.0.6 is the native validation target. Linux/macOS GUI and KiCad 11 are unverified. Trace Refiner's plugin version is independent of the suite release number; consult its PCM metadata and the suite release notes for the installed version. Historical validation documents below describe their named revisions.</p>
+<p>KiCad describes <a href="https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html">routing and design-rule checking</a>. Review fabrication, tuning and stackup requirements for your board before accepting geometric changes.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="faster-viewport">Faster viewport</h2>
+<p>The viewport captures display geometry once when opened and refreshes it on
+Preview, Apply, Undo and Redo. Pan/zoom/fit repaint cached geometry with batched
+drawing and viewport culling, including curved arcs. Run Preview after external
+board changes to refresh the display context. Apply still checks the live
+source and saved rules; the display cache cannot approve a stale proposal.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="geometry-and-performance-changes-in-0.2.0">Geometry and performance changes in 0.2.0</h2>
+<p>Exact straight subdivisions are removed without moving their copper, including
+safe unchanged collinear contact geometry. Nonzero jog changes retain the
+conservative interior-contact checks. Spatial indexes narrow native contact
+queries by net/layer and bounding box; the final checks still use native shapes.
+Board fingerprints use KiCad's in-memory serializer rather than temporary PCB
+writes. Native transaction membership is reconciled per batch rather than by
+rescanning the board for every exchanged segment.</p>
+<p>The 2,048-segment limit is per eligible chain, between fixed topology/protection
+boundaries. The planner keeps the 30-second overall budget; geometry cleanup
+examines at most 1,024 local windows per chain. It can leave valid improvements
+undiscovered. Differential pairs, tuning meanders, custom timing/pair constraints
+and existing DRC acceptance gates remain protected. This is still geometric
+cleanup, not a shove router, timing optimizer or impedance qualification.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="resize-the-workspace-and-find-help">Resize the workspace and find help</h2>
+<p>Drag the settings/preview divider or the preview/results divider to inspect full routing proposals at a useful size. Settings scroll independently; changing the retained proposal subset still requires fresh native validation.</p>
+<p>Open <a href="help.html">offline help</a> for the workflow and troubleshooting. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/UI_ACCESSIBILITY.md">readable windows, panels and tables</a> for resizing, complete-row reading and keyboard controls.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="comparing-proposed-routes">Comparing proposed routes</h2>
+<p>The preview's <strong>Compare</strong> selector offers <strong>Overlay</strong>, <strong>Before</strong>, <strong>After</strong> and
+<strong>Side by side</strong>. Original routing is amber; proposed routing is teal. Overlay
+adds a wider amber comparison outline so coincident paths remain distinguishable;
+that outline is a visual aid, not a proposed copper width. The separate views
+retain the same zoom, pan and reviewed changes. Repaints use cached geometry.</p>
+<p>Native validation and Apply preserve the first source track identity through
+the UUID APIs available in the installed KiCad bindings, or through an
+independent native clone when setters are unavailable. Identity and uniqueness
+are checked before exchanging tracks. Undo, source-hash, connectivity and DRC
+checks remain required.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="workspace-shortcuts">Workspace shortcuts</h2>
+<p>Filter names by substring or use * and ? for whole-name patterns. Separate alternatives with commas. Filtering keeps checked items. Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.</p>
+
+<div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>
