@@ -142,7 +142,7 @@ class QuickPIFrame(LiveCurrentControls,wx.Frame):
         def field(label,control):
             controls.Add(wx.StaticText(self.inputs,label=label),0,wx.EXPAND|wx.TOP|wx.BOTTOM,4)
             control.SetMinSize((1,-1));controls.Add(control,0,wx.EXPAND|wx.BOTTOM,3)
-        self.net_search=wx.SearchCtrl(self.inputs);self.net_search.SetHint('Find net: * wildcard, ~ fuzzy');self.net_search.SetMinSize((1,-1))
+        self.net_search=wx.SearchCtrl(self.inputs);self.net_search.SetHint('Find net: DATA[0..7], *, ~ fuzzy');self.net_search.SetMinSize((1,-1))
         controls.Add(self.net_search,0,wx.EXPAND|wx.BOTTOM,4)
         self.net=ReadableComboBox(self.inputs,style=wx.CB_READONLY);field('Net',self.net)
         pick=icon_button(self.inputs,'Pick net',wx.ART_FIND,'Pick a saved pad, track or via on the board to choose its net')

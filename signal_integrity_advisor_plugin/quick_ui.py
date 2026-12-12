@@ -133,7 +133,7 @@ class QuickSIPanel(wx.Panel):
         self.setup_button.SetToolTip('Review source/receiver, same-part pads, line assumptions and board RLC eye inputs together. No board changes.')
         self.setup_button.Bind(wx.EVT_BUTTON,self.setup_path);form.Add(self.setup_button,0,wx.EXPAND|wx.TOP,5)
         row('net','Net',choices=nets);self._net_names=nets
-        self.net_search=wx.SearchCtrl(left);self.net_search.SetHint('Find net · * wildcard, ~ fuzzy');form.Add(self.net_search,0,wx.EXPAND|wx.TOP,5);self.net_search.Bind(wx.EVT_TEXT,self.filter_nets)
+        self.net_search=wx.SearchCtrl(left);self.net_search.SetHint('Find net · DATA[0..7], *, ~ fuzzy');form.Add(self.net_search,0,wx.EXPAND|wx.TOP,5);self.net_search.Bind(wx.EVT_TEXT,self.filter_nets)
         pick=wx.Button(left,label='Select net on board');form.Add(pick,0,wx.EXPAND|wx.TOP,5);pick.Bind(wx.EVT_BUTTON,self.select_board_net)
         row('start','Source pad',choices=[]);row('end','Receiver pad',choices=[])
         with read_snapshot(board):

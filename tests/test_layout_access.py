@@ -48,6 +48,7 @@ class LayoutAccessTests(unittest.TestCase):
         self.assertEqual(filter_names(names, 'd[?], gnd, usb*'), names[:2]+names[3:])
         self.assertEqual(filter_names(names, '[1]'), names[:1])
         self.assertEqual(filter_names(names, ''), names)
+        self.assertEqual(filter_names(names, 'D[1..2], GND'), names[:4])
 
     def test_jump_search_never_runs_an_action(self):
         from wayricad_runtime.layout import ControlFinder, bind_navigation
@@ -74,11 +75,18 @@ class LayoutAccessTests(unittest.TestCase):
             self.assertEqual(actions, [])
         finally:
             finder.Destroy()
-        for expected in (1, 0):
-            key = wx.KeyEvent(wx.wxEVT_CHAR_HOOK)
+        # A synthetic wx key event can default to auto-repeat on Windows.
+        class Press(wx.KeyEvent):
+            def IsAutoRepeat(self):
+                return self.repeat
+
+        for repeated, expected in ((False, 1), (True, 1), (False, 0)):
+            key = Press(wx.wxEVT_CHAR_HOOK)
+            key.repeat = repeated
             key.SetKeyCode(wx.WXK_F11)
             self.frame.ProcessWindowEvent(key)
             self.assertEqual(actions[-1], expected)
+        self.assertEqual(actions, [1, 0])
 
     def test_repeated_search_preserves_row_then_clears_stale_details(self):
         from wayricad_runtime.layout import TableReader

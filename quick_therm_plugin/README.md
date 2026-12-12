@@ -2,6 +2,10 @@
 
 [Web quick start for KiCad PCB thermal simulation](https://wayri.github.io/wayricad/quicktherm/)
 
+## Compare stored samples
+
+In the saved simulation viewer, click two known samples to mark A and B and read B minus A. The third click starts a new pair. Switching plots or frames clears the markers and retains the probe table.
+
 ## Junction headroom in reports
 
 Enter or map minimum and maximum junction limits on Components, then export the report. Mapped junction limits are ranked by the smaller available margin (Tj minus minimum or maximum minus Tj). A negative margin in kelvin means a violation. For transient studies, review the worst stored margin, its time, the first sampled violation and frame coverage per part. A violation at any stored frame flags the report even after cooldown. Missing junction data, body-only estimates and invalid limits cannot establish compliance. Shorter frame intervals may reveal missed excursions. This report check leaves the steady-state checks in the JSON and CLI unchanged.

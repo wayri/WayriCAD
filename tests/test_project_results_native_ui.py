@@ -55,6 +55,12 @@ def test_native_saved_pi_plot_and_pin_preserve_original_values(owner, app):
                   if point[:2]==[event.xdata,event.ydata] and point[2]==spec['z']]
         assert matching and len(set(matching))==1
         assert viewer.pins[0]['value']==matching[0]
+        viewer.pin(event)
+        assert 'B − A +0' in viewer.measure.GetLabel() and len(viewer.markers)==2
+        viewer.pin(event)
+        assert len(viewer.markers)==1
+        viewer.select_plot(None)
+        assert not viewer.markers and len(viewer.pins)==3
         assert viewer.bundle==original
         assert not hasattr(viewer,'board') and not hasattr(viewer,'_accept_result')
     finally:viewer.Destroy();app.Yield()

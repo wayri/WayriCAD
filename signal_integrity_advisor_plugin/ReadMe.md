@@ -3,6 +3,10 @@
 [Web quick start for KiCad signal integrity and return-path analysis](https://wayri.github.io/wayricad/quick-si/)
 
 
+## Compare stored samples
+
+In the saved simulation viewer, click two known samples to mark A and B and read B minus A. The third click starts a new pair. Switching plots or frames clears the markers and retains the probe table. Search for DATA[0..7] to list matching indexed nets, including DATA0 and DATA[0]. The current selection stays pinned.
+
 ## KiCad tuning profiles and routing rules
 
 Assign a tuning profile to the appropriate net class in KiCad Board Setup,

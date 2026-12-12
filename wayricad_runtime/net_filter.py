@@ -54,6 +54,23 @@ def _edit_distance_to_substring(query: str, text: str, limit: int):
     return best if best <= limit else None
 
 
+@lru_cache(maxsize=128)
+def bus_matcher(term):
+    """Match existing vector members without enumerating the requested range."""
+    found = re.fullmatch(r'([^*?~\[\]]+)\[([0-9]{1,9})\.\.([0-9]{1,9})\]', term)
+    if not found:
+        return None
+    prefix, first, last = found.groups()
+    low, high = sorted((int(first), int(last)))
+    path = '' if prefix.startswith('/') else '(?:^|/)'
+    pattern = re.compile(path + re.escape(prefix) + r'(?:\[([0-9]{1,9})\]|([0-9]{1,9}))$')
+
+    def matches(label):
+        member = pattern.search(label)
+        return member is not None and low <= int(member[1] or member[2]) <= high
+    return matches
+
+
 class SearchIndex:
     """Cache case-folded names for repeatable literal, glob and fuzzy queries.
 
@@ -70,6 +87,9 @@ class SearchIndex:
         text = str(query).strip()
         selected_mode = mode
         if selected_mode is None:
+            bus = bus_matcher(text.casefold())
+            if bus:
+                return [i for i, label in enumerate(self.folded) if bus(label)]
             if text.startswith('~'):
                 selected_mode = 'fuzzy'
                 text = text[1:].strip()

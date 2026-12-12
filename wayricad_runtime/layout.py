@@ -7,13 +7,18 @@ import wx
 
 def filter_names(names, query):
     """Keep literal bus indices. Glob terms match whole names, commas mean OR."""
+    from .net_filter import bus_matcher
     from fnmatch import fnmatchcase
     terms = [part.strip().casefold() for part in query.split(',') if part.strip()]
     if not terms:
         return list(names)
+    queries = [(term, bus_matcher(term)) for term in terms]
     def matches(value):
-        for term in terms:
-            if '*' in term or '?' in term:
+        for term, bus in queries:
+            if bus:
+                if bus(value):
+                    return True
+            elif '*' in term or '?' in term:
                 if fnmatchcase(value, term.replace('[', '[[]')):
                     return True
             elif term in value:

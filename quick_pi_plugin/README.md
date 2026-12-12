@@ -6,6 +6,10 @@ Newer saved PCB files use the [shared read-only conversion adapter](../docs/SAVE
 KiCad 10 retains its direct native load path. The KiCad 10 helper is still
 required; unsupported newer-format features are refused without changing sources.
 
+## Compare stored samples
+
+In the saved simulation viewer, click two known samples to mark A and B and read B minus A. The third click starts a new pair. Switching plots or frames clears the markers and retains the probe table. Search for DATA[0..7] to list matching indexed nets, including DATA0 and DATA[0]. The current selection stays pinned.
+
 ## Board viewport
 
 - Use **Analyzed nets** for the solved copper, **Full board** for the saved layout, or **Selected nets → Choose nets** to show several saved nets without changing the simulation. **Dim other nets** adds surrounding copper for context.
