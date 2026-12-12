@@ -1,0 +1,839 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WayriCAD Quick EMerge (beta) · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">WayriCAD Quick EMerge (beta)</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#quick-emerge">Quick EMerge</a></li>
+<li><a href="#reverse-refinement">Reverse refinement</a></li>
+<li><a href="#capabilities-at-a-glance">Capabilities at a glance</a></li>
+<li><a href="#from-opening-the-plugin-to-results">From opening the plugin to results</a></li>
+<li><a href="#quick-start">Quick start</a></li>
+<li><a href="#coupled-fem-aesa">Coupled FEM AESA</a></li>
+<li><a href="#aesa-3d-lobes-steering-and-beam-shaping">AESA 3D lobes: steering and beam shaping</a></li>
+<li><a href="#d-antenna-viewer-and-saved-results">3D antenna viewer and saved results</a></li>
+<li><a href="#published-antenna-examples-and-real-result-gallery">Published antenna examples and real-result gallery</a></li>
+<li><a href="#solved-3d-radiation-lobes">Solved 3D radiation lobes</a></li>
+<li><a href="#actual-run-and-evidence-boundary">Actual run and evidence boundary</a></li>
+<li><a href="#antenna-design-open-in-quick-emerge">Antenna design open in Quick EMerge</a></li>
+<li><a href="#s-parameter-analysis">S-parameter analysis</a></li>
+<li><a href="#d-and-3d-field-visualization">2D and 3D field visualization</a></li>
+<li><a href="#d-and-3d-radiation-visualization">2D and 3D radiation visualization</a></li>
+<li><a href="#polarization-analysis-from-actual-solved-fields">Polarization analysis from actual solved fields</a></li>
+<li><a href="#numerical-data-provenance-and-reproduction">Numerical data, provenance and reproduction</a></li>
+<li><a href="#setup-and-launch">Setup and launch</a></li>
+<li><a href="#corvid-and-sparta">CORVID and SPARTA</a></li>
+<li><a href="#visual-workflow">Visual workflow</a></li>
+<li><a href="#earlier-workspaces">Earlier workspaces</a></li>
+<li><a href="#save-and-reload-studies">Save and reload studies</a></li>
+<li><a href="#simulate-a-pcb-rule-area-enclosure">Simulate a PCB rule-area enclosure</a></li>
+<li><a href="#viewports-probing-and-charts">Viewports, probing and charts</a></li>
+<li><a href="#d-and-3d-radiation-patterns">2D and 3D radiation patterns</a></li>
+<li><a href="#reports-and-artifacts">Reports and artifacts</a></li>
+<li><a href="#physical-scope-and-validation">Physical scope and validation</a></li>
+<li><a href="#earlier-beta-screenshots">Earlier beta screenshots</a></li>
+<li><a href="#workspace-shortcuts">Workspace shortcuts</a></li>
+</ul></div>
+<h2 id="quick-emerge">Quick EMerge</h2>
+<p><strong>See the geometry. Solve the fields. Inspect the evidence.</strong> Quick EMerge brings
+bounded electromagnetic studies into the KiCad workflow: reviewed PCB-region
+extraction, antenna templates, RF network plots, sampled fields and interactive
+3D radiation views. It is a <strong>read-only engineering beta</strong>, not an automatic
+whole-board RF sign-off tool.</p>
+<p>In <strong>PCB enclosure</strong>, select a rule area in the originating PCB Editor and choose <strong>Use PCB selection</strong>, or choose an enclosure here and click <strong>Show in PCB</strong> to highlight it in the editor. Save board, project or rule edits to refresh the study. Quick EMerge clears the previous results and reloads the enclosure list. It retains the enclosure UUID, exact net names and study inputs when they still exist. Confirm the material and review any missing input, then choose <strong>Preview</strong> before running again.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="reverse-refinement">Reverse refinement</h2>
+<p>Select <strong>Optimization / reverse refinement</strong> on a patch or PCB line template. Use a linear sweep without adaptive steps. Open <strong>Optimization</strong> and select a goal.</p>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>What to set</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>target_match</code></td>
+<td>One template dimension, lower and upper bounds in mm, 3–30 solves, target Hz and minimum return loss in dB</td>
+<td>Keep the smallest sampled S11 magnitude at that frequency and report a miss if necessary.</td>
+</tr>
+<tr>
+<td><code>coarsen_mesh</code></td>
+<td>Edge multiplier above 1 through 2, 1–5 additional solves and a complex S limit</td>
+<td>Retain fewer tetrahedra only within the limit.</td>
+</tr>
+<tr>
+<td><code>target_then_coarsen</code></td>
+<td>Both sets of inputs</td>
+<td>Compare coarser meshes at the chosen dimension. Keep a met target met.</td>
+</tr>
+<tr>
+<td><code>worst_band</code></td>
+<td>Existing bounded optimizer settings</td>
+<td>Minimize peak reflected power over the sweep.</td>
+</tr>
+</tbody>
+</table>
+<p>For example, use a 1–2 GHz line sweep with three points, a 1.5 GHz target, 15 dB minimum return loss and a 1–4 mm width range. Zero Hz selects the middle sample (upper middle for even counts). Enter an exact sweep sample for other targets. Return loss is −20 log10 of the S11 magnitude. Zero reflection meets any finite target. The search samples the initial in-range dimension, endpoints and interior points within budget. It does not guarantee an optimum or locate a continuous resonance.</p>
+<p>Coarsening increases the conductor mesh edge request and remeshes. Each comparison takes the maximum absolute complex difference over every S entry and frequency against the same original finer mesh at the selected geometry. A limit breach stops the search. Inspect the <strong>Reverse refinement</strong> report table for all trials. Small absolute differences can still shift deep return-loss nulls substantially. Recheck fields and radiation with finer meshes independently. These template studies never edit PCB copper.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="capabilities-at-a-glance">Capabilities at a glance</h2>
+<p><strong>Added in 4.8.1: <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/FEM_AESA.md">coupled FEM phased arrays / AESA</a>.</strong> Choose
+<strong>FEM phased array / AESA</strong> for actual passive patch geometry, 2–16 coupled ports,
+steering, uniform/binomial tapers, full S parameters and active-port power
+diagnostics. The ideal Verho array-factor mode remains a separate fast reference;
+older gallery images do not become FEM results retroactively.</p>
+<p>These are actual program captures and computed examples. Select an image for its
+full resolution; the <a href="#published-antenna-examples-and-real-result-gallery">research gallery and run evidence</a>
+explain the inputs, numerical outcomes and limitations. Hosted images need internet.</p>
+<table>
+<thead>
+<tr>
+<th>Geometry and RF response</th>
+<th>Fields and radiation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Inspect the antenna before solving</strong><br/><a href="https://raw.githubusercontent.com/wayri/WayriCAD/develop/examples/quick_emerge/research_antennas/images/dense/wlan-design-open.png"></a><br/>Review geometry, materials and ports. This capture shows a paper-derived template; saved-PCB rule areas are a separate input path.</td>
+<td><strong>Probe solved fields in board coordinates</strong><br/><a href="https://raw.githubusercontent.com/wayri/WayriCAD/develop/examples/quick_emerge/research_antennas/images/dense/wlan-field-3d.png"></a><br/>Inspect E/H samples, slices and supported phase-vector animation. This E-field plane is at Z = 2 mm, not on the copper surface.</td>
+</tr>
+<tr>
+<td><strong>Analyze network matching</strong><br/><a href="https://raw.githubusercontent.com/wayri/WayriCAD/develop/examples/quick_emerge/research_antennas/images/dense/wlan-s-parameters.png"></a><br/>Inspect S-parameter magnitude/phase, impedance, Smith charts and supported network transforms. This screening case failed the paper's matching target.</td>
+<td><strong>Rotate and probe 3D radiation lobes</strong><br/><a href="https://raw.githubusercontent.com/wayri/WayriCAD/develop/examples/quick_emerge/research_antennas/images/dense/wlan-radiation-3d.png"></a><br/>Compare 2D cuts and interactive 3D angular samples. Relative E is not gain in dBi, efficiency or distance.</td>
+</tr>
+<tr>
+<td><strong>Inspect polarization evidence</strong><br/><a href="https://raw.githubusercontent.com/wayri/WayriCAD/develop/examples/quick_emerge/research_antennas/images/native-vnext/3d-polarization.png"></a><br/>Use saved complex Ex/Ey for a boresight ellipse; supported dual-feed studies compare excitation phase. This is not a full angular polarization map.</td>
+<td><strong>Explore AESA steering and beam shaping</strong><br/><a href="https://raw.githubusercontent.com/wayri/WayriCAD/develop/examples/quick_emerge/research_antennas/images/aesa-vnext/30/3d-radiation.png"></a><br/>Compare steering angles and uniform/binomial tapers. This ideal isotropic array model omits mutual coupling, active electronics and measured gain.</td>
+</tr>
+</tbody>
+</table>
+<p>Beyond the illustrated antenna workflow, supported studies include finite
+multiport arrays, periodic/Floquet cells, a TE10 waveguide reference, bounded
+scattering/import recipes and RF-loss substrate heating. These are separate
+study modes, not features automatically inferred from arbitrary PCB geometry.
+See the <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/CAPABILITIES.md">coverage matrix</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/VALIDATION.md">validation evidence</a>.</p>
+<p><strong>Keep the study:</strong> save portable setups and original results, export supported
+Touchstone/CSV data, and create source-checked HTML/PDF reports. Saved viewers
+support navigation and original-sample probes without rerunning the solver.
+<a href="#setup-and-launch">CLI and setup</a> and the
+<a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/research_antennas/README.md">step-by-step example commands</a>
+enable repeatable, explicit studies.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="from-opening-the-plugin-to-results">From opening the plugin to results</h2>
+<p><img alt="Quick EMerge workflow: open, configure a saved rule area or separate template, preview geometry and ports, run the reviewed study, inspect results, and save evidence" loading="lazy" src="help-open-to-results.svg"/></p>
+<ol>
+<li><strong>Open:</strong> save the PCB, then launch Quick EMerge from KiCad. Prepare the
+<a href="#setup-and-launch">runtime</a> if prompted; use <strong>Help / F1</strong> for setup.</li>
+<li><strong>Set up:</strong> select <strong>Saved PCB rule area</strong>, or deliberately choose a separate
+parametric/published example. Review geometry, materials, excitation, sweep,
+boundaries, mesh limits and output sampling.</li>
+<li><strong>Preview:</strong> check the actual geometry and numbered ports. Correct missing
+return paths or unsupported geometry before proceeding. Changing inputs
+invalidates the previous preview/results.</li>
+<li><strong>Run simulation:</strong> review diagnostics and progress. Cancel stops the worker;
+an error or size limit is not a completed solution. Refine mesh and boundaries
+separately when evaluating convergence.</li>
+<li><strong>Inspect:</strong> enable <strong>Show results</strong>, select <strong>2D / 3D</strong>, and use charts/probes.
+Only views backed by stored samples are available; an empty view is not zero.</li>
+<li><strong>Save and export:</strong> use <strong>Files</strong> for setups/results and <strong>Export…</strong> for
+supported images/reports. Keep source identity, model assumptions and run
+evidence with the result. A historical result is not a fresh PCB solve.</li>
+</ol>
+<p><a href="help.html">Detailed KiCad workflow</a> ·
+<a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/research_antennas/README.md">Reproduce a research example</a> ·
+<a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/research_antennas/images/dense/interactive-results.html">Interactive WLAN results</a> ·
+<a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/research_antennas/images/aesa-vnext/interactive-steering.html">Interactive AESA steering</a></p>
+<p>Research gallery images in this README are hosted in the source repository and
+need internet access. The installed plugin's HTML help and local result viewers
+remain available offline after runtime setup. Download the repository gallery's
+self-contained result HTML separately when offline research-example inspection
+is required; those saved results are not bundled solver dependencies.</p>
+<p>Inspect and simulate an antenna region from a saved KiCad PCB. Draw a <strong>rule
+area</strong> around the antenna and feed, then review its actual copper, dielectric
+separation and ideal boundary feed ports. The plugin is read-only. Geometry and
+components outside the selected crop are omitted, so this is not a simulation
+of every coupling to the rest of the board.</p>
+<p>Launching from KiCad starts with the saved board and its rule areas. Parametric
+antenna and line templates are optional separate studies; they do not import the
+board's copper.</p>
+<p>Quick EMerge is an independently installable testing beta in the
+<a href="https://github.com/wayri/WayriCAD/releases/tag/v4.8.2">WayriCAD 4.8.2 release</a>.
+See the <a href="help.html">KiCad workflow help</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/CAPABILITIES.md">capability coverage</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/VALIDATION.md">validation evidence</a>
+for implemented scope and its limits.</p>
+<p><img alt="Bundled native Quick EMerge workspace showing setup and geometry controls" loading="lazy" src="help-minimal-workspace-4.0.1.png"/></p>
+<p>This bundled workspace capture is retained from 4.0.1 for offline orientation;
+the research gallery below contains newer result captures with provenance.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="quick-start">Quick start</h2>
+<h3 id="coupled-fem-aesa">Coupled FEM AESA</h3>
+<p>Select <strong>Setup &gt; FEM phased array / AESA</strong>, review the 2×2 starting model,
+materials and ports, then <strong>Preview &gt; Run simulation</strong>. For 4×4, set four
+elements on each axis and enlarge the substrate to fit. The
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/FEM_AESA.md">FEM AESA guide</a> includes a one-command 4×4 setup generator,
+equations, diagnostics and limits. Use 4.8.1 for this workflow; the older
+4.8.0 binaries predate it.</p>
+<p>After an array solve, <strong>3D + 2D radiation</strong> opens both views together inside the
+Quick EMerge window: an interactive 3D lobe and a scaled principal-plane polar
+cut from the same stored samples. Change XZ/YZ/azimuth with the cut selector;
+orbit, zoom and probe original samples. <strong>Auto</strong> gives the 3D view the full area in narrow windows. Select <strong>2D cut only</strong>, <strong>3D only</strong> or <strong>3D + 2D</strong> to override it. The software 3D canvas fits geometry in the rectangular area and keeps the world axes proportionate.
+The same button opens this overview for other completed antenna results.</p>
+<table>
+<thead>
+<tr>
+<th>Native 3D view</th>
+<th>Native 2D cut</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img alt="Actual coupled two-port FEM radiation surface at 5 GHz" loading="lazy" src="help-fem-aesa-radiation-3d.png"/></td>
+<td><img alt="Actual XZ radiation cut from the same two-port FEM solution, with angular and relative-field scales" loading="lazy" src="help-fem-aesa-radiation-2d.png"/></td>
+</tr>
+</tbody>
+</table>
+<p>These direct viewport exports use one <strong>two-port, 8,094-tetrahedron</strong> EMerge
+3.0.4 screening solve, not the ideal array-factor calculation and not a 4×4
+convergence study. The selected field frequency is 5 GHz; fixed steering phases
+were designed at the 4.5 GHz sweep midpoint. Relative field is not gain in dBi.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/help-fem-aesa-radiation.provenance.json">Capture provenance</a>.</p>
+<h3 id="aesa-3d-lobes-steering-and-beam-shaping">AESA 3D lobes: steering and beam shaping</h3>
+<p><strong><a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/research_antennas/images/aesa-vnext/interactive-steering.html">Open the dedicated AESA interactive viewer</a></strong>
+for 0/30/60-degree steering, uniform/binomial amplitude shaping, animation,
+original-angle hover probes, a scaled dB cut and the element-weight map.</p>
+<p></p>
+<p>This is a closed-form 4x4 isotropic array, not a full-wave active-array result.
+The binomial taper is an analytical design extension; no paper agreement is
+claimed for it. The ideal model retains a mirrored rear lobe. In the source
+plugin select the AESA setup, set scan theta/phi and <strong>Ideal AESA amplitude
+taper</strong>, Run, then choose <strong>3D &gt; Show results &gt; 3D radiation</strong>.
+These viewer updates are included in 4.8.0; earlier 4.7.0 binaries lack them.</p>
+<h3 id="d-antenna-viewer-and-saved-results">3D antenna viewer and saved results</h3>
+<p>The source checkout now adds a <strong>3D polarization</strong> view when a result contains
+saved complex boresight Ex/Ey. It draws the actual normalized polarization
+ellipse, with a +Z propagation reference; nearly linear polarization remains
+nearly a line. It is not an invented angular polarization map.</p>
+<p><strong>Load archived simulation</strong> now includes an <strong>Antenna 3D</strong> page instead of
+limiting saved EM data to scalar charts. <strong>Files &gt; Inspect solver results</strong>
+opens a raw solver <code>result.json</code> read-only, with an unverified-source banner;
+it does not rerun the solver or bind historical data to the current PCB.</p>
+<p>New AESA runs evaluate the complete spherical 3D array factor and expose it
+through <strong>Show results &gt; 3D &gt; 3D radiation</strong>. The 2D cut remains under Charts.
+Change scan theta/phi in Setup and rerun to compare steering. Older AESA results
+containing only a cut must be rerun. This is an ideal isotropic-element model:
+the mirror back lobe is real for that model, not a prediction of a ground-backed
+active antenna. No mutual coupling or measured gain is supplied.</p>
+<p></p>
+<p><a href="https://raw.githubusercontent.com/wayri/WayriCAD/develop/examples/quick_emerge/research_antennas/images/aesa-vnext/0/3d-radiation.png">Broadside</a>
+and <a href="https://raw.githubusercontent.com/wayri/WayriCAD/develop/examples/quick_emerge/research_antennas/images/aesa-vnext/60/3d-radiation.png">60-degree steering</a>
+are separate calculations, not a rotated copy of the same surface. Each has
+capture provenance next to the image.</p>
+<p>Full-wave WLAN, Yagi, dual-feed patch and S/X examples share the same 3D
+radiation viewer whenever their saved results contain angular samples. A setup
+alone has geometry, not solved lobes. New completed antenna runs select the
+3D radiation view automatically. <strong>More &gt; 3D boresight polarization</strong> opens
+the saved Jones-vector view when available.</p>
+<p>Field views use the same millimetre coordinates as the modeled copper and
+substrate, with numeric axes. A sample plane at Z=2 mm stays at Z=2 mm: it is
+not projected onto the board or relabelled as copper-surface field. To inspect
+another height, change the field sampling height and rerun. Far-field lobes
+and polarization axes are dimensionless and must not be placed on a mm board.</p>
+<p></p>
+<p>These views are included in 4.8.0, but not in the older 4.7.0 plugin binaries.
+Native wx/VTK view tests pass. Offline HTML picking passes in the installed
+Edge browser at CSS-resolution WebGL buffers, including original-angle 3D
+probes, field/network probes, mobile overflow and offline-resource checks.</p>
+<p>For actual waveforms select <strong>3D fields &gt; Phase vectors</strong>, then choose E or H.
+The phase slider and <strong>Animate phase</strong> reconstruct <code>Re{phasor exp(j phase)}</code>
+from saved complex components at the solved frequency. These are not transient
+FEM solves. Arrow lengths are visually scaled consistently across phase;
+positions remain original mm coordinates. Dense grids display a labelled stride
+of original vectors rather than synthesizing interpolated data. Missing complex
+components produce an actionable error instead of a fabricated wave.</p>
+<p></p>
+<p>The <a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/research_antennas/PAPER_RECONSTRUCTIONS.md">paper reconstruction guide</a>
+adds executable SIW/DRA and PCB-horn models with source audits and explicit
+geometry assumptions. They extend the catalogue to seven setups, but are not
+qualified replicas of measured paper results.</p>
+<p></p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/research_antennas/images/paper-vnext/cheh-lin-2023-siw-dra/interactive-results.html">SIW/DRA interactive fields, network and radiation report</a>:
+30,011-tetrahedron, three-frequency screening, not mesh convergence or full-paper
+agreement. The corrected horn reached 136,242 tetrahedra but its solve was
+stopped for system-disk safety; no computed horn lobes are claimed.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Select the antenna</td>
+<td>Save a filled PCB with a named rule area around the antenna and required feed/ground geometry.</td>
+</tr>
+<tr>
+<td>2. Review the crop</td>
+<td>In <strong>Setup</strong>, select <strong>Saved PCB rule area</strong>, its signal/reference nets and material inputs. Choose <strong>Preview</strong> and inspect the actual copper and feed ports.</td>
+</tr>
+<tr>
+<td>3. Simulate</td>
+<td>Review the sweep, mesh and boundary settings, then choose <strong>Run simulation</strong>.</td>
+</tr>
+<tr>
+<td>4. View results</td>
+<td>Enable <strong>Show results</strong>. Choose the field or radiation view; radiation offers <strong>2D</strong> XZ/YZ/azimuth cuts and an interactive <strong>3D</strong> pattern.</td>
+</tr>
+<tr>
+<td>5. Save or export</td>
+<td><strong>Files</strong> saves setup/results. <strong>Export…</strong> saves PNG views and HTML/PDF reports.</td>
+</tr>
+</tbody>
+</table>
+<p>Radiation views require stored radiation samples and show relative field, not
+gain in dBi or efficiency. Radiation controls and interpretation.
+The screenshots below retain their 4.0.1 capture context.</p>
+<p>Open <strong>Help</strong> or press <strong>F1</strong> for the offline KiCad guide: saved-board preparation,
+rule-area copper and ports, dielectric setup, sampling, probing and reports.
+New studies use 81 frequency samples, an 81 × 81 field grid and 2° radiation
+sampling. Saved setups retain their explicit frequency/grid counts; <strong>3 Solve →
+Output sampling → Use dense sampling</strong> applies the denser linear preset.
+Frequency samples are FEM solves; field and angular samples evaluate the solved
+field and do not refine its mesh. Report figures export at 200 DPI.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="published-antenna-examples-and-real-result-gallery">Published antenna examples and real-result gallery</h2>
+<h3 id="solved-3d-radiation-lobes">Solved 3D radiation lobes</h3>
+<p></p>
+<p><strong><a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/research_antennas/images/dense/interactive-results.html">Open the interactive results HTML</a></strong>
+for rotatable 3D lobes, field-plane views, radiation cuts, S-parameters and
+polarization. Download the HTML and open it in a browser: GitHub's file preview
+and README images cannot run interactive plots. The file works offline.
+Drag the 3D surface to rotate, scroll to zoom, and hover to probe the original
+angular samples (theta, phi and relative E). All plots include numeric scales
+and units; the field plane probes X/Y/Z in mm and E in V/m.</p>
+<p>This actual 2.45 GHz WLAN screening result has a broad pattern. Surface radius
+and colour show normalized relative E, <strong>not dBi, efficiency or physical
+distance</strong>. It does not demonstrate narrow AESA beams or agreement with the
+paper. See the evidence boundary below before using the numerical results.</p>
+<p>The research collection includes seven source-backed setups. These are bounded
+reconstructions and engineering examples, not qualified reproductions of all
+published measurements. Choose <strong>Setup &gt; Published antenna benchmark</strong> or
+<strong>Files &gt; Open setup</strong> to load a portable example. Preview the geometry/ports,
+review the excitation and sweep, then choose <strong>Run simulation</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Example and source</th>
+<th>Implemented scope</th>
+<th>Important boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://arxiv.org/abs/2106.07291">Rezaeipour and Sadeghzadeh (2021)</a>, dual-feed 2.45 GHz patch</td>
+<td>Equal-phase linear and phase-quadrature circular-feed studies</td>
+<td>Published switching/feed network omitted; signed Stokes convention needs reconciliation before RHCP/LHCP claims</td>
+</tr>
+<tr>
+<td><a href="https://doi.org/10.3390/s16070983">Yang et al. (2016)</a>, WLAN monopole</td>
+<td>Printed radiator, partial ground, network/field/radiation analysis</td>
+<td>Coarse screening failed the matching target; gallery below is this case</td>
+</tr>
+<tr>
+<td><a href="https://doi.org/10.3390/electronics9060986">Liu et al. (2020)</a>, CubeSat Yagi</td>
+<td>Planar four-element radiator on 0.6 mm FR4</td>
+<td>CubeSat chassis and deployment angles omitted; taper coordinates digitized</td>
+</tr>
+<tr>
+<td><a href="https://doi.org/10.3390/s23031324">Verho et al. (2023)</a>, 4 x 4 AESA</td>
+<td>Ideal 3 GHz, 40 mm-pitch array-factor steering law</td>
+<td>Not a full-wave 16-port active array; no mutual coupling or phase-shifter loss</td>
+</tr>
+<tr>
+<td><a href="https://doi.org/10.3390/electronics12214439">Kabir et al. (2023)</a>, CubeSat S/X shared aperture</td>
+<td>Stacked radiators, separate probes, air cavity and PRS</td>
+<td>Coarse axial-ratio checks failed; nominal laminate Dk assumptions and omitted SMA/fasteners remain limits</td>
+</tr>
+<tr>
+<td><a href="https://doi.org/10.3390/mi14071284">Cheh Lin et al. (2023)</a>, SIW/DRA</td>
+<td>U-slot-coupled resonator and 20 cylindrical PEC posts</td>
+<td>Paper-derived reconstruction; disclosed slot/lattice/width conflict; comparison and convergence remain separate</td>
+</tr>
+<tr>
+<td><a href="https://doi.org/10.3390/mi15060728">Ma et al. (2024)</a>, 60 GHz PCB horn</td>
+<td>Slotted SIW horn, 82 cylindrical posts, radiation belts</td>
+<td>Inferred placements/transition and PEC posts; not measured gain or an exact author-CAD replica</td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/research_antennas/README.md">step-by-step example guide</a>
+contains installation, individual sweeps/excitations, GUI and headless run
+instructions, numerical output interpretation and troubleshooting. The separate
+<a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/yeo_lee_2019/README.md">Yeo-Lee saved-copper example</a>
+documents actual PCB-region extraction, port checks and its own numerical
+comparison; do not confuse its board with the WLAN model below.</p>
+<h3 id="actual-run-and-evidence-boundary">Actual run and evidence boundary</h3>
+<p>All twelve images below come from the <strong>Yang WLAN geometry and one real
+EMerge 3.0.0b9 / SuperLU refined screening solve</strong>, captured on Windows on 2026-11-10
+using Quick EMerge 4.7.0. They are not marketing mockups, paper figures or
+photographs of manufactured antennas. The design-open image is a native window
+capture; scientific charts (including scaled 3D field and radiation plots) are
+tightly framed 220-DPI exports of original data. Geometry images use the native
+3D framebuffer. The polarization plot is post-processing.</p>
+<table>
+<thead>
+<tr>
+<th>Input/evidence</th>
+<th>Recorded value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source geometry</td>
+<td>16 x 29 mm FR4 substrate, printed branched radiator/feed and partial bottom ground</td>
+</tr>
+<tr>
+<td>FEM sweep</td>
+<td>2.35-2.55 GHz; 21 original samples, 10 MHz spacing</td>
+</tr>
+<tr>
+<td>Mesh</td>
+<td>9,240 tetrahedra, versus the earlier 4,429; no convergence claim</td>
+</tr>
+<tr>
+<td>Field plane</td>
+<td>161 x 161 original samples at Z = 2 mm, frequency 2.45 GHz</td>
+</tr>
+<tr>
+<td>Radiation</td>
+<td>Original angular samples at 2.45 GHz, relative E normalization; not gain/efficiency</td>
+</tr>
+<tr>
+<td>Boresight polarization</td>
+<td>+Z, Cartesian Ex/Ey; axial ratio 92.518 dB, nearly linear and mesh-sensitive</td>
+</tr>
+<tr>
+<td>Matching outcome</td>
+<td>Failed paper matching target; S11 remains well above -10 dB</td>
+</tr>
+</tbody>
+</table>
+<p>The saved PCB supplies context/identity only: its unrelated copper is not
+imported into the published template. This limited frequency interval does not
+establish the antenna's two WLAN bands. A single Z plane is not a volume solve. These captures
+do not establish paper agreement, accepted-power-normalized gain, efficiency,
+hardware/flight qualification or new cross-platform native acceptance.</p>
+<p>This replacement gallery improves actual sampling and image composition, not
+just PNG size: 25,921 original field points versus 1,681 previously. The
+two-mesh comparison changes S11 by 0.0226645 at 2.45 GHz and changes the nearly
+linear AR from 50.156 to 92.518 dB. That sensitivity prevents a convergence
+claim. Earlier coarse outputs remain linked in the validation record, not
+shown as the primary gallery. Open an image for its full-resolution PNG.</p>
+<h3 id="antenna-design-open-in-quick-emerge">Antenna design open in Quick EMerge</h3>
+<p></p>
+<p>The native plugin displays the actual simulated radiator, feed, substrate and
+partial ground rather than a generic patch illustration.</p>
+<p></p>
+<p>Top/orthographic projection of the native 3D model. The current software 2D
+research fallback displays only the substrate, so this uses the actual 3D
+model's camera instead; the fallback is not claimed fixed by this gallery.</p>
+<p></p>
+<p>Native geometry-only framebuffer export. The lower ground and top radiator
+are separate surfaces in the model, not a photograph of fabricated copper.</p>
+<h3 id="s-parameter-analysis">S-parameter analysis</h3>
+<p></p>
+<p>S11 in dB uses the original complex reflection samples. The poor match is
+retained honestly; connecting lines do not supply missing frequency solves.</p>
+<p></p>
+<p>Phase of the same 21 S11 samples. This is not evidence of a converged
+group-delay curve, wideband phase behavior or a tuned resonance.</p>
+<p></p>
+<p>Reflection coefficients referenced to 50 ohm. The points' distance from the
+center is consistent with the failed matching result.</p>
+<h3 id="d-and-3d-field-visualization">2D and 3D field visualization</h3>
+<p></p>
+<p>E magnitude in V/m at 2.45 GHz and Z = 2 mm. Pixels retain the original 161 x 161
+samples; no invented high-resolution spatial detail is added.
+Thin white contours project the actual top-copper geometry onto the field plane.</p>
+<p></p>
+<p>Scaled 3D display of the same solved plane over the geometry. This does not
+represent independently solved depth slices or a full volume field dataset.</p>
+<h3 id="d-and-3d-radiation-visualization">2D and 3D radiation visualization</h3>
+<p></p>
+<p>XZ polar cut at 2.45 GHz using opposite sampled azimuth planes. Radius is
+relative E magnitude normalized to the global stored-sample maximum, not dBi.</p>
+<p></p>
+<p></p>
+<p>Native angular-sample framebuffer export with the same relative-E normalization.
+A smooth-looking surface is not evidence of FEM mesh convergence.</p>
+<h3 id="polarization-analysis-from-actual-solved-fields">Polarization analysis from actual solved fields</h3>
+<p></p>
+<p>This figure is a <strong>numerical post-processing plot</strong>, not a screenshot of a
+native polarization panel. It uses the stored complex boresight Ex/Ey at
+2.45 GHz. The equal-axis ellipse is almost a line: axial ratio is <strong>92.518 dB</strong>,
+not circular polarization. Normalized Stokes values are approximately
+<code>S1/S0 = -0.999995</code>, <code>S2/S0 = 0.003270</code>, <code>S3/S0 = -0.00004733</code>.
+The convention is <code>S3 = -2 Im(Ex conj(Ey))</code>; no RHCP/LHCP mapping is claimed.
+This single-direction, single-frequency result cannot establish AR bandwidth
+or hemispherical cross-polarization performance. The ellipse's singular-value
+ratio independently checks the stored axial ratio.</p>
+<h3 id="numerical-data-provenance-and-reproduction">Numerical data, provenance and reproduction</h3>
+<ul>
+<li><a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/research_antennas/images/dense/wlan-screening-samples.json.gz">Portable numerical samples</a>
+contain gzip-compressed JSON with the exact configuration and original network/field/radiation samples,
+research metadata and failed comparisons. The local source-path block is
+omitted; this is numerical evidence, not a custody-complete GUI reload file.</li>
+<li><a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/research_antennas/images/dense/provenance.json">Capture provenance</a>
+records numerical/image hashes, runtime versions, source geometry digest and
+complex polarization components. No private project data or paths appear in
+the images. No numerical results were retouched or replaced with ideal curves.</li>
+<li><a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/research_antennas/VALIDATION.md">Dated validation record</a>
+distinguishes this 9,240-tetrahedron run from earlier coarse screening runs.</li>
+<li><a href="https://github.com/wayri/WayriCAD/blob/develop/tools/capture_research_antenna_results.py">Capture/reproduction helper</a>:
+from a source checkout run <code>python tools/capture_research_antenna_results.py solve --dense</code>
+with a qualified EMerge interpreter, then <code>capture</code> with a complete
+wxPython/Matplotlib/VTK desktop interpreter. Use a fresh <code>--run-dir</code> on a drive
+with sufficient space and the same directory for capture. <code>verify</code> checks
+numerical/image digests and independently validates polarization by SVD.</li>
+<li>For step-by-step per-case settings and output analysis, use the
+<a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/research_antennas/README.md">research walkthrough</a>.
+The other four research templates are not claimed to have case-specific
+solved screenshots in this WLAN gallery.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="setup-and-launch">Setup and launch</h2>
+<p>The desktop environment needs Python, complete wxPython/Matplotlib, NumPy,
+VTK and ReportLab; use <code>requirements-desktop.txt</code> and the shared
+<a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/RUNTIME_SETUP.md">runtime setup guide</a>. The desktop and
+EMerge solver run in separate processes. A tiny complex-system check detects
+working SuperLU/PARDISO backends. New studies prefer verified PARDISO when
+available; loaded setups and explicit solver choices are preserved. KiCad-native saved-board extraction
+uses the installed KiCad Python bindings.</p>
+<h3 id="corvid-and-sparta">CORVID and SPARTA</h3>
+<p>Choose the solver in <strong>Setup → Solve</strong> after configuring the managed runtime.
+<strong>CORVID</strong> uses the upstream iterative Maxwell solver on supported
+second-order, driven PEC studies with linear sweeps. It uses the upstream
+solver defaults. <strong>SPARTA</strong> uses the upstream sparse direct solver and
+offers CPU, GPU and Hybrid modes. Start with CPU. GPU and Hybrid require a
+compatible device and driver. The runtime compatibility check covers CPU.</p>
+<p>Quick EMerge verifies the requested solver for each solved frequency.
+An unsupported study, unavailable solver or unverified fallback produces a
+diagnostic. Save reviewed inputs and use <strong>Run settings → setup/retry</strong> to
+qualify an updated runtime. The setup preserves the previous working runtime
+for rollback.</p>
+<p>Upstream packages for this integration are <a href="https://pypi.org/project/emerge/3.0.10/">EMerge 3.0.10</a>,
+<a href="https://pypi.org/project/emsutil/1.1.7/">emsutil 1.1.7</a>,
+<a href="https://pypi.org/project/corvid-solver/0.5.3/">CORVID 0.5.3</a> and
+<a href="https://pypi.org/project/sparta-solver/0.3.9/">SPARTA 0.3.9</a>.
+The optional solver wheels are installed separately from KiCad and the PCM ZIP.</p>
+<pre><code class="language-powershell">python -m quick_emerge_plugin --board C:/Projects/Example/board.kicad_pcb
+</code></pre>
+<p>Published antenna benchmarks can be discovered and turned into portable setup
+files without launching wxPython:</p>
+<pre><code class="language-powershell">python -m quick_emerge_plugin --list-research-antennas "*satellite*"
+python -m quick_emerge_plugin --show-research-antenna kabir-2023-cubesat-sx-shared-aperture
+python -m quick_emerge_plugin --write-research-setup kabir-2023-cubesat-sx-shared-aperture sx.json
+python -m quick_emerge_plugin --array-scan verho-2023-aesa-4x4 35 --array-phi 0
+</code></pre>
+<p>The registry includes a dual-feed polarized 2.45 GHz patch, dual-band WLAN
+monopole, printed CubeSat Yagi, 3 GHz 4x4 AESA scan-law benchmark, and a stacked
+CubeSat S/X-band shared aperture. Each result embeds its citation, source
+dimensions, model scope, excitation, assumptions and sampled comparison against
+published targets. See the <a href="https://github.com/wayri/WayriCAD/blob/develop/examples/quick_emerge/research_antennas/README.md">research examples</a>.</p>
+<p>First-open setup discovers Python 3.10-3.13 and installs the latest non-yanked
+stable EMerge 3+ candidate into its own environment (prereleases are considered
+only when no stable 3+ release exists). It also checks the latest stable emsutil
+within the supported compatible series; an emsutil-only update builds a new
+candidate even if the EMerge version is unchanged. Candidate
+installation requires <strong>3 GiB free</strong> and internet access. CAD import and bounded
+DXF/MsgPack export dependencies are included. <code>pip check</code> and <strong>22 real
+compatibility checks</strong> must pass before atomic activation. The full gate can
+take several minutes; its timeout is 20 minutes. Existing working environments
+are never upgraded in place. Failed updates retain the working version; a first
+installation can fall back to the EMerge 3.0.4 / emsutil 1.1.6 baseline.</p>
+<p>Use <strong>Run settings → setup/retry</strong> to request a fresh update check. The
+runtime records the installed solver and dependency versions. A candidate
+must pass the real-solve gate before activation. The manual fallback pins
+are in <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/requirements-solver.txt">requirements-solver.txt</a>.</p>
+<p>Update checks occur at most daily. The Run settings offer setup/retry and
+restore-previous-runtime controls. Stale adapter certificates trigger
+requalification of the existing owned runtime without changing its packages.
+Set <code>WAYRICAD_QUICK_EMERGE_HOME</code> to move managed environments to another drive,
+<code>WAYRICAD_QUICK_EMERGE_PYTHON</code> for a base interpreter, or select an existing
+solver Python in the workbench. Retained runtimes support rollback; they are
+not silently deleted. This manager never upgrades KiCad's packages.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="visual-workflow">Visual workflow</h2>
+<p>The viewport fills the workspace on opening. Use <strong>Setup</strong> in the top bar to
+open the Geometry / Physics / Solve drawer; close it to reclaim that space.
+Preview, Run simulation, Cancel and Help remain available, and progress/errors
+stay in the status bar. <strong>More → Probe details</strong> opens the inspector below the view, initially
+using at most 30% of its height. Use <strong>Focus view</strong> in the top bar or press <strong>F11</strong>
+to expand the canvas temporarily. <strong>Restore panels</strong> returns to the prior panel
+visibility and fits the panels to the current window. Showing or hiding panels preserves the study and its
+reviewed geometry. The setup sash leaves at least 540 logical pixels for the
+workspace; viewport minimum size is 480 × 300 logical pixels. Geometry is drawn
+as a continuous board viewport, without graph axes, ticks or a plot frame.
+<strong>Fit</strong> focuses the signal copper and feed ports with equal physical X/Y scale.
+<strong>More → Fit full study region</strong> reveals the complete crop. These are camera
+changes; they do not change the simulation domain. Cursor coordinates and units
+appear below the view. Wheel zooms; middle-drag pans the 2D view and dragging
+orbits the 3D view. Spatial results also use a large canvas with a compact
+legend; quantity, units, frequency/time and Z remain in the readout. Their actual
+sample mask and values are unchanged; thin antenna outlines show the saved
+signal copper instead of hiding the field beneath opaque graphics.</p>
+<p>The primary flow is <strong>Setup → Preview geometry and ports → Run simulation</strong>.
+Choose <strong>2D / 3D</strong> for geometry and <strong>Show results</strong> for solved fields in the
+same dimension. <strong>More</strong> holds result charts, the numerical summary, probes and
+specialist controls. <strong>Export…</strong> saves plots and offers report preview, HTML
+and PDF. <strong>Fit</strong> frames the active view; <strong>Files</strong> stays available with Setup closed.</p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/help-minimal-workspace-4.0.1.png">Historical native capture: Minimal Quick EMerge workspace</a></p>
+<p>Windows native capture, 2026-11-01, Python 3.11.5 / wxPython 4.3.2 / VTK 9.7.1;
+Matplotlib renders the 2D view. KiCad 10.0.6 extracted actual saved copper from
+the public synthetic <code>antenna_region.kicad_pcb</code> fixture: a 28 × 22 mm patch and
+2 mm feed inside a 48 × 40 mm rule area, with one ideal boundary feed port.
+The antenna fills a 1264 × 639 canvas inside a 1264 × 738 client area. This is
+a geometry preview, not a FEM solve or a tuned/qualified antenna. Source bytes
+are unchanged. No private data, personal paths or redactions.</p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/help-antenna-field-4.0.1.png">Historical native capture: Actual antenna-region field in the full workspace</a></p>
+<p>The same source was solved with EMerge 3.0.0b9 / SuperLU at 2.3, 2.4 and 2.5 GHz.
+This native capture displays the original 21 × 21 E-magnitude samples at 2.4 GHz,
+Z = 2 mm, with thin outlines of the actual signal copper. The coarse grid is
+shown as sampled, without smoothing or invented values. This proves end-to-end
+execution and display only; mesh/boundary convergence and physical antenna
+performance are not qualified. Runtime, source immutability and privacy scope
+match the geometry capture above.
+The field/radiation selector is visible above a 1264 × 602 canvas.</p>
+<ol>
+<li>Save the board and its antenna rule area in KiCad, then open Quick EMerge.
+Open <strong>Setup → 1 Geometry</strong>, choose <strong>Saved PCB rule area</strong>, select its
+enclosure, F.Cu signal net and B.Cu reference net. Use <strong>2 Physics</strong> for
+study/material/boundary controls, and <strong>3 Solve</strong> for sweep, mesh and runtime
+settings. The top-bar <strong>Files</strong> menu saves or loads setups and results. First open
+loads saved board/rule-area outlines while dependency preparation runs.
+Copper is extracted by Preview. Dimensions are <strong>mm</strong>, frequency entries are <strong>GHz</strong>, impedance is
+<strong>ohm</strong>. Setup JSON and solver requests retain canonical Hz.</li>
+<li>Select <strong>Preview</strong> and inspect geometry and numbered ports. Review any
+blocking diagnostics before <strong>Run simulation</strong>. Editing the setup clears
+stale results, probes and report state and requires another preview.</li>
+<li>Choose <strong>2D</strong> or <strong>3D</strong>, then toggle <strong>Show results</strong> to compare geometry with
+solved fields. The selector appears only when there are multiple result
+views. <strong>More</strong> holds charts, the summary, probe details and display settings.
+<strong>More → Viewport controls</strong> restores the full Orbit/Pan/Zoom/Probe and camera
+toolbar. Wheel zoom and drag navigation work with those controls hidden.</li>
+<li>Inspect original samples, export results, or generate a report. Mesh and
+solver work run outside the UI process; Cancel stops the worker and retains
+its diagnostic files. Reviewed 2D/3D geometry stays visible during a run.
+<strong>Export…</strong> offers PNG plots and report preview, HTML and PDF. PNGs are static
+figures; the native 3D view remains interactive. File choosers begin in the
+board project folder and permit another location. Missing extensions are
+added. Plots check current source/setup before and after writing and replace
+the destination only after a successful render. Reports also check custody;
+changed results cannot silently produce a new report.</li>
+</ol>
+<h3 id="earlier-workspaces">Earlier workspaces</h3>
+<p>The following captures retain the previous layouts for comparison.</p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/help-workspace.png">Historical native capture: Earlier Quick EMerge rule-area workspace</a></p>
+<p>Windows native source-window capture, 2026-10-30, Python 3.14 / wxPython 4.2.5,
+Matplotlib software rendering and KiCad 10.0.6 native extraction. The repository
+<code>region_coupon</code> fixture shows actual clipped saved copper and two planned ideal
+boundary ports. No FEM solve is represented. A 1280 × 800 window has a
+1264 × 549 plot canvas; the source board is unchanged. No private data,
+personal paths or redactions.</p>
+<p>The earlier template workspace capture is retained below for comparison.</p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/help-viewport-first.png">Historical native capture: Viewport-first Quick EMerge workbench</a></p>
+<p>Windows source-window capture on 2026-10-29: Python 3.14, wxPython 4.2.5,
+Matplotlib software rendering, repository <code>region_coupon</code> fixture and the default
+parametric patch preview. It shows a template, not a solved/imported PCB.
+No private data or paths appear; no redaction was required. At a 1120 × 780
+window, the viewport container increased from 790 × 564 to 1104 × 582 pixels
+(44% more area). This is layout evidence, not solver or installed-host validation.</p>
+<h3 id="save-and-reload-studies">Save and reload studies</h3>
+<p>Use <strong>Files → Save setup…</strong> for reusable geometry, material, physics, sweep and
+solver settings. The file chooser starts in the saved PCB's project directory;
+choose another directory or filename if desired. A missing <code>.json</code> extension is
+added. The chosen path is retained for the next operation. <strong>Load setup…</strong>
+restores the complete supported configuration, then requires Preview before a
+new run. Rule-area setups require the exact area and signal/reference nets to
+exist in the current saved board. Invalid or missing choices are reported
+instead of silently substituted. Reusing a setup after the board changes asks
+for explicit confirmation; review current geometry and ports again. Original
+schema-1 setup files remain readable.</p>
+<p>Use <strong>Files → Save results…</strong> for a complete completed-results JSON file,
+including original numerical arrays and source evidence. <strong>Load results…</strong>
+opens those saved values in the read-only simulation viewer without solving.
+Historical results remain historical if the board changed or moved; loading
+does not certify them for the current board or enable a live solver run.
+Setup files and result files are separate: choose the matching command.</p>
+<h3 id="simulate-a-pcb-rule-area-enclosure">Simulate a PCB rule-area enclosure</h3>
+<p>Save a board with closed Edge.Cuts, filled zones and an explicit two-layer
+stackup. Draw/name a polygonal <strong>board rule area</strong> around the subsection.
+Choose <strong>Saved PCB rule area</strong>, load saved rule areas, select the
+F.Cu signal and B.Cu reference nets, and review the material/bare-copper model.
+Unsaved editor changes are excluded. Preview displays the clipped copper,
+substrate and ideal boundary ports; the inspector lists unsupported inputs.</p>
+<p>The XY enclosure crops the full two-layer column. Concavity and holes are
+preserved; it is not replaced by a bounding rectangle. Tracks/arcs and SMT
+pads use a recorded 0.005 mm polygonization tolerance; zones use saved fills.
+A port must cross an actual rule-area cut with reference copper across its
+whole span. Natural board edges and existing holes do not create ports.</p>
+<p>This path supports <strong>1-8 ideal vertical boundary ports</strong>. Inside drilled
+features, unfilled intersecting zones, unsupported copper graphics, unselected
+cut conductors, incomplete returns, ambiguous corner ports and curved rule-area
+contours block simulation. General multilayer/via-barrel/component extraction,
+interior feeds and footprint-local rule areas remain unsupported. The separate
+internal stripline/via template does not remove these extraction limits.
+Polygon validation is bounded to 20,000 total / 2,000 per-contour vertices.
+Saved dielectric separation, explicit material assumptions, source UUIDs,
+ports and source/geometry hashes accompany the study. Source/configuration
+changes reject stale results. PCB and adjacent project files are not written.</p>
+<h3 id="viewports-probing-and-charts">Viewports, probing and charts</h3>
+<p>Native VTK supplies the 3D scenes; Matplotlib supplies 2D plots and charts.
+Use <strong>More → Viewport controls</strong> for <strong>Orbit / Pan / Zoom / Probe</strong>, camera
+presets and extra zoom/image buttons. <strong>Fit</strong> and <strong>Export…</strong> stay beside the
+viewer. Choose projection and display controls in <strong>More → Display settings…</strong>;
+physical Z aspect and explicitly labeled exaggeration affect display only.
+Visibility and linear/log color scales preserve the original solver samples.
+A sample grid is not the FEM mesh; missing values remain unknown.</p>
+<p>Select E magnitude [V/m], H magnitude [A/m], power-flow magnitude [W/m2] or
+thermal temperature [K] when available. EM fields use a recorded solved
+frequency/excitation; clicking another S-parameter frequency does not recompute
+them. Optional volume sampling supplies at most 17 Z layers / 100,000 original
+samples, displayed as a point cloud or selected XY slice. It is not arbitrary
+continuous-volume interpolation. Radiation shows relative electric-field
+magnitude, not calibrated gain, efficiency or physical distance.</p>
+<p>Probe selects original samples with linked 2D/3D markers. <strong>More → Probe details</strong> offers
+extrema, pinned samples and CSV export. Line cut selects two samples and
+records nearest-original-sample values against distance; it invents no new
+field measurements. Colors may use reduced display geometry while inspection
+retains original data. Focus view expands/restores the workspace.</p>
+<p>Charts offer magnitude, phase, group delay, impedance, diagnostics and a Smith
+chart for networks present in the result. <strong>Network tools</strong> can renormalize,
+convert selected pairs to mixed mode, terminate ports, embed ideal R/L/C, or
+perform bounded AAA/vector fitting. Each operation starts from the original
+solved network and produces separate derived evidence/Touchstone; EM geometry
+and fields retain their original excitation. Fits are models of sampled data,
+not additional FEM solves or evidence of passivity outside the solved band.</p>
+<h3 id="d-and-3d-radiation-patterns">2D and 3D radiation patterns</h3>
+<p>After a result containing radiation is loaded, use <strong>More → 2D radiation
+pattern</strong> or <strong>More → 3D radiation pattern</strong>. You can also enable <strong>Show results</strong>
+and choose radiation in the view selector. Switching <strong>2D / 3D</strong> keeps radiation
+selected. Each view remembers its camera.</p>
+<p>The 2D selector offers <strong>XZ cut</strong>, <strong>YZ cut</strong> and <strong>XY azimuth</strong> in the model's
+Cartesian axes. Theta is measured from +Z. XZ combines the sampled phi = 0° and
+180° halves, and YZ combines +90° and −90°. Their polar angle runs from +Z toward
++X or +Y on the positive half. XY uses theta = 90° and azimuth phi from +X toward
++Y. If a nearby sampled plane is used, its actual angle is shown; an azimuth cut
+at a different theta is labelled as a cone, not the XY plane. Missing halves,
+unknown samples and uncovered poles remain gaps.</p>
+<p>Both views divide by the <strong>same maximum known stored field magnitude across all
+angles</strong>, so a weaker cut stays weaker. Radius is relative |E|, not length,
+gain, dBi, efficiency or radiated power. Lines join recorded samples; no extra
+field values are computed. Click an original plotted sample to inspect or pin
+its theta, phi and relative value. The 2D wheel changes radial zoom only;
+<strong>Fit</strong> restores the complete pattern. The 3D view supports orbit, pan and zoom.</p>
+<p><strong>Export…</strong> saves the active 2D pattern or 3D camera image. HTML/PDF reports
+include the 3D surface, available principal-plane cuts and a separate table of
+radiation probes re-read from original indices. Changed frequencies, angles or
+invalid indices are rejected; unknown values remain explicit. Studies without
+radiation keep these views disabled with an explanation.</p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/help-antenna-radiation-2d-4.0.1.png">Historical native capture: Actual antenna XZ radiation cut</a></p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/help-antenna-radiation-3d-4.0.1.png">Historical native capture: Interactive native 3D relative radiation pattern</a></p>
+<p>Windows native captures, 2026-11-01, Python 3.11.5 / wxPython 4.3.2 / VTK 9.7.1.
+Each view has a 1264 × 602 canvas inside a 1264 × 738 client area.
+Both show the same actual 2.4 GHz radiation result from the public synthetic
+antenna-region study above: 91 theta × 181 phi samples at 2° spacing. The 2D cut
+uses original samples; the 3D surface displays their relative magnitudes. These
+are a coarse three-frequency execution example, not mesh/boundary convergence
+or measured antenna qualification. Source bytes are unchanged; no private data,
+personal paths or redactions.</p>
+<h3 id="reports-and-artifacts">Reports and artifacts</h3>
+<p><strong>Export…</strong> provides <strong>Preview report</strong>, <strong>Export HTML report…</strong> and <strong>Export
+PDF report…</strong>. Reports include model assumptions, original response/field charts,
+selected quantity/slice, probes/profiles, diagnostics and source hashes.
+Derived networks remain distinct from the original response. HTML embeds its
+assets for offline reading; PDF uses ReportLab. Source/configuration custody
+is checked before publication, and stale exports are rejected.</p>
+<p>Each run records <code>request.json</code>, <code>status.json</code>, <code>solver.log</code> and, on success,
+<code>result.json</code>. Network studies also export Touchstone with explicit reference
+impedance; thermal/scattering studies do not invent S-parameters. Optional
+live-model exports provide planar-sheet DXF and Optycal-compatible far-field
+MsgPack for supported driven/array studies. Setup files and completed runs
+are user artifacts, not disposable caches.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="physical-scope-and-validation">Physical scope and validation</h2>
+<p>The patch template optionally adds an external feed strip with
+<code>advanced.patch_feed_extension_mm</code> (default zero), with signed patch-center
+<code>advanced.patch_offset_y_mm</code> (default zero). The patch and feed must fit inside
+the substrate; the ideal feed port moves to the feed outer end. This is a driven/
+optimization patch feature, not a general connector or coax model.</p>
+<p>The default model uses PEC and a homogeneous dielectric. Development controls
+add finite-conductor surface/thickness/roughness models, dielectric loss and
+linear frequency dispersion, ABC order 1/2, PEC/PMC/PML boundaries, periodic
+Floquet studies, scattering, TE10 waveguide, finite arrays, bounded optimization,
+steady/transient substrate thermal studies and dielectric RF heating.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/CAPABILITIES.md">The capability inventory</a> records the limits of each path.
+Fabrication imports require an explicit reviewed recipe and source manifest;
+they are expert adapters, not a general visual CAD editor/import wizard.</p>
+<p>The <strong>Published antenna benchmark</strong> study uses reviewed, data-only templates.
+Four templates build full-wave geometry; the Verho 4x4 active array evaluates
+the paper's ideal scan law because its measured varactor/PIN/feed losses cannot
+be reconstructed from geometry alone. The Yagi planar model omits its CubeSat
+chassis and deployment angle. The dual-feed patch omits the reconfigurable feed
+network; its linear state drives both probes with equal amplitude and phase.
+The S/X satellite model includes the dimensioned dielectric stack and
+two ideal probe ports but omits bolts and SMA bodies. A <code>publication_comparison</code>
+is a sampled evidence check, not automatic mesh or hardware qualification.</p>
+<p>Coarse compatibility solves do <strong>not</strong> establish antenna accuracy, mesh
+convergence, power balance, array null depth or measured hardware agreement.
+Adaptive limits can be reached before convergence. Thermal RF coupling covers
+dielectric loss, not copper surface heating. Unsupported study/control
+combinations fail explicitly. Optional CPU/GPU solver backends require their
+own dependencies and hardware and remain unqualified here. Live KiCad menu
+launch and physical mouse acceptance for the revised UI are separate checks;
+see the dated evidence rather than inferring them from source tests.</p>
+<pre><code class="language-powershell">python -m pytest quick_emerge_plugin/tests -q
+&amp; 'C:/Program Files/KiCad/10.0/bin/python.exe' -m unittest discover -s quick_emerge_plugin/tests -p test_pcb_regions.py -v
+python -m quick_emerge_plugin --check-runtime
+</code></pre>
+<p>Managed setup prefers the latest compatible stable release. A first setup without
+version metadata tries EMerge 3.0.10 with emsutil 1.1.7. Each new pair must pass
+local qualification before activation. The fallback reference is EMerge 3.0.4 at commit
+<a href="https://github.com/FennisRobert/EMerge/commit/4b17fb0648b29ab0bdc19090eb7bf82e7b4cb1cd">4b17fb0648b29ab0bdc19090eb7bf82e7b4cb1cd</a>.
+Stable releases use public solver classes rather than the removed EMSolver
+enum. A narrow 3.0.4 transient driver workaround preserves free-DOF handling
+and the exact requested terminal time; its thermal slab is checked against
+an independent analytical reference. Future versions must pass qualification
+using their own public transient driver. Historical 3.0.0b9 result provenance
+and the explicitly bounded beta compatibility path remain intact.
+EMerge is by Robert Fennis and contributors, GPL-2.0-or-later. Its solver and
+runtime are not vendored. New releases require fresh compatibility evidence.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="earlier-beta-screenshots">Earlier beta screenshots</h2>
+<p>These are actual captures of the <strong>earlier beta UI</strong>, not the redesigned
+workbench. Local interpreter/output paths were replaced with generic paths;
+numerical data and synthetic-board coordinates were preserved. The coarse
+patch and rule-area runs are not converged-design evidence.</p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/help-workflow.png">Historical native capture: Earlier beta: linked field probes</a>
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/help-region.png">Historical native capture: Earlier beta: saved-copper region</a>
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_emerge_plugin/help-viewport.png">Historical native capture: Earlier beta: expanded field viewport</a></p>
+<p>Reports show the active geometry, materials, boundary, mesh and sampling settings. PDF summaries omit inactive template defaults; the collapsed HTML configuration and downloadable JSON retain the complete setup for reproduction. Saved-PCB dimensions come from the recorded region.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="workspace-shortcuts">Workspace shortcuts</h2>
+<p>Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.</p>
+
+<div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>

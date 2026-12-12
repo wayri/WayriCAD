@@ -1,3 +1,3 @@
 """Quick EMerge: beta, read-only electromagnetic workbench."""
 
-__version__ = '5.3.0'
+__version__ = '5.3.1'

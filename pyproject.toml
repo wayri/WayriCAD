@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wayricad"
-version = "5.3.0"
+version = "5.3.1"
 description = "WayriCAD: KiCad plugins and CLI tools for PCB design, routing, electrical analysis, BOMs and portable libraries"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -59,6 +59,8 @@ include = ["*_plugin", "*_plugin.*", "wayricad_runtime"]
 exclude = ["build*", "dist*", "tests*", "tools*", ".validation*", "*.tests", "*.tests.*"]
 
 [tool.setuptools.package-data]
+bulk_label_editor_plugin = ["*.html", "*.md", "*.json", "*.png", "resources/*.png"]
+via_stitching_plugin = ["*.html", "*.md", "*.json", "*.png", "resources/*.png"]
 quick_emerge_plugin = ["*.html", "*.md", "*.txt", "*.json", "*.png", "*.svg", "resources/*.png"]
 review_comments_plugin = ["*.html", "*.md", "*.json", "*.txt", "*.png", "resources/*.png", "screenshots/*.png", "screenshots/*.jpg", "web/*.html", "web/*.css", "web/*.mjs", "vendor/kicad-webview/*", "vendor/kicad-webview/licenses/*"]
 wayricad_runtime = ["*.md", "*.html", "assets/thermoelectric/*.js", "assets/thermoelectric/*.html", "assets/thermoelectric/*.txt", "assets/thermoelectric/*.md", "assets/thermoelectric/*.png"]
@@ -72,7 +74,7 @@ component_arranger_plugin = ["*.html", "*.md", "*.json", "*.png", "resources/*.p
 layer_counter_plugin = ["*.html", "*.md", "*.json", "*.png", "*.svg", "resources/*.png", "resources/*.svg"]
 silkscreen_label_plugin = ["*.html", "*.md", "*.json", "*.png", "*.svg", "resources/*.png", "resources/*.svg"]
 variant_manager_plugin = ["*.html", "*.md", "*.json", "*.png", "*.svg", "resources/*.png"]
-"*" = ["LICENSE", "LICENSE.*", "SOURCE_PROVENANCE.json"]
+"*" = ["resources/icon-96.png", "LICENSE", "LICENSE.*", "SOURCE_PROVENANCE.json"]
 extract_pins_plugin = ["*.html", "*.md", "*.txt", "*.svg", "*.png", "metadata.json"]
 harness_workbench_plugin = ["*.html", "*.md", "*.png", "metadata.json"]
 fanout_generator_plugin = ["*.html", "*.md", "*.json", "*.png", "resources/*.png", "style-gallery/*.png", "style-gallery/*.json"]

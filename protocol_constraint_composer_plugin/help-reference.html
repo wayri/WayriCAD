@@ -1,0 +1,274 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WayriCAD Constraint Studio · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">WayriCAD Constraint Studio</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html">First task</a><a href="constraint_studio/help.html">Constraint workflows</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#wayricad-constraint-studio">WayriCAD Constraint Studio</a></li>
+<li><a href="#kicad-11-overlap-and-maintenance">KiCad 11 overlap and maintenance</a></li>
+<li><a href="#getting-started">Getting started</a></li>
+<li><a href="#the-workspace">The workspace</a></li>
+<li><a href="#set-up-layer-routing">Set up layer routing</a></li>
+<li><a href="#save-refresh-and-recover">Save, refresh and recover</a></li>
+<li><a href="#supported-scope-and-limits">Supported scope and limits</a></li>
+<li><a href="#installation-and-source-development">Installation and source development</a></li>
+<li><a href="#implemented-methods-numerical-scope-and-evidence">Implemented methods, numerical scope and evidence</a></li>
+<li><a href="#research-and-format-references">Research and format references</a></li>
+</ul></div>
+<h2 id="wayricad-constraint-studio">WayriCAD Constraint Studio</h2>
+<img alt="Constraint Studio icon" height="72" loading="lazy" src="resources/icon-96.png" width="72"/>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="kicad-11-overlap-and-maintenance">KiCad 11 overlap and maintenance</h2>
+<p><strong>Under consideration for reduced maintenance or eventual deprecation.</strong> KiCad 11 is still in development. This plugin is available in WayriCAD 5.2.0 while the native workflow and remaining differences are reviewed.</p>
+<p><strong>Native KiCad workflow.</strong> PCB Editor’s Design Rule Editor handles individual rules. KiCad 11 net chains let rules and length tuning follow a signal through components. <a href="https://www.kicad.org/blog/2026/12/2026-End-of-Year-Fund-Drive-The-Year-Our-Contributors-Doubled/">KiCad reference</a></p>
+<p><strong>What this plugin adds.</strong> Generate reviewed protocol rule sets, clearance matrices and scoped layer profiles, then stage the rule changes for export.</p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/docs/KICAD11_FEATURE_PARITY.md">Full workflow parity checklist</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/README.md#kicad-11-native-feature-overlap">Suite maintenance review</a></p>
+<table>
+<thead>
+<tr>
+<th>Start here</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Download and install</td>
+<td><a href="https://github.com/wayri/WayriCAD/releases/latest">Latest release</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/INSTALLATION.md">Installation guide</a></td>
+</tr>
+<tr>
+<td>First use</td>
+<td><a href="#getting-started">Getting started</a></td>
+</tr>
+<tr>
+<td>Help</td>
+<td><a href="help.html">Offline help</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/COMPATIBILITY.md">Compatibility</a></td>
+</tr>
+<tr>
+<td>Command line</td>
+<td><code>wayricad tools run protocol-constraints -- --help</code></td>
+</tr>
+</tbody>
+</table>
+<p>CLI scope: JSON constraint composition; reviewed project apply remains separate. The unified command requires the <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/TOOL_CLI_CATALOGUE.md">suite CLI installation</a>; installing this PCM plugin alone does not install the complete CLI suite.</p>
+<p>Inspect saved KiCad rules and prepare grouped design intent in a saved-project
+workspace. Edit individual rules in KiCad 10's <strong>Tools → Design Rule Editor</strong>;
+edit netclasses and board-wide settings in <strong>Board Setup</strong>. Studio retains protocol
+presets, clearance matrices, reusable sets, BGA managed regions and scoped layer
+profiles with via rules. Studio changes stay staged until you export and apply a
+reviewed copy. These interface changes are included in release 3.6.29.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="getting-started">Getting started</h2>
+<ol>
+<li>Save the PCB and Board Setup in KiCad, then open <strong>WayriCAD Constraint Studio</strong>.</li>
+<li>Select a rule in <strong>Rule overview</strong> to inspect its saved dimensions and scope.
+Create or edit individual rules in KiCad, then save and reload Studio. Use
+<strong>Protocol presets</strong> to prepare common buses in Studio.</li>
+<li>Open <strong>Scope filters</strong>, <strong>Board preview</strong> or <strong>Rule details</strong> when needed.
+The worksheet starts at full width, with these panels closed.</li>
+<li>Go to <strong>Review &amp; export</strong>. Resolve local errors, inspect the changes, and export
+to a separate empty folder. Run native KiCad syntax checks and DRC on that copy.</li>
+<li>Click <strong>Open Apply Review</strong>. Close every source-project editor before confirming
+the helper's write. Reopen the project in KiCad afterward.</li>
+</ol>
+<p>Apply Review checks source fingerprints and makes backups. Scope colours and local
+lint help review your intent; they do not replace native DRC.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="the-workspace">The workspace</h2>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rule overview</td>
+<td>Read minimum, preferred and maximum values, scope and priority.</td>
+</tr>
+<tr>
+<td>Scope filters</td>
+<td>Narrow the table by component, net, netclass, area or constraint family.</td>
+</tr>
+<tr>
+<td>Board preview</td>
+<td>Zoom, pan and select saved objects to inspect a rule's scope.</td>
+</tr>
+<tr>
+<td>Rule details</td>
+<td>Read dimension illustrations, matching feedback and expanded expressions/priority traces.</td>
+</tr>
+<tr>
+<td>Layer routing profiles</td>
+<td>Configure a named protocol/net group for each permitted routing layer.</td>
+</tr>
+<tr>
+<td>Review &amp; export</td>
+<td>Inspect findings, native rules and file differences before applying.</td>
+</tr>
+<tr>
+<td>More settings &amp; tools</td>
+<td>Open matrices, reusable sets, BGA and other specialist workflows.</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>Clear filter</strong> button remains visible when a scope filter is active, even if its
+panel is closed. Undo/redo works across staged edits. <strong>Help / F1</strong> opens the bundled
+reference inside the application.</p>
+<p><img alt="Current native read-only overview" loading="lazy" src="help-readonly-overview.png"/></p>
+<p>Actual native fallback window on the public demonstration fixture. Source rules
+and generated protocol rules are inspected without editing their cells.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/CONSTRAINT_NATIVE_OVERLAP_2026-10-23.md">Overlap audit and validation</a>.</p>
+<p><img alt="Earlier worksheet with supporting panels closed" loading="lazy" src="help-workflow.png"/></p>
+<p><img alt="Board preview and illustrated rule details opened" loading="lazy" src="help-rule-panels.png"/></p>
+<p>These images record the earlier editable worksheet with the public demonstration
+snapshot; they are historical and do not show the current read-only overview.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/docs/UI_SIMPLIFICATION.md">Capture and validation notes</a>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="set-up-layer-routing">Set up layer routing</h2>
+<ol>
+<li>Open <strong>Layer routing profiles</strong>. Create one instance for each bus or group,
+such as CAN1, CAN2 or DDR Data. Select exact nets or an existing netclass.</li>
+<li>Add each signal layer, its reference plane(s), trace width and differential gap.
+Expand <strong>Compare layer geometry</strong> to compare the diagrams at a common scale.</li>
+<li>Optionally define a via type, diameter, drill and layer span. Review the saved
+stackup, reference continuity and fabrication limits.</li>
+<li>Review and stage the profile, then export/apply it using the workflow above.</li>
+<li>In KiCad, use netclass/rule sizing and turn <strong>Auto track width</strong> off. At a via,
+finish the route and start a new route on the destination layer to use its profile.</li>
+</ol>
+<p>KiCad 10 keeps one width during an active route. Studio does not resize existing
+copper or automatically choose a via type. Differential nets must use names KiCad
+recognizes as a pair. Recheck profiles after changing the stackup or net membership.</p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/docs/LAYER_ROUTING.md">Detailed layer-routing guide</a> · <a href="help.html">Offline help</a></p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/docs/guides/WAYRICAD_LAYER_CHANGE_GUIDE.html">Illustrated KiCad 10 walkthrough</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/output/pdf/WayriCAD_Constraint_Studio_Layer_Change_Guide.pdf">PDF walkthrough</a></p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="save-refresh-and-recover">Save, refresh and recover</h2>
+<p>Studio reads saved geometry, not unsaved editor changes. A clean workspace refreshes
+when Studio regains focus; <strong>Reload saved board</strong> refreshes it explicitly. Export or
+undo staged changes before reloading.</p>
+<p>If the visual page stops responding, use <strong>Open native overview · recover workspace</strong>
+above it. The same staged work stays available in the native inspector. Missing replies
+time out without replaying edits. If WebView cannot start, Studio falls back to the
+native inspector and displays the error.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="supported-scope-and-limits">Supported scope and limits</h2>
+<ul>
+<li>The packaged 34-constraint catalog remains available as reference data and for
+inspecting generated rules. Author general rules in KiCad's graphical or custom
+rules editor.</li>
+<li>Presets and width estimates need review against the actual stackup, devices and
+fabricator. A named reference layer alone does not prove plane continuity.</li>
+<li>Condition matching is a conservative subset. Unknown matches stay unknown;
+illustrations are not effective-rule or impedance certification.</li>
+<li>Windows/KiCad 10 native WebView checks are recorded in the UI validation notes.
+Other hosts, DPI settings and KiCad 11 still need acceptance checks.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="installation-and-source-development">Installation and source development</h2>
+<p>Install the WayriCAD <strong>protocol-constraints</strong> PCM package. Its ID stays
+<code>com.github.wayri.wayricad.protocol-constraints</code>. Do not install the original
+standalone Constraint Studio package beside it.</p>
+<p>Source launch with KiCad's Python and wxPython:</p>
+<pre><code class="language-powershell">&amp; 'C:/Program Files/KiCad/10.0/bin/python.exe' -m protocol_constraint_composer_plugin.studio_ui C:/Projects/Example/board.kicad_pcb
+</code></pre>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/docs/INTEGRATION.md">Integration details</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/docs/USER_GUIDE.md">Full development guide</a> ·
+<a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/docs/FEATURE_STATUS.md">Feature status</a></p>
+<p>Constraint Studio 0.3.1 is included with the source owner's GPL-3.0 authorization.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/SOURCE_PROVENANCE.json">Source provenance</a> retains archive hashes; original notices
+remain in the bundled license files. Optional signing needs <code>cryptography</code>, and
+NumPy accelerates the optional solver; these are not installed automatically.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="implemented-methods-numerical-scope-and-evidence">Implemented methods, numerical scope and evidence</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Inputs and outputs</th>
+<th>Implementation, evidence and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rule parsing, preservation and lint</td>
+<td>Saved <code>.kicad_dru</code> S-expressions become ordered rule/constraint objects; unchanged rules retain raw unsupported expressions while edited supported records emit normalized text.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/constraint_studio/model.py"><code>RuleDocument</code>, <code>rule_from_node</code>, <code>lint</code></a>. Numeric expressions use a bounded arithmetic evaluator rather than <code>eval</code>. Local lint detects structural/value issues but does not execute KiCad's complete rule engine.</td>
+</tr>
+<tr>
+<td>Conservative condition expressions</td>
+<td>Object/property/function predicates are parsed into an allowlisted expression tree and combined explicitly.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/constraint_studio/expressions.py"><code>expressions.py</code></a>. Unsupported constructs remain unknown for matching; preview colours and counts are therefore review aids, not effective-rule proof.</td>
+</tr>
+<tr>
+<td>Protocol-name presets</td>
+<td>Explicit net names are matched against preset regular expressions and compiled into managed rule blocks delimited by stable markers.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/analysis.py"><code>detect_protocols</code>, <code>generate_rules</code>, <code>merge_managed_rules</code></a>. Detection is name based; it does not identify an electrical protocol from waveforms or connectivity. Only the managed block is replaced.</td>
+</tr>
+<tr>
+<td>Profiles, matrices and review provenance</td>
+<td>Typed bindings are validated/substituted into reusable rule profiles; matrix CSV and review records are fingerprinted and retained with workspace metadata.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/constraint_studio/engineering.py"><code>compile_profile</code>, <code>install_profile</code>, <code>matrix_from_csv</code>, <code>record_review</code></a>. A recorded review is provenance, not an independent technical approval.</td>
+</tr>
+<tr>
+<td>Board-context and region guards</td>
+<td>Saved footprints/areas are fingerprinted. Courtyard edges are chained into closed contours, transformed to board coordinates and converted to nested region scope terms.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/constraint_studio/board.py"><code>BoardContext</code></a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/constraint_studio/courtyards.py"><code>stage_regions</code>, <code>check_regions</code>, <code>rebuild_regions</code></a>, and <a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/constraint_studio/linked_areas.py"><code>linked_areas.py</code></a>. Unsupported/open/self-intersecting geometry is refused; copied/attached regions are invalidated when guarded source geometry changes.</td>
+</tr>
+<tr>
+<td>Topology path budgets</td>
+<td>Board endpoints plus explicitly declared two-terminal bridges form a bounded series path; a total delay budget less margin is allocated to named segments.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/constraint_studio/topology.py"><code>series_path</code>, <code>compile_path</code></a>. This follows declared connectivity and bridge rules only; it is not timing simulation and active components require separate modelling.</td>
+</tr>
+<tr>
+<td>Routing-profile screening</td>
+<td>Exact nets/netclasses, saved stackup layers, reference-plane names and via geometry are checked against entered layer profiles and fabrication limits.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/constraint_studio/routing_profiles.py"><code>estimate</code>, <code>issues</code>, <code>install</code></a>. Width/delay estimates and reference-name continuity are advisory; they do not prove plane continuity, impedance or routability.</td>
+</tr>
+<tr>
+<td>Quasi-static field estimate</td>
+<td>A rectangular-grid finite-volume stencil solves <code>div(epsilon grad V)=0</code> with Dirichlet boundaries by diagonally preconditioned conjugate gradients. A dielectric and vacuum solve derive capacitance, effective permittivity, delay and impedance.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/constraint_studio/field_solver.py"><code>electrostatic</code>, <code>uniform_line</code></a>. It supports zero-thickness uniform microstrip/symmetric stripline and odd-mode pairs in a finite grounded box; no loss, dispersion, roughness, soldermask, vias or 3-D discontinuities are modelled. <a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/constraint_studio/field_solver.py"><code>convergence</code></a> checks two meshes and an expanded domain with heuristic 2% indicators; <code>signoff</code> is always false. Analytical/convergence checks are included in <a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/constraint_studio/acceptance.py"><code>acceptance.py</code></a>.</td>
+</tr>
+<tr>
+<td>Snapshot export and guarded apply</td>
+<td>Workspace state includes rules, project JSON, saved board text, guards and metadata. Export writes a review bundle with original hashes; apply verifies originals and atomically replaces supported files after editor-closure confirmation/backups.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/constraint_studio/workspace.py"><code>Workspace</code></a>. Staged output must still pass native KiCad syntax/DRC. Workflow and saved-refresh contracts are exercised in <a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/tests/test_workflows.py"><code>test_workflows.py</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/tests/test_saved_board_refresh.py"><code>test_saved_board_refresh.py</code></a>.</td>
+</tr>
+<tr>
+<td>Native validation</td>
+<td><code>kicad-cli pcb drc</code> is run against the staged board and its return status/report retained.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/constraint_studio/validation.py"><code>native_drc</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/protocol_constraint_composer_plugin/constraint_studio/acceptance.py"><code>acceptance.py</code></a>. This is native-backend evidence for that snapshot, not certification.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="research-and-format-references">Research and format references</h3>
+<ul>
+<li>KiCad's official <a href="https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html#custom_design_rules">custom design rules documentation</a> and <a href="https://dev-docs.kicad.org/en/file-formats/sexpr-pcb/">board file format</a> are dependency/format references for rule and geometry semantics.</li>
+<li>KiCad's <a href="https://docs.kicad.org/10.0/en/cli/cli.html">command-line documentation</a> defines the native DRC backend used after staging.</li>
+<li>
+<ol start="13" type="A">
+<li>
+<ol start="18" type="A">
+<li>Hestenes and E. Stiefel, <a href="https://nvlpubs.nist.gov/nistpubs/jres/049/jresv49n6p409_a1b.pdf">“Methods of Conjugate Gradients for Solving Linear Systems”</a>, <em>Journal of Research of the National Bureau of Standards</em> 49(6), 1952, is the primary algorithmic background for the linear solver. The project's stencil, finite box, capacitance extraction and convergence policy remain implementation-specific and require independent validation.</li>
+</ol>
+</li>
+</ol>
+</li>
+</ul>
+
+<div class="wc-bar"><a href="help.html">First task</a><a href="constraint_studio/help.html">Constraint workflows</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>

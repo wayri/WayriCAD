@@ -1,36 +1,38 @@
 # Offline plugin help
 
-Each independently installed package includes `help.html` and its local illustrations. Open **Help** in the plugin when available, or open that file directly from the installed package. The guides explain inputs, review/write boundaries, limitations and recovery. A source guide may contain additional CLI examples.
+Each independently installed package includes `help.html` and its local illustrations. Open **Help** in the plugin when available, or open that file directly from the installed package. The guides explain inputs, review/write boundaries, limitations and recovery. Choose **First task** to start, **Troubleshooting** for symptom-based fixes and **Topics** to search the current page in a browser. In the native HTML fallback, use the topic links. **Feature reference** opens the full plugin guide with its examples, scope and limitations. Quick PI, Quick SI and QuickTherm also have dedicated tutorial pages.
 
-| Plugin | Offline workflow and troubleshooting | Source guide |
-|---|---|---|
-| WayriCAD Assistant (testing) | [Open local help](../suite_assistant_plugin/help.html) | [Read guide](../suite_assistant_plugin/README.md) |
-| WayriCAD Review (testing) | [Open local help](../review_comments_plugin/help.html) | [Read guide](../review_comments_plugin/README.md) |
-| Wayri Project Fusion | [Open local help](../project_fusion_plugin/help.html) | [Read guide](../project_fusion_plugin/README.md) |
-| Analytics Studio | [Open local help](../bom_studio_plugin/help.html) | [Read guide](../bom_studio_plugin/README.md) |
-| Bulk Label Editor | [Open local help](../bulk_label_editor_plugin/help.html) | [Read guide](../bulk_label_editor_plugin/ReadMe.md) |
-| Component Arranger | [Open local help](../component_arranger_plugin/help.html) | [Read guide](../component_arranger_plugin/README.md) |
-| Constraint Studio | [Open local help](../protocol_constraint_composer_plugin/help.html) | [Read guide](../protocol_constraint_composer_plugin/ReadMe.md) |
-| Copper Balancer | [Open local help](../copper_balancer_plugin/help.html) | [Read guide](../copper_balancer_plugin/README.md) |
-| Embed3D | [Open local help](../embed_3d_plugin/help.html) | [Read guide](../embed_3d_plugin/README.md) |
-| Extract Pins | [Open local help](../extract_pins_plugin/help.html) | [Read guide](../extract_pins_plugin/ReadMe.md) |
-| Fanout Generator | [Open local help](../fanout_generator_plugin/help.html) | [Read guide](../fanout_generator_plugin/ReadMe.md) |
-| Harness and Cable Workbench | [Open local help](../harness_workbench_plugin/help.html) | [Read guide](../harness_workbench_plugin/ReadMe.md) |
-| Layer Counter | [Open local help](../layer_counter_plugin/help.html) | [Read guide](../layer_counter_plugin/README.md) |
-| Manufacturing Readiness Manager | [Open local help](../manufacturing_readiness_plugin/help.html) | [Read guide](../manufacturing_readiness_plugin/ReadMe.md) |
-| Mechanical Check | [Open local help](../mechanical_check_plugin/help.html) | [Read guide](../mechanical_check_plugin/README.md) |
-| PCB / Foil Heater Designer | [Open local help](../heater_designer_plugin/help.html) | [Read guide](../heater_designer_plugin/ReadMe.md) |
-| Planar Magnetics & Actuator Workbench | [Open local help](../planar_magnetics_plugin/help.html) | [Read guide](../planar_magnetics_plugin/ReadMe.md) |
-| Portable Web Export | [Open local help](../portable_web_export_plugin/help.html) | [Read guide](../portable_web_export_plugin/README.md) |
-| Quick EMerge (beta) | [Open local help](../quick_emerge_plugin/help.html) | [Read guide](../quick_emerge_plugin/README.md) |
-| Quick PI | [Open local help](../quick_pi_plugin/help.html) | [Read guide](../quick_pi_plugin/README.md) |
-| Quick SI | [Open local help](../signal_integrity_advisor_plugin/help.html) | [Read guide](../signal_integrity_advisor_plugin/ReadMe.md) |
-| QuickTherm | [Open local help](../quick_therm_plugin/help.html) | [Read guide](../quick_therm_plugin/README.md) |
-| Silkscreen Label Placer | [Open local help](../silkscreen_label_plugin/help.html) | [Read guide](../silkscreen_label_plugin/README.md) |
-| Trace Refiner | [Open local help](../trace_refiner_plugin/help.html) | [Read guide](../trace_refiner_plugin/README.md) |
-| Trace RLC / Impedance Analyzer | [Open local help](../trace_impedance_plugin/help.html) | [Read guide](../trace_impedance_plugin/ReadMe.md) |
-| Variant Manager | [Open local help](../variant_manager_plugin/help.html) | [Read guide](../variant_manager_plugin/README.md) |
-| Via Stitching | [Open local help](../via_stitching_plugin/help.html) | [Read guide](../via_stitching_plugin/ReadMe.md) |
+[Current screenshot sources and limitations](HELP_SCREENSHOTS_5.3.md)
+
+| Plugin | Offline workflow and troubleshooting | Feature reference | Source guide |
+|---|---|---|---|
+| WayriCAD Assistant (testing) | [Open local help](../suite_assistant_plugin/help.html) | [Browse features](../suite_assistant_plugin/help-reference.html) | [Read guide](../suite_assistant_plugin/README.md) |
+| WayriCAD Review (testing) | [Open local help](../review_comments_plugin/help.html) | [Browse features](../review_comments_plugin/help-reference.html) | [Read guide](../review_comments_plugin/README.md) |
+| Wayri Project Fusion | [Open local help](../project_fusion_plugin/help.html) | [Browse features](../project_fusion_plugin/help-reference.html) | [Read guide](../project_fusion_plugin/README.md) |
+| Analytics Studio | [Open local help](../bom_studio_plugin/help.html) | [Browse features](../bom_studio_plugin/help-reference.html) | [Read guide](../bom_studio_plugin/README.md) |
+| Bulk Label Editor | [Open local help](../bulk_label_editor_plugin/help.html) | [Browse features](../bulk_label_editor_plugin/help-reference.html) | [Read guide](../bulk_label_editor_plugin/ReadMe.md) |
+| Component Arranger | [Open local help](../component_arranger_plugin/help.html) | [Browse features](../component_arranger_plugin/help-reference.html) | [Read guide](../component_arranger_plugin/README.md) |
+| Constraint Studio | [Open local help](../protocol_constraint_composer_plugin/help.html) | [Browse features](../protocol_constraint_composer_plugin/help-reference.html) | [Read guide](../protocol_constraint_composer_plugin/ReadMe.md) |
+| Copper Balancer | [Open local help](../copper_balancer_plugin/help.html) | [Browse features](../copper_balancer_plugin/help-reference.html) | [Read guide](../copper_balancer_plugin/README.md) |
+| Embed3D | [Open local help](../embed_3d_plugin/help.html) | [Browse features](../embed_3d_plugin/help-reference.html) | [Read guide](../embed_3d_plugin/README.md) |
+| Extract Pins | [Open local help](../extract_pins_plugin/help.html) | [Browse features](../extract_pins_plugin/help-reference.html) | [Read guide](../extract_pins_plugin/ReadMe.md) |
+| Fanout Generator | [Open local help](../fanout_generator_plugin/help.html) | [Browse features](../fanout_generator_plugin/help-reference.html) | [Read guide](../fanout_generator_plugin/ReadMe.md) |
+| Harness and Cable Workbench | [Open local help](../harness_workbench_plugin/help.html) | [Browse features](../harness_workbench_plugin/help-reference.html) | [Read guide](../harness_workbench_plugin/ReadMe.md) |
+| Layer Counter | [Open local help](../layer_counter_plugin/help.html) | [Browse features](../layer_counter_plugin/help-reference.html) | [Read guide](../layer_counter_plugin/README.md) |
+| Manufacturing Readiness Manager | [Open local help](../manufacturing_readiness_plugin/help.html) | [Browse features](../manufacturing_readiness_plugin/help-reference.html) | [Read guide](../manufacturing_readiness_plugin/ReadMe.md) |
+| Mechanical Check | [Open local help](../mechanical_check_plugin/help.html) | [Browse features](../mechanical_check_plugin/help-reference.html) | [Read guide](../mechanical_check_plugin/README.md) |
+| PCB / Foil Heater Designer | [Open local help](../heater_designer_plugin/help.html) | [Browse features](../heater_designer_plugin/help-reference.html) | [Read guide](../heater_designer_plugin/ReadMe.md) |
+| Planar Magnetics & Actuator Workbench | [Open local help](../planar_magnetics_plugin/help.html) | [Browse features](../planar_magnetics_plugin/help-reference.html) | [Read guide](../planar_magnetics_plugin/ReadMe.md) |
+| Portable Web Export | [Open local help](../portable_web_export_plugin/help.html) | [Browse features](../portable_web_export_plugin/help-reference.html) | [Read guide](../portable_web_export_plugin/README.md) |
+| Quick EMerge (beta) | [Open local help](../quick_emerge_plugin/help.html) | [Browse features](../quick_emerge_plugin/help-reference.html) | [Read guide](../quick_emerge_plugin/README.md) |
+| Quick PI | [Open local help](../quick_pi_plugin/help.html) | [Browse features](../quick_pi_plugin/help-reference.html) | [Read guide](../quick_pi_plugin/README.md) |
+| Quick SI | [Open local help](../signal_integrity_advisor_plugin/help.html) | [Browse features](../signal_integrity_advisor_plugin/help-reference.html) | [Read guide](../signal_integrity_advisor_plugin/ReadMe.md) |
+| QuickTherm | [Open local help](../quick_therm_plugin/help.html) | [Browse features](../quick_therm_plugin/help-reference.html) | [Read guide](../quick_therm_plugin/README.md) |
+| Silkscreen Label Placer | [Open local help](../silkscreen_label_plugin/help.html) | [Browse features](../silkscreen_label_plugin/help-reference.html) | [Read guide](../silkscreen_label_plugin/README.md) |
+| Trace Refiner | [Open local help](../trace_refiner_plugin/help.html) | [Browse features](../trace_refiner_plugin/help-reference.html) | [Read guide](../trace_refiner_plugin/README.md) |
+| Trace RLC / Impedance Analyzer | [Open local help](../trace_impedance_plugin/help.html) | [Browse features](../trace_impedance_plugin/help-reference.html) | [Read guide](../trace_impedance_plugin/ReadMe.md) |
+| Variant Manager | [Open local help](../variant_manager_plugin/help.html) | [Browse features](../variant_manager_plugin/help-reference.html) | [Read guide](../variant_manager_plugin/README.md) |
+| Via Stitching | [Open local help](../via_stitching_plugin/help.html) | [Browse features](../via_stitching_plugin/help-reference.html) | [Read guide](../via_stitching_plugin/ReadMe.md) |
 
 ## Read a result before applying it
 

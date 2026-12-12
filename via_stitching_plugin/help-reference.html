@@ -1,0 +1,220 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WayriCAD Via Stitching · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">WayriCAD Via Stitching</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#wayricad-via-stitching">WayriCAD Via Stitching</a></li>
+<li><a href="#kicad-11-overlap-and-maintenance">KiCad 11 overlap and maintenance</a></li>
+<li><a href="#capabilities">Capabilities</a></li>
+<li><a href="#limitations">Limitations</a></li>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#native-workflows">Native workflows</a></li>
+<li><a href="#grid-placement">Grid placement</a></li>
+<li><a href="#guard-a-signal-route">Guard a signal route</a></li>
+<li><a href="#workflow">Workflow</a></li>
+<li><a href="#controls-and-checks">Controls and checks</a></li>
+<li><a href="#implemented-methods-and-research-basis">Implemented methods and research basis</a></li>
+<li><a href="#local-preview">Local preview</a></li>
+<li><a href="#command-line">Command line</a></li>
+<li><a href="#compatibility">Compatibility</a></li>
+<li><a href="#resize-the-workspace-and-find-help">Resize the workspace and find help</a></li>
+<li><a href="#workspace-shortcuts">Workspace shortcuts</a></li>
+</ul></div>
+<h2 id="wayricad-via-stitching">WayriCAD Via Stitching</h2>
+<img alt="WayriCAD Via Stitching icon" height="96" loading="lazy" src="resources/icon-96.png" width="96"/>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="kicad-11-overlap-and-maintenance">KiCad 11 overlap and maintenance</h2>
+<p><strong>Under consideration for reduced maintenance or eventual deprecation.</strong> KiCad 11 is still in development. This plugin is available in WayriCAD 5.2.0 while the native workflow and remaining differences are reviewed.</p>
+<p><strong>Native KiCad workflow.</strong> PCB Editor’s zone-based via stitching fills a region with vias. Guard zones place vias along the clearance envelope of a selected net. <a href="https://docs.kicad.org/kicad-python/board.html">KiCad reference</a></p>
+<p><strong>What this plugin adds.</strong> Preview candidate and rejected vias before applying a change, with explicit layer span, exclusions and per-candidate clearance feedback.</p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/docs/KICAD11_FEATURE_PARITY.md">Full workflow parity checklist</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/README.md#kicad-11-native-feature-overlap">Suite maintenance review</a></p>
+<p>Use <strong>Focus view</strong> above the board to hide setup and the candidate table temporarily. <strong>Exit focus</strong> restores their sizes and keeps the preview.</p>
+<p>Place reviewed through-via grids in filled copper, or add ground/guard vias
+beside selected signal routes. Preview first; Apply remains a separate action.</p>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Start here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Download and install</td>
+<td><a href="https://github.com/wayri/WayriCAD/releases/latest">Latest release</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/INSTALLATION.md">Installation guide</a></td>
+</tr>
+<tr>
+<td>Fill an area with stitching vias</td>
+<td><a href="#workflow">Workflow</a> · <a href="#controls-and-checks">Controls and checks</a></td>
+</tr>
+<tr>
+<td>Guard a signal route</td>
+<td><a href="#guard-a-signal-route">Signal-guard workflow</a></td>
+</tr>
+<tr>
+<td>Run without the window</td>
+<td><a href="#command-line">Command line</a></td>
+</tr>
+<tr>
+<td>Resize controls or resolve a limitation</td>
+<td><a href="#resize-the-workspace-and-find-help">Workspace/help</a> · <a href="#limitations">Limitations</a></td>
+</tr>
+</tbody>
+</table>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="capabilities">Capabilities</h2>
+<ul>
+<li>Preview square/staggered via grids on a chosen net with configurable spacing, diameter, drill and clearance.</li>
+<li>Add guard vias along exact signal nets or captured PCB tracks, on one or both sides, with adjustable pitch and centre-to-centre offset.</li>
+<li>Use uniform/density profiles, rectangular or selected-item bounds and footprint exclusions.</li>
+<li>Check filled target-net copper, other-net obstacles, keepouts and board outline/cutouts before placement.</li>
+<li>Review contextual geometry and rejection reasons, then apply recoverable groups with stale-preview checks.</li>
+<li>Use CLI plan/apply to export JSON/SVG and write a separately reviewed board copy.</li>
+<li>Keep the window responsive while a cancellable native process plans against an owned board snapshot.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="limitations">Limitations</h2>
+<ul>
+<li>Filled target-net zones are required by default; missing or unfilled zones fail explicitly.</li>
+<li>Conservative obstacle envelopes can reject valid placements; arc previews are approximate and native DRC is still required.</li>
+<li>Grids are bounded to 50,000 candidates; the tool does not establish RF shielding, return-path quality or manufacturing suitability.</li>
+<li>IPC geometry coverage depends on the host API. Native KiCad 11 behavior remains unverified.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="overview">Overview</h2>
+<p>A fully local routing tool for PCB Editor. No hosted UI or remote preview assets are required.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="native-workflows">Native workflows</h2>
+<h3 id="grid-placement">Grid placement</h3>
+<p><img alt="Native WayriCAD Via Stitching window" loading="lazy" src="help-workflow.png"/></p>
+<p>Synthetic GND-board preview illustrating candidate via placement. Preview candidates are reviewed before copper is modified.</p>
+<h3 id="guard-a-signal-route">Guard a signal route</h3>
+<p><img alt="Actual native guard-via preview" loading="lazy" src="help-guard-preview.png"/></p>
+<p>Retained actual Windows / KiCad 10.0.6 native capture on a synthetic two-layer
+board: the selected signal is dark teal; the <strong>22 proposed GND through-vias</strong> are
+light cyan. Filled top and bottom GND planes and an existing plated ground
+connection provide the target copper. The status reads “22 prepared vias”;
+this image shows a preview, not a committed board or an RF qualification.
+No private board or machine paths appear. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/ROUTING_README_SCREENSHOTS_2026-10-23.md">capture provenance</a>.</p>
+<ol>
+<li>Select <strong>Guard selected routes</strong>. Keep <strong>Via net</strong> on the intended ground/guard net; it must differ from the signal nets.</li>
+<li>Check one or more exact <strong>Signal nets</strong>, or select tracks in PCB Editor and click <strong>Use selected PCB tracks</strong>. Checked nets and captured track IDs are combined. <strong>Ctrl+F</strong> opens the full-name wildcard/fuzzy search with multiple selection.</li>
+<li>Choose <strong>Both</strong>, <strong>Left</strong>, or <strong>Right</strong>, then set the via pitch and track-centre-to-via-centre offset. Left/right follow each stored track's start-to-end direction in the top board view; reversing a segment swaps its sides. Both is useful when a route contains mixed segment directions.</li>
+<li>Preview. The selected routes are highlighted before placement; proposed vias and rejection reasons appear when the worker finishes. <strong>Cancel planning</strong> discards the entire pending result.</li>
+<li>Apply only after checking the preview. All vias are through-vias on the explicitly selected guard net. No signal trace is rerouted or assigned a different net.</li>
+</ol>
+<p>Straight tracks are supported. Arc and via targets are counted as unsupported/non-straight targets; they are never replaced by straight chords. A scope containing only unsupported targets fails explicitly. The offset does not override required copper clearance: a too-close candidate is rejected rather than pushed through another net.</p>
+<p>The default preview reads a private copy of the <strong>saved board</strong>. Save working edits first, or explicitly enable <strong>Include unsaved PCB edits (slower snapshot)</strong> under advanced settings. Planning, board-context extraction and process termination occur outside the UI loop. Apply still checks the working board, source identity, saved project/rule files and current settings, and refuses a stale result. Unattached preview objects are never written into the PCB.</p>
+<p>The installed package includes <a href="help.html">offline help</a> with its workflow and limitations.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="workflow">Workflow</h2>
+<p>A save to the PCB or rules invalidates the current candidates. <strong>Auto refresh</strong>
+runs the same settings on stable saved inputs. With auto refresh off, the window
+reloads the board context and waits for Preview. <strong>Locate guard routes in PCB</strong>
+selects the matching source routes in an IPC-launched editor. In the native
+action it focuses the first matching segment.</p>
+<ol>
+<li>Configure geometry and pad scope or target net.</li>
+<li>Click <strong>Preview</strong>. The canvas and result table show accepted candidates and rejection reasons. Preview creates no PCB copper.</li>
+<li>Inspect the result, then <strong>Apply to board</strong>. A named WayriCAD group contains the committed geometry. Run KiCad DRC before saving or manufacturing.</li>
+</ol>
+<p>The optional <strong>More → Review placement again</strong> command rechecks the board snapshot and prepares the same geometry; it is not required before Apply. <strong>More → Clear preview</strong> discards unattached candidates. Settings changes invalidate the preview. Board changes require a new preview. Plugin Undo/Redo preserves a recoverable group; reopen the tool to find its existing named groups.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="controls-and-checks">Controls and checks</h2>
+<p>Choose a PCB net and square or staggered grid. Configure grid spacing, via diameter/drill, copper clearance, edge inset, and uniform or density profiles. Expand Area and exclusion settings to limit the rectangle, use selected-item bounds, or exclude footprints by reference.</p>
+<p>By default candidates must fit completely inside filled target-net copper. Missing/unfilled target zones fail explicitly. Other-net copper and via keepouts are always excluded; same-net tracks and footprint envelopes have optional exclusions. The complete via radius plus clearance is checked against conservative obstacle envelopes, and vias remain inside the closed board outline, including cutouts. Too-dense grids and more than 50,000 candidates fail before modifying the board.</p>
+<p>Guard mode additionally separates proposed vias from each other and rejects missing track IDs, empty scopes, invalid native-resolution dimensions and a guard net equal to a signal net. A spatial index narrows obstacle checks; native polygon containment and closed-chain edge distances preserve filled-copper holes. Saved netclass clearance floors are not weakened. Conditional/custom rules still require native KiCad DRC; a preview is not an RF shielding, signal-integrity or fabrication qualification.</p>
+<p>The target-fill check requires full via-annulus coverage on <strong>at least one</strong> target-copper layer. It does not prove a connection on two layers, continuity to the intended ground port, or RF effectiveness. A native single-plane test produced <code>via_dangling</code> warnings even though every candidate cleared other copper. Provide the intended additional ground connections and run DRC; the planner does not silently add ground traces or waive these findings.</p>
+<p>Guard candidate count is bounded by <strong>50,000</strong> and its default planning time budget is <strong>15 seconds</strong>. Both can be reduced; the time limit can be explicitly raised to at most 120 seconds. Exceeding either limit returns no partial placement. The result table shows at most its first 1,000 accepted candidates to keep large plans readable; the complete accepted set remains in the canvas and reviewed plan.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="implemented-methods-and-research-basis">Implemented methods and research basis</h2>
+<p>The planner is <code>StitchingPlanner</code> in
+<a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/routing.py">routing.py</a>; the plugin window delegates to it
+through <a href="https://github.com/wayri/WayriCAD/blob/develop/via_stitching_plugin/via_stitching_plugin.py">via_stitching_plugin.py</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Implemented geometry/workflow</th>
+<th>Assumptions and limits</th>
+<th>Validation evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Grid enumeration</td>
+<td>Candidate centres scan the requested rectangle at the configured spacing. Square mode aligns rows; staggered mode offsets alternate columns by half a step. The dense-perimeter/sparse-interior profile omits alternating interior sites beyond three spacings from the rectangle boundary. Diameter, drill, spacing, edge inset and clearance are positive finite millimetres and cannot undercut saved manufacturing floors.</td>
+<td>This is deterministic sampling, not density optimization. Rectangular scope and selected-item bounds do not imply target-copper coverage. At most 50,000 sites are considered.</td>
+<td>grid retention, manufacturing floors and invalid-resolution cases in <a href="https://github.com/wayri/WayriCAD/blob/develop/via_stitching_plugin/tests/test_guard_stitching.py">test_guard_stitching.py</a>; base grid checks in <a href="https://github.com/wayri/WayriCAD/blob/develop/tests/test_routing_behavior.py">test_routing_behavior.py</a></td>
+</tr>
+<tr>
+<td>Signal-guard sampling</td>
+<td>Each selected straight segment is parameterized by arc length. Sites are placed at the configured pitch, with left/right unit normals <code>(-dy, dx)/length</code> multiplied by the centre-to-centre offset. Bends/endpoints may produce duplicates; accepted sites are deduplicated and separated using full via diameter plus clearance.</td>
+<td>Side is relative to stored segment direction, not an inferred signal-flow direction. Arcs are explicitly unsupported rather than replaced by chords. No via fence effectiveness, wavelength or return-current model is computed.</td>
+<td>exact scope, both/one-side, diagonal and arc-refusal cases in <a href="https://github.com/wayri/WayriCAD/blob/develop/via_stitching_plugin/tests/test_guard_stitching.py">test_guard_stitching.py</a></td>
+</tr>
+<tr>
+<td>Board/zone containment</td>
+<td>Closed native outline and filled-zone polygons are converted to rings with holes. A via is accepted only when its annular disk, plus required inset where applicable, remains inside the board and outside cutouts; target-fill mode requires the annulus inside at least one filled target-net polygon. Point-to-edge distance preserves holes rather than relying on a center-point test.</td>
+<td>One-layer filled coverage does not prove a two-layer connection, plane continuity or a path to ground. Missing/unfilled target copper fails closed by default.</td>
+<td>independent Python-vs-native hole-distance and filled-zone cases in <a href="https://github.com/wayri/WayriCAD/blob/develop/via_stitching_plugin/tests/test_guard_stitching.py">test_guard_stitching.py</a></td>
+</tr>
+<tr>
+<td>Obstacle screening</td>
+<td>Cell-based spatial indexes prune footprint, track/via and zone candidates. Narrow-phase checks use native effective copper/hole geometry, via keepouts, other-net clearance, proposal-to-proposal separation and optional same-net/footprint exclusions. Rejection priority is deterministic and counts the first blocking category.</td>
+<td>Conditional/custom rules that are not exposed through the native API still require DRC. Conservative envelopes may reject legal sites.</td>
+<td>clearance, existing-via, proposal separation and rejection-order tests in <a href="https://github.com/wayri/WayriCAD/blob/develop/via_stitching_plugin/tests/test_guard_stitching.py">test_guard_stitching.py</a></td>
+</tr>
+<tr>
+<td>Bounded and atomic planning</td>
+<td>Guard planning checks cancellation, candidate budget and monotonic deadline throughout polygon extraction and enumeration; any exceeded bound discards the complete plan. Preview objects remain unattached. Source/rule/settings fingerprints reject stale Apply; materialization creates only through-vias on the selected net in a recoverable group.</td>
+<td>No partial fence is silently accepted. Through-vias always span F.Cu–B.Cu; blind/buried recipes are unsupported.</td>
+<td>budget/cancel/source-custody and CLI round-trip tests in <a href="https://github.com/wayri/WayriCAD/blob/develop/via_stitching_plugin/tests/test_guard_stitching.py">test_guard_stitching.py</a>; async discard/materialization in <a href="https://github.com/wayri/WayriCAD/blob/develop/via_stitching_plugin/tests/test_guard_ui.py">test_guard_ui.py</a></td>
+</tr>
+</tbody>
+</table>
+<p>These lattice and normal-offset procedures are project-specific layout
+heuristics, not a published RF via-fence synthesis method. KiCad's <a href="https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html#design_rules_checking">PCB Editor
+manual</a>
+is cited only for final design-rule/connectivity checking; it does not validate
+shielding or return-path performance.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="local-preview">Local preview</h2>
+<p>Primary choices remain visible; detailed dimensions and rejection tables are collapsed until needed. The clean, neutral canvas shows footprint outlines and references, real native pad polygons/rotation, existing copper, and generated geometry. A visible legend, millimetre scale, and coordinate orientation support review; the grid is optional and off by default. The resizable canvas supports wheel zoom at the cursor, drag to pan, double-click to fit, and via picking for coordinates. Pads, existing tracks/vias, zone outlines, and board edges provide context. Candidate copper and drill sizes use board units. Arc tracks currently appear as conservative bounding envelopes; native pads use their effective polygons; the IPC fallback uses supported padstack shapes. The canvas is a review aid, not a replacement for PCB Editor or DRC.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="command-line">Command line</h2>
+<p>Use KiCad 10's bundled Python so <code>pcbnew</code> is available. List JSON option names and actual project choices with <code>python -m wayricad_runtime.cli fanout settings --board source.kicad_pcb</code> (or <code>stitching settings</code>). Settings are a JSON object, for example:</p>
+<pre><code class="language-json">{"net_choice":"GND","pattern":"Staggered grid","spacing":2.5,"diameter":0.6,"drill":0.3,"clearance":0.2,"require_target_zone":true}
+</code></pre>
+<p>For a signal-guard plan, use the same commands with settings such as:</p>
+<pre><code class="language-json">{"mode":"Guard selected routes","net_choice":"GND","guard_nets":["/ADC/CLK_P","/ADC/CLK_N"],"guard_tracks":[],"guard_side":"Both","guard_offset":1.0,"spacing":2.5,"diameter":0.6,"drill":0.3,"clearance":0.2,"require_target_zone":true,"guard_budget":50000,"guard_timeout":15}
+</code></pre>
+<p><code>guard_nets</code> contains exact signal-net names, not patterns. <code>guard_tracks</code> optionally contains exact saved track UUIDs; both scopes are combined. <code>net_choice</code> alone determines the generated via net. Dimensions are millimetres; <code>guard_offset</code> is centre-to-centre and <code>spacing</code> is pitch along each source segment. Near bends/endpoints, duplicate or too-close proposals are rejected. Arc targets and all other exclusions are recorded in <code>rejected</code>. The CLI's source/rule fingerprint and reviewed-candidate checks apply to this mode as well.</p>
+<p>On public Marble, a dense FMC clock-pair check returned <strong>zero legal sites</strong> at the tested offsets with filled-copper, pad and trace guards enabled. That is an explicit placement limitation, not successful guard coverage. The synthetic filled-plane example above demonstrates the positive case; every real design still needs its own native DRC and return-path review.</p>
+<pre><code class="language-text">python -m wayricad_runtime.cli stitching plan --board source.kicad_pcb --settings settings.json --output plan.json --svg preview.svg
+python -m wayricad_runtime.cli stitching apply --board source.kicad_pcb --plan plan.json --output routed.kicad_pcb
+</code></pre>
+<p>Plan is read-only and produces reviewable JSON plus an optional standalone local SVG. Apply recomputes and checks the reviewed geometry and board fingerprint, then writes a <strong>new</strong> <code>.kicad_pcb</code> file. It refuses source overwrites, existing destinations, empty plans, and stale or altered candidate geometry. The source remains unchanged.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="compatibility">Compatibility</h2>
+<p>Native in-memory board tests, file round-trips, and hidden wx frame smoke checks run against KiCad 10. The suite also packages an IPC entry point for forward compatibility; supported geometry depends on the live IPC API. Unsupported capabilities fail explicitly. Live KiCad 11 behavior must be validated against its released runtime.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="resize-the-workspace-and-find-help">Resize the workspace and find help</h2>
+<p>Drag the settings/board-preview divider to make room for net, grid and area/exclusion controls. Expanded settings scroll independently; inspect the accepted/rejected candidates before Apply.</p>
+<p>Open <a href="help.html">offline help</a> for the workflow and troubleshooting. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/UI_ACCESSIBILITY.md">readable windows, panels and tables</a> for resizing, complete-row reading and keyboard controls.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="workspace-shortcuts">Workspace shortcuts</h2>
+<p>Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.</p>
+
+<div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>

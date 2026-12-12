@@ -1,0 +1,398 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WayriCAD Portable Web Export · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">WayriCAD Portable Web Export</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#wayricad-portable-web-export">WayriCAD Portable Web Export</a></li>
+<li><a href="#actual-offline-browser-checks">Actual Offline Browser Checks</a></li>
+<li><a href="#what-it-exports">What it exports</a></li>
+<li><a href="#guided-kicad-workflow">Guided KiCad workflow</a></li>
+<li><a href="#recipient-workflow">Recipient workflow</a></li>
+<li><a href="#command-line">Command line</a></li>
+<li><a href="#options">Options</a></li>
+<li><a href="#examples">Examples</a></li>
+<li><a href="#automation-contract">Automation contract</a></li>
+<li><a href="#traceability-and-versioning">Traceability and versioning</a></li>
+<li><a href="#d-support">3D support</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+<li><a href="#viewer-distribution-and-licensing">Viewer distribution and licensing</a></li>
+<li><a href="#security-privacy-and-limits">Security, privacy, and limits</a></li>
+<li><a href="#focused-verification">Focused verification</a></li>
+<li><a href="#measured-local-benchmark-workflow-scope">Measured local benchmark &amp; workflow scope</a></li>
+<li><a href="#review-a-saved-simulation">Review a saved simulation</a></li>
+</ul></div>
+<h2 id="wayricad-portable-web-export">WayriCAD Portable Web Export</h2>
+<p>Portable Web Export creates one self-contained, read-only HTML review and
+assembly-tracking page from selected saved KiCad project content. It uses the
+maintained <a href="https://github.com/wayri/kicad-webview">KiCad WebView</a> renderer
+rather than a second KiCad parser or drawing engine. The export works directly
+from disk without a server, CDN, npm installation, or recipient-side WayriCAD
+installation.</p>
+<p><strong>Updated in 4.8.4:</strong> the exact saved-source snapshot is rechecked after output
+staging, immediately before atomic publication. A detected edit aborts the write,
+cleans its temporary file and preserves an existing export. Both native preview
+export and the CLI use this guard. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/RELEASE_NOTES_4.8.4.md">4.8.4 notes</a>.</p>
+<p><strong>Introduced in 4.8.3:</strong> the official WebView 0.6.0 pin,
+exact part/net inspection, ambiguity rejection, inert saved labels, separate
+source/bundled hashes and guarded atomic export. See
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/RELEASE_NOTES_4.8.3.md">release scope and validation limits</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Native selection and preflight</th>
+<th>Exported offline review page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/portable_web_export_plugin/help-workflow.png"><img alt="Selection, findings and exact preview workflow" loading="lazy" src="help-workflow.png" width="560"/></a></td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/portable_web_export_plugin/help-page-preview.png"><img alt="Interactive review page and traceability controls" loading="lazy" src="help-page-preview.png" width="560"/></a></td>
+</tr>
+</tbody>
+</table>
+<p>These source-aligned illustrations use generic example data. They document the
+intended controls and output structure; they are not evidence of a live editor
+session or a particular project's successful export.</p>
+<h3 id="actual-offline-browser-checks">Actual Offline Browser Checks</h3>
+<p><img alt="Offline PCB net selection and original-field inspector" loading="lazy" src="help-offline-pcb.png"/>
+<img alt="Offline exploded 3D with unresolved-model stand-ins" loading="lazy" src="help-offline-3d.png"/>
+<img alt="Actual 390-pixel offline browser controls and net inspector" loading="lazy" src="help-offline-mobile.png" width="390"/></p>
+<p>These are actual browser captures of an exported public KiCad 10 PIC programmer
+demo, not native KiCad windows. The coordinating browser check reported 63 parts,
+111 nets, GND inspection, 3D explode 35, a 390-pixel layout without page overflow,
+zero HTTP attempts and zero JavaScript errors. No external 3D model assets were
+bundled; unresolved models are stand-ins, not validated model geometry. Capture
+inputs, hashes, exclusions and the forced-software-GPU timeout are recorded in
+<a href="https://github.com/wayri/WayriCAD/blob/develop/portable_web_export_plugin/SCREENSHOT_PROVENANCE.md">screenshot provenance</a>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="what-it-exports">What it exports</h2>
+<ul>
+<li>Selected saved schematic sheets, the complete saved PCB, BoM/tracking data,
+and selected supported 3D models.</li>
+<li>One portable HTML file containing the viewer, styling, legal notices, design
+bytes, and a machine-readable traceability manifest.</li>
+<li>Linked schematic, PCB, 3D, and BoM views using stable component UUIDs where
+available and exact references only as a bounded fallback.</li>
+<li>Browser-local ordering, receiving, assembly, DNP, and note fields with
+project/revision-bound JSON backup and controlled migration.</li>
+</ul>
+<p>The plugin does not modify the KiCad project. It reads saved files, so save the
+project before previewing and exporting.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="guided-kicad-workflow">Guided KiCad workflow</h2>
+<ol>
+<li>Open and save the PCB in KiCad, then launch <strong>WayriCAD Portable Web Export</strong>.</li>
+<li>Independently enable <strong>Schematic</strong>, <strong>PCB Layout</strong>, <strong>BoM and tracking</strong>, and
+<strong>3D and models</strong>. Select the exact schematic sheets and supported models.</li>
+<li>Review every preflight finding and the estimated output size. Missing assets,
+unsupported model formats, and a missing viewer distribution remain visible.</li>
+<li>Click <strong>Build Exact Web Preview</strong>. The embedded <code>wx.html2.WebView</code> displays
+the same generated document bytes that the export action will write. The Web
+page preview uses the full workspace width. Return to <strong>Preflight</strong> to
+restore the selection pane and its divider.</li>
+<li>Inspect navigation, component selection, BoM grouping, About metadata, and
+the selected design views. Any selection change invalidates the preview.</li>
+<li>Click <strong>Export Offline HTML</strong>, choose a new <code>.html</code> path, and open that file
+directly in a supported desktop browser before distributing it.</li>
+</ol>
+<p>The export gate preserves the preview's document ID and UTC timestamp. It does
+not silently rebuild a different document at export time.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="recipient-workflow">Recipient workflow</h2>
+<p>Use the page tabs to inspect schematic sheets, PCB views, supported 3D models,
+and the BoM. Selecting a BoM row focuses the corresponding component in the
+active viewer; viewer selections highlight their BoM rows. BoM rows can be
+grouped by value/footprint or shown as individual references.</p>
+<p>Portable Web Export embeds the official <strong>KiCad WebView 2.0.3</strong> release. Its
+compact schematic tree supports sheet search, and PCB cross-selection can
+switch to the matching occurrence of a reused schematic sheet. The sidebar's
+<strong>Exact saved identity</strong> control locates a part by exact case-sensitive reference,
+UUID or saved ID, or a net by exact name/ID in the currently loaded drawing.
+Substring filtering remains separate in <strong>Filter BoM</strong>. Duplicate names/UUIDs
+are rejected visibly instead of picking the first match; a saved identity that
+conflicts never falls back to an unrelated reference. Select the correct sheet
+before looking up a sheet-local part or net.</p>
+<p>Selection opens the viewer's own property inspector, retaining saved original
+fields as read-only text. Use the viewer's existing Layers, fit, highlight,
+appearance and 3D camera/explode controls; the host does not maintain a duplicate
+layer/camera implementation. PCB/3D tabs reopen the saved board; schematic tabs
+open an included schematic rather than applying a schematic view to PCB bytes.</p>
+<p>Individual reference edits save immediately in browser storage. Group edits are
+staged and update every group member only after <strong>Apply group</strong> and confirmation.
+Ordering and receiving quantities are separate from assembly status. Browser
+state never rewrites the downloaded HTML file: use <strong>Export progress JSON</strong> and
+<strong>Import progress JSON</strong> to transfer or recover review state.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="command-line">Command line</h2>
+<p>The headless exporter uses the same pinned viewer, selection rules, HTML builder,
+and traceability manifest as the native workflow. It reads saved files and never
+launches KiCad.</p>
+<pre><code class="language-text">wayricad-portable-export BOARD.kicad_pcb OUTPUT.html [OPTIONS]
+python -m portable_web_export_plugin.cli BOARD.kicad_pcb OUTPUT.html [OPTIONS]
+wayricad tools run portable-web-export -- BOARD.kicad_pcb OUTPUT.html [OPTIONS]
+wayricad-tools run portable-web-export -- BOARD.kicad_pcb OUTPUT.html [OPTIONS]
+</code></pre>
+<h3 id="options">Options</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--sheet GLOB</code></td>
+<td>Include matching project-relative schematic sheets; repeat to combine patterns.</td>
+</tr>
+<tr>
+<td><code>--model GLOB</code></td>
+<td>Include matching saved model paths; repeat to combine patterns.</td>
+</tr>
+<tr>
+<td><code>--no-schematic</code></td>
+<td>Omit schematic data and its viewer tab.</td>
+</tr>
+<tr>
+<td><code>--no-pcb</code></td>
+<td>Omit PCB data and its viewer tab.</td>
+</tr>
+<tr>
+<td><code>--no-bom</code></td>
+<td>Omit BoM and tracking data.</td>
+</tr>
+<tr>
+<td><code>--no-3d</code></td>
+<td>Omit model data and the 3D viewer.</td>
+</tr>
+<tr>
+<td><code>--manifest PATH</code></td>
+<td>Also write the traceability manifest as a separate JSON file.</td>
+</tr>
+<tr>
+<td><code>-h</code>, <code>--help</code></td>
+<td>Print current command help without exporting.</td>
+</tr>
+</tbody>
+</table>
+<p><code>--sheet</code> and <code>--model</code> are repeatable, case-insensitive glob filters. A supplied
+pattern that matches nothing is an error, which prevents an accidentally
+incomplete export. With no filter, all discovered items of that type are
+selected. The output and optional manifest must be new non-source paths and
+must not alias one another.</p>
+<h3 id="examples">Examples</h3>
+<p>Export every discovered view and model:</p>
+<pre><code class="language-text">wayricad-portable-export C:/Projects/Example/controller.kicad_pcb C:/Projects/Example/review/controller-review.html
+</code></pre>
+<p>Select two sheet families, omit 3D, and retain a separate manifest for CI:</p>
+<pre><code class="language-text">wayricad tools run portable-web-export -- \
+  C:/Projects/Example/controller.kicad_pcb \
+  C:/Projects/Example/review/controller-review.html \
+  --sheet "controller*.kicad_sch" --sheet "power/*.kicad_sch" \
+  --no-3d --manifest C:/Projects/Example/review/controller-review.json
+</code></pre>
+<p>PowerShell uses the same arguments on one line, or a backtick for line
+continuation. Quote paths containing spaces.</p>
+<h3 id="automation-contract">Automation contract</h3>
+<ul>
+<li>Success returns exit code <code>0</code> and prints JSON containing the absolute output
+path plus the complete manifest.</li>
+<li>Invalid selections, unsafe output aliases, malformed saved data, missing
+assets, and I/O failures return argparse exit code <code>2</code> with a diagnostic on
+stderr. Partial temporary manifest files are not retained.</li>
+<li>The CLI has no embedded human-review gate. Treat the generated page and JSON
+as candidate artifacts, archive stdout/stderr, and inspect the HTML before
+release or distribution.</li>
+<li>In CI or a KiCad jobset <strong>Special: Execute Command</strong> job, call a fixed prepared
+interpreter or installed executable, write to a new artifact directory, and
+leave <strong>Ignore exit code</strong> disabled. See the repository
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/CLI_USER_GUIDE.md">CLI guide</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/JOBSETS.md">jobset guide</a>.</li>
+</ul>
+<p>Example CI verification after export:</p>
+<pre><code class="language-text">wayricad-portable-export board.kicad_pcb artifacts/review.html --manifest artifacts/review.json
+python -c "import json,pathlib; p=json.loads(pathlib.Path('artifacts/review.json').read_text()); assert p['sourceFiles']"
+</code></pre>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="traceability-and-versioning">Traceability and versioning</h2>
+<p>Every page contains standard HTML metadata and a JSON traceability block. The
+page header and <strong>About</strong> dialog expose the human-reviewable identifiers.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>generatedAt</code></td>
+<td>UTC generation timestamp for this exact document.</td>
+</tr>
+<tr>
+<td><code>exporter</code> / <code>viewer</code></td>
+<td>WayriCAD exporter and pinned KiCad WebView versions.</td>
+</tr>
+<tr>
+<td><code>projectId</code></td>
+<td>Stable identity derived from the selected saved project.</td>
+</tr>
+<tr>
+<td><code>revisionId</code></td>
+<td>Identity of the selected source bytes; changes when those bytes change.</td>
+</tr>
+<tr>
+<td><code>documentId</code></td>
+<td>Identity of this separately generated HTML document.</td>
+</tr>
+<tr>
+<td><code>sourceFiles[].sha256</code> / <code>bytes</code></td>
+<td>Hash and byte count of the original saved source.</td>
+</tr>
+<tr>
+<td><code>sourceFiles[].bundledSha256</code> / <code>bundledBytes</code></td>
+<td>Hash and byte count of the copy embedded for rendering.</td>
+</tr>
+<tr>
+<td><code>sourceFiles[].transformed</code></td>
+<td>True when a bundled copy differs, for example after model-path rewriting.</td>
+</tr>
+</tbody>
+</table>
+<p>Keep the HTML and optional JSON manifest together with the reviewed source
+revision. The metadata proves which bytes were bundled; it does not certify
+electrical correctness or manufacturing readiness.</p>
+<p>Build rejects a source changed since the native scan, including a supported
+model. Native export also rechecks that snapshot before writing the exact
+preview document. Rescan and rebuild the preview after saved-source changes.
+Source and bundled hashes are intentionally distinct; model-path rewriting
+never rewrites the saved PCB. Writes use unique same-directory temporary files
+and atomic replacement, reject source aliases, and clean up only their own temp
+file on failure. CLI destinations must be new files.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="d-support">3D support</h2>
+<p>WRL, GLB, and GLTF models that resolve from the saved board are selectable. The
+exporter rewrites only the bundled PCB copy so external model paths point at
+safe in-document paths. STEP and IGES decoding is not provided by the current
+portable WebView build; these models are reported before export and remain
+labelled proxies.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="troubleshooting">Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Resolution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Viewer distribution is missing</td>
+<td>Reinstall the PCM package. Source developers may set <code>WAYRICAD_KICAD_WEBVIEW_DIST</code> to a reviewed prebuilt distribution.</td>
+</tr>
+<tr>
+<td>A sheet/model pattern matches nothing</td>
+<td>Check the project-relative name shown in the native selection list and correct the glob.</td>
+</tr>
+<tr>
+<td>A model is missing</td>
+<td>Fix its saved KiCad path, provide an authorized supported alternative, or disable 3D.</td>
+</tr>
+<tr>
+<td>STEP/IGES appears as a proxy</td>
+<td>Supply a WRL/GLB/GLTF alternative; native STEP/IGES decoding is not bundled.</td>
+</tr>
+<tr>
+<td>Export exceeds 64 MiB</td>
+<td>Exclude optional model assets or reduce the selected content.</td>
+</tr>
+<tr>
+<td>Browser progress is absent on another machine</td>
+<td>Export progress JSON on the first machine and import it on the second.</td>
+</tr>
+<tr>
+<td>A backup is rejected</td>
+<td>Confirm project identity. For a different revision, explicitly enable migration; only matching stable identities are copied.</td>
+</tr>
+<tr>
+<td>Export is disabled after a selection change</td>
+<td>Rebuild and review the exact web preview.</td>
+</tr>
+</tbody>
+</table>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="viewer-distribution-and-licensing">Viewer distribution and licensing</h2>
+<p>The plugin package contains a reviewed KiCad WebView distribution in
+<code>vendor/kicad-webview/</code>. Development checkouts may set
+<code>WAYRICAD_KICAD_WEBVIEW_DIST</code> to a reviewed prebuilt distribution. Preserve
+<code>LICENSE</code>, <code>LICENSING.md</code>, <code>THIRD-PARTY-NOTICES.md</code>, dependency notices, and
+source provenance alongside <code>kicad-webview.min.js</code>.</p>
+<p>The integration-authored <code>PINNED-DISTRIBUTION.json</code> records the immutable source
+commit, official npm release archive SHA-256 and hashes of retained distribution files. The classic script, legal/provenance files and public API
+references are retained; optional bundles, fixtures and private designs are not.
+See <a href="https://github.com/wayri/WayriCAD/blob/develop/portable_web_export_plugin/vendor/kicad-webview/README.md">the vendor pin and refresh procedure</a>.</p>
+<p>KiCad WebView is MPL-2.0. WayriCAD host code remains GPL-3.0-only. See
+<a href="https://github.com/wayri/WayriCAD/blob/develop/portable_web_export_plugin/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="security-privacy-and-limits">Security, privacy, and limits</h2>
+<ul>
+<li>The HTML has a restrictive content-security policy and makes no network
+requests, but it contains the selected design and model bytes. Share it only
+with authorized recipients.</li>
+<li>Input design/model bytes are limited to 64 MiB by the pinned portable viewer
+contract.</li>
+<li>The export is a saved-data review, not KiCad, ERC/DRC, a manufacturing
+release, or an editable CAD document.</li>
+<li>Unsaved editor changes are not included.</li>
+<li>Hierarchical connectivity and unsupported saved constructs retain the
+limitations documented by KiCad WebView.</li>
+<li>Cross-selection never guesses an unrelated reference when a stable saved
+identity conflicts.</li>
+<li>Nets are per-drawing saved connectivity, not a native KiCad netlist/ERC result;
+hidden power pins, buses and repeated-sheet instances retain the public
+viewer's documented limitations. Hidden layers remain hidden when selected.</li>
+<li>Saved labels, original fields and progress notes are untrusted text, not HTML.
+Progress imports are bounded to 8 MiB and validate known stable identities,
+nonnegative integer quantities, assembly states, DNP booleans and bounded notes.</li>
+<li>3D rendering performance depends on GPU/driver/browser. Software-emulated GPU
+configurations may stall captures even when a normal GPU context renders;
+a successful renderer call alone is not a visual qualification.</li>
+<li>Browser <code>file:</code> storage policy varies. JSON backup/import is the portable
+recovery path.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="focused-verification">Focused verification</h2>
+<pre><code class="language-text">python -m unittest discover -s portable_web_export_plugin/tests -v
+node --test portable_web_export_plugin/tests/review_controls.test.cjs
+</code></pre>
+<p>Tests cover source/bundled hashes, stale scan rejection, exact reviewed bytes,
+concurrent atomic output, source aliases, pinned legal/runtime integrity,
+duplicate identities/references, malicious labels and tracking validation.
+They do not replace real-browser rendering checks or establish full KiCad parity.</p>
+<p>Browser QA selectors: <code>#inspect-kind</code> (<code>part</code>/<code>net</code>), <code>#inspect-query</code>,
+<code>#inspect-find</code>, <code>#lookup-status</code>, <code>#selection</code>, <code>#tabs</code>, and
+<code>body[data-viewer-ready="true"]</code>. The page-scoped <code>viewer</code> uses the pinned public
+Viewer instance; use <code>getParts()</code>, <code>getNets()</code>, <code>getSelection()</code>, <code>getLayerState()</code>
+and <code>getRenderStats()</code> as test diagnostics. Do not depend on renderer internals.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="measured-local-benchmark-workflow-scope">Measured local benchmark &amp; workflow scope</h2>
+<ul>
+<li><strong>Historical 1.2.2 measurement</strong> (Windows 11, KiCad 10.0.6 Python): <code>&lt; 30 s</code> sheet/3D/BoM selection; <strong><code>2.70 s</code></strong> wall-clock CLI export to bundle Schematic, PCB, 18 VRML 3D models, BoM tracking, SHA-256 manifest, and KiCad WebView 1.2.2 into one offline HTML file.</li>
+<li><strong>Scope vs. commercial tools</strong>: Cloud review platforms (Altium 365, Cadence Pulse) provide hosted commenting requiring accounts/upload; Portable Web Export produces a zero-server, air-gapped single HTML file locally.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="review-a-saved-simulation">Review a saved simulation</h2>
+<p>Choose a preset for a 2D board, assembly, schematic or all views. All and None change the sheet or model selection. Rescan keeps your choices and output destination for the same board. Newly discovered assets start unchecked. Rebuild the exact preview after changes. In the offline page, open Results and choose a local Quick PI, Quick SI or QuickTherm Pocket KiVi JSON up to 64 MiB. The result stays outside the exported HTML. Check the source badge before enabling a supported field overlay on a matching PCB. Quick SI curves remain separate. Clear removes the result.</p>
+
+<div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>

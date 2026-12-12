@@ -1,0 +1,489 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WayriCAD Review · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">WayriCAD Review</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html">First task</a><a href="USER_GUIDE.html">Review walkthrough</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#wayricad-review">WayriCAD Review</a></li>
+<li><a href="#what-appears-beside-kicad">What appears beside KiCad</a></li>
+<li><a href="#how-github-and-gitlab-connect">How GitHub and GitLab connect</a></li>
+<li><a href="#start-a-review">Start a review</a></li>
+<li><a href="#formatted-messages-and-workspace">Formatted messages and workspace</a></li>
+<li><a href="#locations-images-and-updates">Locations, images and updates</a></li>
+<li><a href="#supported-scope-and-limits">Supported scope and limits</a></li>
+<li><a href="#bom-gerbers-variants-and-orphan-context">BOM, Gerbers, variants and orphan context</a></li>
+<li><a href="#cli">CLI</a></li>
+<li><a href="#online-viewer-interchange">Online viewer interchange</a></li>
+<li><a href="#methods-and-references">Methods and references</a></li>
+<li><a href="#find-a-design-discussion">Find a design discussion</a></li>
+</ul></div>
+<h2 id="wayricad-review">WayriCAD Review</h2>
+<p><img alt="Review icon" loading="lazy" src="icon.png"/></p>
+<p>Read and discuss a saved KiCad design using individual message cards, inline
+replies, a guided setup and a resizable formatted composer. <strong>Comments</strong> uses the configured
+GitHub/GitLab issue/PR/MR conversation; <strong>Discussions</strong> uses real GitHub
+Discussions and native threaded replies. GitHub and GitLab own published comments and anchors. Local files hold
+private settings, pending drafts and an optional cache.</p>
+<p><a href="https://github.com/wayri/WayriCAD/releases/tag/v4.5.0">Review <strong>4.5.0</strong></a>
+is a <strong>testing</strong> package. It adds BOM and Gerber context, variant tags and
+orphan-status diagnostics alongside the compact composer and reply improvements.
+Windows KiCad 10 GitHub sign-in, visible additions and deletions, and draft
+retention were verified; the GitLab and browser live-sync matrix remains
+incomplete. See the <a href="USER_GUIDE.html">offline visual user guide</a> for setup.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="what-appears-beside-kicad">What appears beside KiCad</h2>
+<p>Launching Review opens a separate, resizable native wx window beside PCB
+Editor. It contains message cards, Comments and Discussions tabs, search,
+author filters and a Markdown reply composer. Current source has a compact
+header with one <strong>Light mode / Dark mode</strong> toggle, <strong>Account</strong>, and <strong>More</strong>.
+<strong>More</strong> holds settings, refresh, reviewer highlights, workflow, design
+visibility and Review sign-out. Filters and the PCB layer list open when needed;
+the theme applies to the whole window and embedded viewer. Its embedded
+KiView pane also renders saved PCB and schematic files, including a selector
+for paired files and schematic hierarchy sheets. The pane supports independent
+pan, zoom, PCB layer controls, comment pins and regions, and a PCB 3D view.
+It does not mirror unsaved editor geometry or make design edits; those stay in
+the main KiCad window. The current document catalog supplies no component
+model assets, so 3D uses stand-ins where models are needed. STEP models are not
+supported by this integration.</p>
+<p>Both themes keep disabled labels readable, distinguish control borders and
+show a visible keyboard-focus outline. Sign-in fields have persistent labels;
+composer updates preserve the chosen theme, including warnings and character
+counts. Switching themes retains drafts and field values.</p>
+<p>The current source bundles the unmodified
+<strong><a href="https://github.com/wayri/kicad-webview/releases/tag/v2.0.3">KiCad WebView 2.0.3</a></strong>
+full ESM release at <code>bc2c06003c07347ff832fc0e5414deab9b009963</code>
+under MPL-2.0, with its licenses and notices; no separate viewer setup is needed.
+Its integration-owned <a href="https://github.com/wayri/WayriCAD/blob/develop/review_comments_plugin/vendor/kicad-webview/REVIEW-PIN.json">pin receipt</a> records
+the official archive identity and exact file hashes. The pane serves an in-memory snapshot of those assets through
+a temporary loopback listener, closed with the window. <strong>Open project/design…</strong>
+chooses a saved PCB or schematic; <strong>Review this file</strong> connects its exact saved
+file to the provider conversation. Pins and regions are local drafts until
+<strong>Send message</strong> publishes them. Provider reads, saved-file SHA-256 and scope
+matching remain the authority for displayed markers and publication.</p>
+<p>The renderer includes the back-side 3D pad correction also shipped in
+<a href="https://github.com/wayri/KiCad-Online/blob/d6e571df3501e29164105a6e0a58e1343f2e4713/docs/releases/v0.12.105.md">KiCad Online 0.12.105</a>.
+Use <strong>Rotate drawing</strong> to turn a PCB or schematic by 90 degrees; comment pins
+and regions remain in saved drawing coordinates. Neither rotation nor the 3D
+renderer changes the saved design or authorizes posting.</p>
+<p>Optional overrides: set <code>WAYRICAD_REVIEW_VIEWER_ROOT</code> before launch or choose
+<strong>Viewer assets…</strong>. Select the extracted package/dist folder from the official npm release archive. All ten pinned ESM/notice
+files must match. Earlier reviewed <code>web-library/extension</code> and <code>src/engine</code>
+source layouts remain supported with their original notices and closure checks.
+Review does not download renderer updates or import another plugin's copy.</p>
+<p>PCB/schematic camera navigation uses the public copied camera API, preserving
+zoom and flip when focusing comments. Object focus uses exact saved UUIDs,
+never a reference-name guess. Layer controls also work in the current 3D viewer.
+In exploded 3D, review overlays are hidden until explode returns to zero: this
+adapter has no verified registration from provider XY anchors to displaced
+layer geometry. Draft pins/regions in 2D; 3D has no supported inverse mapping.</p>
+<p><img alt="Current browser pane with a saved net and an unpublished illustrative marker" loading="lazy" src="screenshots/review-060-browser-pcb.png"/></p>
+<p><img alt="Exploded 3D with unregistered review overlays hidden" loading="lazy" src="screenshots/review-060-browser-exploded.png"/></p>
+<p>These are current <strong>browser-pane</strong> captures of the public KiCad 10 PIC programmer
+demo, not native wx windows, live provider comments or running-editor evidence.
+The single illustrative marker is unpublished; explode is 40 in the 3D capture.
+See <a href="https://github.com/wayri/WayriCAD/blob/develop/review_comments_plugin/VALIDATION.md#published-060-browser-adapter">capture provenance and acceptance scope</a>.</p>
+<p>For an object-linked message, the intended interaction is:</p>
+<ol>
+<li>Select one PCB object in the originating editor.</li>
+<li>In Review, choose <strong>Use PCB selection</strong>, write a message and explicitly send it.</li>
+<li>The provider stores the comment with the repository, exact saved commit,
+design path and object UUID.</li>
+<li>After a successful provider refresh, click the message's design-item button
+to request selection and focus in the originating PCB Editor through IPC.</li>
+</ol>
+<p>Use the direct Review IPC action for that editor connection. The <strong>All tools</strong>
+saved-board fallback opens the conversation window without live navigation.
+Running-editor selection has isolated regression coverage but is <strong>not yet
+verified by a live Review-to-PCB Editor acceptance test</strong>. The independent
+viewer shows schematic and PCB markers; native schematic selection and native
+KiCad canvas overlays are unavailable.</p>
+<p>The current source integration was captured in the actual Windows Review
+window using KiCad's PIC programmer demo. The drawing is real saved-design
+geometry; comments are explicitly illustrative, with sending disabled and no
+provider or live editor connected. These are source-development screenshots,
+not screenshots of the published 4.3.0 package.</p>
+<p><img alt="Full PCB with interactive comment markers" loading="lazy" src="screenshots/review-pcb.png"/></p>
+<p><img alt="Review schematic and comments in dark theme" loading="lazy" src="screenshots/review-dark.jpg"/></p>
+<p><img alt="The same Review window in light theme" loading="lazy" src="screenshots/review-light.jpg"/></p>
+<p><img alt="Interactive 3D board with projected comment markers" loading="lazy" src="screenshots/review-3d.png"/></p>
+<p>The 3D capture uses approximate component stand-ins; linked model count is zero.
+See <a href="https://github.com/wayri/WayriCAD/blob/develop/review_comments_plugin/VALIDATION.md">validation and screenshot provenance</a> for the tested scope.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="how-github-and-gitlab-connect">How GitHub and GitLab connect</h2>
+<table>
+<thead>
+<tr>
+<th>Destination</th>
+<th>What Review synchronizes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GitHub issue or pull request</td>
+<td>The root description and general conversation comments, through the issue-comment REST API.</td>
+</tr>
+<tr>
+<td>GitLab issue or merge request</td>
+<td>The root description and general notes; self-hosted HTTPS instances are supported.</td>
+</tr>
+<tr>
+<td>GitHub Discussion</td>
+<td>Actual Discussion comments and threaded replies through GraphQL, in the separate Discussions tab.</td>
+</tr>
+</tbody>
+</table>
+<p>Connect the local Git worktree, an exact committed design and an existing
+conversation number in Settings. Current-source desktop <strong>Sign in browser</strong>
+uses the provider's device flow directly. It needs no CLI installation or
+token paste. The access token stays in this process's memory and expires after
+at most eight hours, sooner if the provider's token does. Activity does not
+extend it; closing Review loses the sign-in. There is no silent refresh or CLI
+fallback. <strong>Send message</strong> publishes explicitly. Active refresh is about every
+eight seconds; drafts remain local until sent.</p>
+<p>An example is a message about a connector's return via: select that via, attach
+its context, then post to a PR's general conversation. Another reviewer can
+read the same provider comment and, with the matching saved revision and an
+IPC-connected editor, request navigation to that object. The shared KiView
+marker carries its design context; it does not make GitHub or GitLab natively
+render the PCB. Browser rendering is a separate KiView capability.</p>
+<p>Inline code-diff review comments, PR review summaries, shared cursors and
+GitHub Projects editing are not implemented. GitHub Projects and GitLab work
+boards open in the browser. GitLab screenshots have a confirmed-upload flow;
+GitHub image attachments use the provider's browser editor.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="start-a-review">Start a review</h2>
+<p>If the toolbar is crowded, use <strong>Tools → External Plugins → WayriCAD — All
+tools…</strong> and search <strong>Review</strong> with the updated suite launcher. Selected rows
+remain readable in light and dark themes. The saved-board menu launch opens
+Review for the originating editor's saved PCB; it does not provide an IPC
+connection or access to unsaved changes. Use the direct Review IPC toolbar
+action for live-editor navigation.</p>
+<p><img alt="Guided setup with an illustrative saved design" loading="lazy" src="help-setup.png"/></p>
+<ol>
+<li>Save and commit the design. Launch <strong>WayriCAD Review</strong> from PCB Editor.</li>
+<li>Open <strong>Settings</strong> and follow <strong>Provider → Saved design → Conversation</strong>.
+The design picker fills the repository, saved revision and design path from Git.
+Check the detected repository/worktree, full commit ID and
+design path. Enter the issue, pull request or merge request number, and the
+GitHub Discussion number for the separate Discussions tab.</li>
+<li>In current source, choose <strong>Account → Sign in browser</strong> (or <strong>Sign in</strong> in
+the header). Review opens the provider's device-code page; copy the displayed
+code if needed, approve access in the browser, then return. GitHub defaults
+to <code>public_repo</code> and <code>write:discussion</code>. Check <strong>Include private GitHub
+repositories</strong> only if needed; it requests the broader <code>repo</code> write scope.
+GitLab requests <code>api</code>; its OAuth application must allow the device grant.
+Self-hosted GitLab needs a public client ID via
+<code>WAYRICAD_REVIEW_GITLAB_CLIENT_ID</code>. A disabled device grant or missing client
+ID fails with an actionable message. The account is verified before Review
+treats sign-in as complete. GitHub sign-in was checked on KiCad 10; other
+provider and native acceptance remains incomplete.</li>
+<li>Read the message cards and use <strong>Reply</strong> on the relevant card, or write a new
+message. <strong>Send message</strong> or <strong>Ctrl+Enter</strong> publishes to the active conversation.
+<strong>View thread</strong> focuses a message and its replies; <strong>All messages</strong> returns to
+the feed without changing your draft. Use the author chooser and <strong>With design
+context</strong> to filter; <strong>People</strong> highlights authors without hiding other messages.</li>
+<li><strong>Open in provider</strong> opens the authoritative thread. Settings also
+provides <strong>Open work board</strong> for GitHub Projects or GitLab issue boards.</li>
+</ol>
+<p>Expiry or Review sign-out blocks provider reads, publication, uploads and native
+navigation, and clears canvas comment authority while preserving drafts.
+<strong>More → Sign out</strong> affects this Review process only; it does not sign out the
+browser, KiView extension or a shared CLI session.</p>
+<p>On the Discussions tab, open the provider to choose or create an engineering
+topic if none exists, then enter its Discussion number in Settings. The plugin
+does not silently create public topics or replace Discussions with issues.</p>
+<p>The saved file must match the chosen immutable Git commit, allowing only the
+LF/CRLF conversion of a normal text checkout. Exact local bytes are hashed for
+subsequent stale checks. A branch name is not
+an acceptable anchor revision. Unsaved editor changes are outside this review;
+an existing object UUID does not prove its live position matches the commit.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="formatted-messages-and-workspace">Formatted messages and workspace</h2>
+<p>The compact toolbar keeps bold, italic, inline code and links at hand; it has
+no separate Paste or Image buttons. Use <strong>More → Attach image…</strong> for an image. <strong>More
+formats</strong> opens headings, quotes, numbered/bulleted lists, tasks, engineering
+tables and code blocks. The editor stores provider-compatible Markdown;
+<strong>Write / Preview</strong> switches between editing and the local formatted view.
+Pasting text returns to the editor and focuses it before insertion, including
+when the formatted preview was open. The composer identifies the destination conversation and changes <strong>Send message</strong>
+to <strong>Send reply</strong> when replying. Its published-character estimate includes the
+generated reply reference and pending image links. <strong>Ctrl+B</strong>, <strong>Ctrl+I</strong>
+and <strong>Ctrl+K</strong> format a selection; <strong>Ctrl+Enter</strong> sends. Pasted HTML becomes safe
+Markdown rather than active HTML. Preview never loads remote images or scripts.</p>
+<p>The <strong>Workflow</strong> button folds the guided sidebar. Drag the horizontal divider
+to give the conversation or composer more space. Toolbars wrap at narrow widths.
+Long messages scroll inside their cards. Background work shows an activity indicator.
+Drafts support 16,000 characters; publication is limited to 4,000 including
+reply and image-link text. Overlong drafts remain local with a clear message.</p>
+<p>Paste an image with <strong>Ctrl+V</strong>, use <strong>More → Attach image…</strong>, or
+drag PNG/JPEG files onto the composer. Up to four images are supported per
+message, including multiple-file drops. Files are limited to 4 MiB and
+16 megapixels before decoding; upload copies are reduced to 1024 pixels per
+side and encoded as PNG. Each GitLab image requires approval in a preview
+before upload. Pending images show removable chips and local thumbnails;
+restored drafts retain their provider attachment references.</p>
+<p>Search applies within the focused thread when one is open. Combine it with the
+author chooser and design-context filter; <strong>Clear filters</strong> resets those choices
+while retaining thread focus and your draft. If a refreshed thread disappears,
+the pane returns to the surviving feed. Message actions wrap rather than run
+off narrow cards, and the guided sidebar initially yields space in small windows.
+Your explicit Workflow choice is retained while the pane is open.</p>
+<p><strong>Ctrl+F</strong> focuses search and <strong>Ctrl+Shift+P</strong> switches Preview. <strong>Escape</strong> first
+returns from Preview to Write, then cancels a reply, leaves thread focus, or
+clears active filters, one step at a time. These navigation actions never send a
+message or erase draft text. <strong>Ctrl+Enter</strong> remains the explicit send shortcut.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="locations-images-and-updates">Locations, images and updates</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Attach location… → Selected PCB object</td>
+<td>Reads one native PCB selection; the UUID must exist in the saved file. The location is attached to the draft, not published until Send.</td>
+</tr>
+<tr>
+<td>Attach location… → Region</td>
+<td>Enter board-top XY, width and height in mm. Current source can also draft a region in the embedded viewer. Neither action changes the design.</td>
+</tr>
+<tr>
+<td>Embedded viewer → Pin comment / Region comment</td>
+<td>Draft a point or region on the saved PCB or schematic after the matching provider conversation has refreshed; write and explicitly send the message to publish it.</td>
+</tr>
+<tr>
+<td>Design-item chip on a message</td>
+<td>Resolves a matching provider-read UUID in the originating PCB editor. Selection is confirmed; previous selection is restored on failure where supported.</td>
+</tr>
+<tr>
+<td>Paste image — GitLab</td>
+<td>Preview a clipboard PNG, approve its upload, then post the confirmed image link and KiView attachment metadata with your comment. Images are reduced to at most 1024 pixels per side.</td>
+</tr>
+<tr>
+<td>Paste image — GitHub</td>
+<td>Opens GitHub's browser editor for its supported image/screenshot attachment workflow. Refresh after posting there.</td>
+</tr>
+<tr>
+<td>Reply</td>
+<td>Opens an inline reply composer. Issue/PR/MR replies link their parent message; GitHub Discussions replies use the actual provider thread. Replies to replies stay in their top-level Discussion thread.</td>
+</tr>
+<tr>
+<td>Quote reply</td>
+<td>Adds the current comment's visible text as a Markdown quote at the end of your existing draft and selects that comment as the reply target. The insertion can be undone; it never sends automatically.</td>
+</tr>
+<tr>
+<td>Refresh</td>
+<td>Fetches root description and all general comments, including edits and deletions. Failed or incomplete reads never replace the last cache.</td>
+</tr>
+<tr>
+<td>View thread / All messages</td>
+<td>Focus the selected message and its replies, then return without changing a draft or pending reply.</td>
+</tr>
+<tr>
+<td>Author / With design context / Search</td>
+<td>Combine filters for an author, provider-read anchors and message/design text. Search stays within a focused thread. Clear filters retains the thread and draft.</td>
+</tr>
+<tr>
+<td>People</td>
+<td>Highlight several authors without filtering them. This does not imply online presence, typing or cursors.</td>
+</tr>
+</tbody>
+</table>
+<p>Replies show the sender and immediate recipient in their header, even when
+replying to another reply. Every reply retains one indentation level. Removed
+or ambiguous parents are labeled unavailable rather than attributed to another
+person. Quoting a comment does not retarget any attached design location.</p>
+<p>Refresh runs about every eight seconds while the pane is visible, including
+while you work in the main KiCad editor, backing off to two minutes after
+failures. Requests do not overlap. Hidden, minimized, signed-out and closed
+panes pause polling. Remote additions, edits and deletions replace the complete
+conversation snapshot and update the matching in-view markers.
+Text drafts survive refresh and failed publication. A next draft typed during
+publication is preserved. Pending text is saved separately before posting and
+on close, so it cannot be mistaken for a published comment.
+Conversation changes save the outgoing draft before loading the destination;
+editing pauses during that transition. The feed creates at most 80 message
+cards at a time and preserves scroll position when unchanged snapshots arrive.</p>
+<p>Uploads are a separate provider operation: cancelling or failing to post can
+leave an uploaded GitLab attachment on that project. Review screenshots for
+private paths and credentials before uploading. GitHub has no documented
+general-purpose attachment upload endpoint used by this plugin.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="supported-scope-and-limits">Supported scope and limits</h2>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GitHub issue / PR general conversation</td>
+<td>Read and post through REST issue-comment endpoints.</td>
+</tr>
+<tr>
+<td>GitLab issue / MR general notes</td>
+<td>Read and post through the current-source desktop OAuth transport, including self-hosted HTTPS instances. Published 4.3.0 uses <code>glab api</code>.</td>
+</tr>
+<tr>
+<td>GitHub Discussions</td>
+<td>Complete GraphQL reads of comments and replies, with native threaded <code>addDiscussionComment</code> publication. Requires an existing Discussion and provider permissions.</td>
+</tr>
+<tr>
+<td>Pocket KiView anchors</td>
+<td>Shared <code>kicad-review:v1</code> published Markdown marker, exact provider/host/repository/commit/file matching.</td>
+</tr>
+<tr>
+<td>GitLab issue boards</td>
+<td>Provider API lists board names; browser handles board interaction.</td>
+</tr>
+<tr>
+<td>GitHub Projects</td>
+<td>Opens repository Projects in the browser. No Projects GraphQL changes are implemented.</td>
+</tr>
+<tr>
+<td>PCB navigation</td>
+<td>Official IPC selection through the originating editor; no saved design edits.</td>
+</tr>
+<tr>
+<td>Embedded saved-design viewer (4.4.0)</td>
+<td>KiView PCB, schematic and hierarchy-file navigation, PCB 3D, independent pan/zoom/layers and review markers; needs separately supplied assets. Windows source visual checks passed; native editor attachment remains unverified.</td>
+</tr>
+<tr>
+<td>Schematic selection / native KiCad canvas overlays</td>
+<td>Unavailable in this adapter. The embedded viewer draws its own review layer; no fake native markers are written.</td>
+</tr>
+<tr>
+<td>Inline diff reviews / PR review summaries</td>
+<td>Not imported. Open the provider to inspect these.</td>
+</tr>
+<tr>
+<td>Presence / shared cursors / typing</td>
+<td>Not implemented; polling is comment synchronization only.</td>
+</tr>
+</tbody>
+</table>
+<p>No local sidecar or cache can authorize a published location. Navigation and
+posting require a successful provider read. After an ambiguous write failure,
+refresh and inspect the thread before retrying; writes are never auto-retried.
+Up to 5,000 general comments are supported; exceeding limits fails explicitly.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="bom-gerbers-variants-and-orphan-context">BOM, Gerbers, variants and orphan context</h2>
+<ul>
+<li><strong>BOM</strong> opens a read-only native field-value grid for the displayed saved PCB
+or schematic. It includes custom fields, hierarchy identities and DNP/exclusion
+flags. Select a cell or row, choose <strong>Comment on cell / row</strong>, then write and
+send explicitly. Connect the matching saved file with <strong>Review this file</strong>
+first. Editing stays in KiCad; this is not a live copy of its field editor.</li>
+<li><strong>Gerbers…</strong> lists existing project-local drawings, or offers <strong>Load files…</strong>
+and <strong>Generate Gerbers</strong>. Generation uses the matching KiCad CLI and a
+disposable input snapshot, writes a unique project-local folder and preserves
+existing fabrication files. Unsupported formats show an error. Viewing needs
+the bundled viewer with manufacturing support (or a compatible explicit override).
+Pins/regions use that Gerber's coordinates and exact saved-file hash;
+<strong>Design options → Comment on current Gerber</strong> attaches a file-level note.</li>
+<li><strong>All variants</strong> or an explicitly saved named variant sets new-comment
+context. Cards retain variant labels, and drawing markers respect the selected
+variant. The choice does not regenerate geometry or calculate effective
+inherited variant field values: the table shows base saved fields and retains
+explicit variant metadata. No population state is guessed.</li>
+<li>Replies appear under their origin post at <strong>one indentation level</strong>, including
+replies to replies. Missing parents and malformed thread relationships remain
+visible with diagnostics. The composer has a padded focus border and scrolling.</li>
+</ul>
+<p>Orphan checks distinguish missing files, objects, BOM rows/fields and variants
+from changed content, older revisions, ambiguous identities and unavailable
+evidence. A failed read is not deletion. Original anchors remain intact; no
+rename or nearby-object matching silently moves a comment. To attach a replacement,
+reply to the original note and explicitly choose the new saved context.</p>
+<p><strong>Review settings → Post changed/orphan context status updates</strong> controls
+append-only provider status notes. Two stable observations and fresh provider
+and source preflight are required. Local working-tree observations identify
+the Git HEAD baseline without claiming those changes exist in that commit.
+No author comment is overwritten. At most one status note is sent per refresh;
+uncertain writes halt automatic status publication until the user checks the
+provider and reconnects. Cross-client deduplication is best effort because the
+provider has no atomic compare-and-append API. CLI <code>sync</code> stays read-only.</p>
+<p>Changing/removing the selected design permits <strong>context-only</strong> diagnostics;
+publication and navigation stay blocked until a matching saved revision is
+connected. Generated artifacts need not be committed, but must stay inside the
+origin design's project directory. Caches cannot authorize any location.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="cli">CLI</h2>
+<p>Use <code>python -m review_comments_plugin.cli --help</code> from a source installation.
+Settings are private JSON with <code>provider</code>, <code>repository</code>, <code>root</code>, <code>ref</code>, <code>file</code>,
+<code>kind</code>, <code>number</code> and, for GitLab, <code>host</code>. Do not commit settings or caches.</p>
+<pre><code class="language-console">python -m review_comments_plugin.cli inspect-source board.kicad_pcb
+python -m review_comments_plugin.cli --settings review-settings.json sync
+python -m review_comments_plugin.cli --settings review-settings.json boards
+python -m review_comments_plugin.cli --settings review-settings.json post --body-file comment.txt
+python -m review_comments_plugin.cli --settings review-settings.json post --body-file comment.txt --publish
+python -m review_comments_plugin.cli --settings review-settings.json locate 12345
+</code></pre>
+<p><code>post</code> previews by default. Only <code>--publish</code> sends a comment. Optional
+<code>--anchor-file</code> supplies a v1 anchor; <code>--reply-to</code> identifies a current comment.
+<code>cached</code> prints explicitly unverified cached data and never permits navigation.
+<code>inspect-source</code> checks the saved design against its local Git HEAD without
+settings or provider access. It is also available as a read-only Assistant action.
+The CLI keeps its separate legacy <code>gh</code>/<code>glab</code> authentication; desktop's
+memory-only sign-in does not supply credentials to CLI commands.
+The current-source embedded viewer uses an ephemeral loopback HTTP listener for
+its allowlisted, in-memory assets. It has no fixed port or background service;
+the published 4.3.0 package did not include this viewer.
+The suite dispatcher also exposes <code>wayricad-tools run review-comments -- --help</code>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="online-viewer-interchange">Online viewer interchange</h2>
+<p>The saved <code>.kicad_pcb</code> and <code>.kicad_sch</code> documents use the same KiView renderer
+as the online viewer. Comments share the <code>kicad-review:v1</code> Markdown marker.
+Actual online-parser round trips covered GitHub/GitLab PCB and schematic
+point/region annotations, reference and net names, Unicode text and review
+state metadata. The online client's JSON export and sidecar serializers also
+accepted those annotations. Desktop Review reads provider Markdown; it does
+not directly open arbitrary annotation JSON as a synced conversation.</p>
+<p>Both clients must select the same provider/host, repository, full 40-character
+commit ID and file path. Branch-name annotations are not current-revision
+authority in desktop Review. Remote comment changes refresh automatically;
+new messages still require an explicit Send. Changing the design's Git revision
+requires reconnecting that saved revision; Review never pulls or rewrites a
+working tree automatically.</p>
+<p>See <a href="USER_GUIDE.html">visual user guide</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/review_comments_plugin/INTEGRATION.md">integration contract</a>, <a href="help.html">offline help</a> and
+<a href="https://github.com/wayri/WayriCAD/blob/develop/review_comments_plugin/VALIDATION.md">validation scope</a>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="methods-and-references">Methods and references</h2>
+<ul>
+<li><a href="https://docs.github.com/en/rest/issues/comments">GitHub issue comments API</a>
+supplies issue and PR general conversation text.</li>
+<li><a href="https://docs.github.com/en/graphql/reference/discussions">GitHub Discussions GraphQL</a>
+supplies actual discussion threads and replies.</li>
+<li><a href="https://docs.gitlab.com/api/notes/">GitLab Notes API</a> supplies issue/MR notes.</li>
+<li><a href="https://docs.gitlab.com/api/project_markdown_uploads/">GitLab Markdown uploads</a>
+publishes confirmed screenshot attachments.</li>
+<li><a href="https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps">GitHub OAuth device flow</a>
+and <a href="https://docs.gitlab.com/api/oauth2/">GitLab device grant</a> describe the
+current-source desktop sign-in.</li>
+<li><a href="https://dev-docs.kicad.org/en/apis-and-binding/ipc-api/">KiCad IPC API</a>
+provides read-only object selection/navigation. API capability is separate
+from native-window verification.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="find-a-design-discussion">Find a design discussion</h2>
+<p>Press Ctrl+F and combine search terms such as ref:J2 net:GND from:alice. Reference and net filters match whole saved anchor values, ignoring case. Put phrases in double quotes. Use has:context, has:image or has:reply to narrow the conversation. Escape clears filters after leaving a reply or focused thread. Your draft is preserved.</p>
+
+<div class="wc-bar"><a href="help.html">First task</a><a href="USER_GUIDE.html">Review walkthrough</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>

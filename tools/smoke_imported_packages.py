@@ -27,6 +27,15 @@ def main():
     with tempfile.TemporaryDirectory(prefix='wayricad-wheel-') as temporary:
         root = Path(temporary)
         with zipfile.ZipFile(wheel) as archive:
+            help_files = {
+                file.relative_to(source_root).as_posix()
+                for plugin in active_plugins
+                for pattern in ('help*.html', 'help*.png', 'resources/icon-96.png')
+                for file in (source_root / plugin).glob(pattern)
+            }
+            missing = help_files.difference(archive.namelist())
+            if missing:
+                raise RuntimeError(f'Missing offline help assets in wheel: {sorted(missing)}')
             if any('tests' in Path(name).parts or '__pycache__' in Path(name).parts
                    or name.endswith(('.pyc', '.pyo')) for name in archive.namelist()):
                 raise RuntimeError('Wheel contains development tests or bytecode caches.')

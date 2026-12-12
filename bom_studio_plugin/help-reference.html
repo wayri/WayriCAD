@@ -1,0 +1,302 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WayriCAD Analytics Studio · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">WayriCAD Analytics Studio</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#wayricad-analytics-studio">WayriCAD Analytics Studio</a></li>
+<li><a href="#capabilities">Capabilities</a></li>
+<li><a href="#limitations">Limitations</a></li>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#install">Install</a></li>
+<li><a href="#current-desktop-workspace">Current desktop workspace</a></li>
+<li><a href="#everyday-workflow">Everyday workflow</a></li>
+<li><a href="#simple-exports">Simple exports</a></li>
+<li><a href="#cost-and-mass-including-the-bare-pcb">Cost and mass, including the bare PCB</a></li>
+<li><a href="#custom-mappings-and-component-analytics">Custom mappings and component analytics</a></li>
+<li><a href="#cli">CLI</a></li>
+<li><a href="#validation-and-licensing">Validation and licensing</a></li>
+<li><a href="#shared-parts-and-plugin-only-alternatives">Shared parts and plugin-only alternatives</a></li>
+<li><a href="#shared-parts-across-projects">Shared parts across projects</a></li>
+<li><a href="#jobsets-and-automatic-reports">Jobsets and automatic reports</a></li>
+<li><a href="#board-and-copper-analytics">Board and copper analytics</a></li>
+<li><a href="#implemented-methods-provenance-and-validation">Implemented methods, provenance and validation</a></li>
+<li><a href="#technical-background">Technical background</a></li>
+<li><a href="#html-and-pdf-reports">HTML and PDF reports</a></li>
+</ul></div>
+<h2 id="wayricad-analytics-studio">WayriCAD Analytics Studio</h2>
+<img alt="WayriCAD Analytics Studio icon" height="96" loading="lazy" src="resources/icon-96.png" width="96"/>
+<table>
+<thead>
+<tr>
+<th>Start here</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Download and install</td>
+<td><a href="https://github.com/wayri/WayriCAD/releases/latest">Latest release</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/INSTALLATION.md">Installation guide</a></td>
+</tr>
+<tr>
+<td>First use</td>
+<td><a href="#everyday-workflow">Getting started</a></td>
+</tr>
+<tr>
+<td>Help</td>
+<td><a href="help.html">Offline help</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/COMPATIBILITY.md">Compatibility</a></td>
+</tr>
+<tr>
+<td>Command line</td>
+<td><code>wayricad tools run bom-studio -- --help</code></td>
+</tr>
+</tbody>
+</table>
+<p>CLI scope: Fields, BOM, analytics and pipelines. The unified command requires the <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/TOOL_CLI_CATALOGUE.md">suite CLI installation</a>; installing this PCM plugin alone does not install the complete CLI suite.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="capabilities">Capabilities</h2>
+<ul>
+<li>Edit component fields individually or in bulk, with grouping, reusable templates and a local desktop/browser interface.</li>
+<li>Export grouped or individual BOMs with DNP/test-point filters, plus separate DNP and test-point lists.</li>
+<li>Review staged changes before native source sync; save workspace settings and edits alongside the project.</li>
+<li>Analyze declared component cost, mass and power, bare-PCB estimates and component families.</li>
+<li>Inspect saved-board copper area by layer and net, filled-zone unions, track lengths, via counts and per-component pad contact area.</li>
+<li>Reuse local shared-parts catalogues and export recipient-specific assembler handoffs.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="limitations">Limitations</h2>
+<ul>
+<li>Native KiCad exports read saved source; staged workspace edits require a workspace export or reviewed native sync.</li>
+<li>Costs, masses and operating power depend on supplied fields and assumptions; missing values and mixed currencies prevent complete combined totals.</li>
+<li>Area/power-density analytics are descriptive, not thermal simulation; unsupported PCB geometry remains unknown.</li>
+<li>Legacy source formats can restrict native writes. New recipient templates require review against the assembler’s requirements.</li>
+<li>The desktop UI needs a working WebView runtime or the local-browser fallback; native KiCad 11 acceptance remains unverified.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="overview">Overview</h2>
+<p>Local BOM editing and exports for KiCad 10. The desktop window runs the bundled interface through wxPython WebView and a session-authenticated loopback server. UI assets are local; no CDN, account or cloud service is needed. Dependency installation may require internet access once.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="install">Install</h2>
+<p>In KiCad Manager, open Plugin and Content Manager → Install from File and select the <strong>WayriCAD Analytics Studio PCM ZIP</strong>. Keep the ZIP intact. Restart KiCad and launch Analytics Studio from the plugin toolbar. IPC support must be enabled in KiCad preferences. The toolbar launcher selects a compatible installed KiCad Python runtime and provisions its lightweight dependencies in a private WayriCAD cache. It does not build wxPython inside KiCad's managed plugin environment. Windows needs WebView2; Linux needs the distribution's wxGTK/WebKit runtime. If the native browser cannot initialize, the same fully local interface opens in your installed browser with the reason displayed.</p>
+<p>The UI is a separate local desktop window. Windows requires a working WebView2 runtime; Linux requires wxGTK WebKit support. If an embedded runtime is unavailable, the launcher opens the same authenticated local interface in your installed browser. Use the page's Quit button to stop the local service. KiCad 11 compatibility is based on capability checks and an open-ended minimum version; live KiCad 11 acceptance has not been run.</p>
+<p>In local browser mode, <strong>Open project</strong> uses KiCad's bundled wx file picker. You can also paste the absolute path to a saved <code>.kicad_pro</code> or root <code>.kicad_sch</code> file.</p>
+<p>When a saved project takes time to parse, a native WayriCAD loading window shows indeterminate progress, then the desktop window shows a loading message until its local workspace is ready. Neither stage edits the KiCad project. First-time dependency setup occurs before the GUI runtime is available and can still take longer without a loading window; startup failures use the existing error dialog and setup log.</p>
+<p>The interface waits for all local UI modules before opening the workspace. If a module fails to load, the page names the failed file and offers <strong>Reload interface</strong>. If retrying does not help, restart Analytics Studio and verify that the installed plugin package is complete. This failure screen does not apply project edits.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="current-desktop-workspace">Current desktop workspace</h2>
+<p><img alt="Current WayriCAD Analytics Studio desktop" loading="lazy" src="help-workflow.png"/></p>
+<p>The built-in sample contains 11 components and fictional part/pricing data. The earlier screenshot shows the original BOM views; it is not an electrically validated circuit.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="everyday-workflow">Everyday workflow</h2>
+<ol>
+<li>Launch from PCB Editor to use its saved project automatically. Standalone mode can open a <code>.kicad_pro</code> or root <code>.kicad_sch</code>, or explore the built-in sample.</li>
+<li>Use <strong>BOM settings</strong> to arrange fields, labels, visibility, grouping, sorting, DNP filtering and CSV delimiters.</li>
+<li>Use <strong>BOM workspace</strong>, <strong>Board, copper &amp; components</strong>, <strong>Exports &amp; templates</strong>, and <strong>Review &amp; native sync</strong>. Variants, help, catalogue, sourcing, checks and automation remain under <strong>More tools</strong>.</li>
+<li>Save workspace changes to the adjacent <code>.wayricad-bom.json</code> sidecar. Undo restores settings as well as component edits.</li>
+<li>Export using the saved KiCad native engine, or select a custom workspace template for staged edits. Native export reads saved KiCad source files; it does not automatically apply staged component edits. Review &amp; native sync handles explicit backed-up source changes.</li>
+</ol>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="simple-exports">Simple exports</h2>
+<p><img alt="Native simplified export preview" loading="lazy" src="help-simple-exports.png"/></p>
+<p>Choose <strong>Exports &amp; templates</strong>, a saved template, then <strong>Bill of materials</strong>, <strong>Test points only</strong>, or <strong>DNP only</strong>. The default BOM excludes test points and DNP components. Toggle either condition as required. <strong>Group matching components</strong> produces quantities and reference groups; turn it off for one component per row. Existing safety grouping separates differing packages and procurement data.</p>
+<p><strong>Preview rows</strong> shows the staged workspace data for the active variant that the export uses. Choose CSV, XLSX, HTML or another supported format and Export. Errors still block release exports unless you explicitly mark the output as draft. Separate test-point and DNP lists include parts excluded from the normal BOM.</p>
+<p>If inline cell edits are still queued, calculation, simple preview and export open the existing edit review first. Choose <strong>Stage edits and calculate</strong> (or preview/export) to apply that undoable workspace transaction and continue. Cancelling keeps the drafts and leaves the source files unchanged.</p>
+<p>Workspace export calculations use the saved cost mapping, including Rate/price-per-N fields and mapped MOQ/order multiples. The canonical <code>UnitPrice</code> and <code>Currency</code> columns show that normalized per-piece price; <code>@field:UnitPrice</code> and <code>@field:Currency</code> retain exact authored properties. The preview's installed subtotal is per board in the exported scope. <code>LineCost</code> includes build quantity and attrition, and <code>OrderCost</code> also includes MOQ/order multiples. Invalid purchase policies leave order quantities and costs unknown and produce a warning. Purchasing quantities round per export line, so changing grouping can change the purchasing amount; analytics procurement separately pools compatible parts. These purchasing amounts are distinct from installed cost and mass.</p>
+<p>Choose <strong>Sum all &amp; consolidate</strong> in the BOM workspace or analytics to sum the whole active variant, independently of the BOM search/filter and any previous analytics query. It uses your selected mass/rate mappings and enables both metrics. <strong>MPN + value totals</strong> retains every reference and quantity and shows summed mass and installed cost per group, plus the full-scope total even when the table preview is capped. Download the <strong>consolidated</strong> table for all rows. DNP and population exclusions remain explicit; missing observations remain unknown and currencies stay separate.</p>
+<p>Consolidation requires the same MPN <strong>and</strong> value, manufacturer, footprint, supplier/SKU, mapped rate/currency/pack quantity, order policy and population. A missing manufacturer or MPN keeps the part separate. Different mass observations can be summed without pretending they are equal. The editable BOM's custom grouping remains a presentation tool: shared cell values are per component, not group totals. Consolidation and analytics do not change schematic parts or substitute equivalents.</p>
+<p>Test-point detection uses TP-number references (for example TP12) or the component field <code>TestPoint=yes</code>; <code>TestPoint=no</code> explicitly opts out. Use bulk field editing to classify nonstandard reference names. DNP lists use the native DNP flag. These are schematic component lists, not PCB test-pad coordinate reports.</p>
+<p>Expand <strong>Templates, native exports and advanced settings</strong> to edit, duplicate, import or share full templates, and to use saved-source KiCad exports. Quick export conditions are session choices; saved templates and project files are unchanged by preview or export. Editing and bulk editing remain in BOM workspace. Native source changes still require reviewed sync.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="cost-and-mass-including-the-bare-pcb">Cost and mass, including the bare PCB</h2>
+<h3 id="custom-mappings-and-component-analytics">Custom mappings and component analytics</h3>
+<p>Use <strong>Board, copper &amp; components → field mappings</strong> to select your own KiCad fields for unit cost, currency, mass, operating dissipation and component type. For example, map <code>PurchasePrice</code>, <code>PartWeight</code> and <code>OperatingLoss</code>; values such as <code>100 mg</code> and <code>250 mW</code> retain their units. Resolved KiCad variables are supported, with raw/resolved source values recorded. <strong>Export mapping template</strong> and <strong>Import mapping template</strong> share these settings as JSON; Save settings, then Save workspace, persists them. These are analytics profiles, separate from BOM export-layout templates, and do not rename or overwrite native properties. Power rating is not operating dissipation.</p>
+<p><strong>Run analytics</strong> uses the mapping inputs currently on screen. Choose <strong>Save settings to workspace</strong> to use those same mappings in the BOM dashboard and workspace export costs; <strong>Save workspace</strong> persists them to the sidecar. Explicit mass units override the selected unit for bare numbers. Build quantity multiplies installed mass and cost; purchasing attrition does not add mass to an assembled board.</p>
+<p>After <strong>Run analytics</strong>, <strong>Components &amp; area</strong> shows passive, active and other-component cost, mass and dissipation, plus separate R, L, C and combined RLC views. Component-type fields override reference-prefix guesses; unknown types stay unclassified. Diodes/LEDs are grouped with actives by convention. Open <strong>Component evidence</strong> to see ranked reference-level observations for small samples; histograms are shown only when at least eight values are known. Missing mass or dissipation inputs are called out once with mapping guidance. Cost currencies remain separate; the existing <strong>Cost &amp; Pareto</strong> view and summary provide total known BOM costs and build scenarios. RLC is an overlapping rollup, not another amount to add to the family totals.</p>
+<p>Area analytics read the saved PCB beside the project (or the PCB path configured in Project health), matching reference, footprint identifier and UUID path when available. Footprint area uses the placement-side courtyard. The pad-contact proxy sums supported numbered copper lands on the placement side, subtracting supported drill openings. It is nominal copper area, not measured solder contact. Missing/mismatched footprints, open/curved courtyards, custom pads and potentially overlapping pad bounds remain unknown. Overlap bounds are conservative and can reject closely spaced disjoint pads. Unsaved PCB changes are not included.</p>
+<p>Power/area uses <strong>only components with both known power and known area</strong>, with coverage shown beside results. These figures are descriptive densities, not temperature or cooling predictions. Expand geometry coverage to inspect source/hash and per-component reasons. <strong>Download analytics → families</strong> exports the breakdown; HTML reports include histograms and assumptions, and full JSON/XLSX exports include the new analysis. Saved project HTML/JSON reports include it too.</p>
+<p>Open <strong>Cost &amp; mass…</strong> beside BOM settings, or use <strong>Board, copper &amp; components</strong>. Map the component <code>UnitPrice</code>, <code>Currency</code> and <code>Mass</code> fields (custom field names are supported). Bulk-edit these fields in BOM workspace. Enter build quantity, pricing basis and mass units; explicit units such as <code>100 mg</code> override the default mass unit. Each physical component is counted once, even when represented by several schematic units.</p>
+<p><img alt="Native cost and mass summary with deliberately incomplete component coverage" loading="lazy" src="help-cost-mass.png"/></p>
+<p>The screenshot uses fictional sample prices and an illustrative PCB quote: 30 g, USD 4 per board plus USD 20 setup over 10 boards = USD 6 per board. Component mass is missing and component currency differs, so complete assembly totals correctly remain unknown.</p>
+<p>Expand <strong>Bare PCB mass and quoted cost</strong> to enter either measured/declared PCB mass or all material-volume inputs: net laminate area in mm², dielectric thickness excluding copper in mm, dielectric density in g/cm³, summed copper thickness in mm, thickness-weighted copper coverage percent and copper density in g/cm³. This is an explicit material estimate, not an automatically extracted stackup. Cutouts, coatings, plating and solder need separate allowance; do not include a bare-PCB BOM component twice.</p>
+<p>PCB cost uses an entered supplier quote: <code>unit cost + setup cost / quote quantity</code>. Enter setup cost as <strong>0</strong> when none. Blank quote quantity uses build quantity. The quote currency is mandatory; no current market price or quantity discount is guessed. Taxes, shipping and assembly labor are excluded unless explicitly included in your quote. Record supplier/date or material provenance in Source.</p>
+<p>DNP parts are excluded from fitted cost and mass. Pricing also excludes BOM-excluded parts. Physical mass includes fitted on-board BOM-excluded parts only when its explicit scope checkbox is enabled. Build attrition applies to purchasing, not installed mass. Analytics query scope is independent of the BOM table’s temporary display filter. Missing values show coverage counts and known subtotals, never a complete zero. Complete component-plus-PCB totals require full relevant component coverage; cost totals also require one matching currency.</p>
+<p><strong>Save settings to workspace</strong>, then Save workspace, retains assumptions in the project sidecar. <strong>Save reports in project</strong> recomputes the current settings and writes <code>analysis.json</code>, <code>analysis.html</code>, <code>summary.csv</code> and <code>components.csv</code> into a unique folder under <code>reports/wayricad-bom/</code> beside the originating project. Repeated exports preserve earlier reports. Saved-source changes require reload; reports cannot overwrite design files. The existing Download analytics action retains XLSX and other formats.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="cli">CLI</h2>
+<p>Older hierarchical projects can be upgraded through <strong>Review &amp; native sync &gt; Upgrade project copy</strong>. Select a new directory outside the source project. KiCad 10 upgrades every sheet; WayriCAD restores legacy annotation and power-net semantics, then compares native connectivity and component fields before publishing the copy. The original project stays unchanged. Unsupported or ambiguous hierarchies are rejected with a reason. Consistent multi-unit components spanning several sheets are grouped and edited together.</p>
+<p>Run from this package directory with Python 3.10 or later:</p>
+<pre><code class="language-console">python cli.py gui --demo
+python cli.py gui project.kicad_pro
+python cli.py upgrade-copy legacy/project.kicad_pro --destination modern-project
+python cli.py bom-format show project.kicad_pro
+python cli.py bom-format configure project.kicad_pro --config settings.json
+python cli.py export project.kicad_pro --format csv --acknowledge-saved-only --output bom.csv
+python cli.py --help
+</code></pre>
+<p><code>settings.json</code> contains <code>bom_settings</code> (including <code>fields_ordered</code>) and <code>bom_fmt_settings</code>. The <strong>bom-format show</strong> response exposes the current <code>preset</code> and <code>format</code> objects to use as these values. Configure updates the sidecar and preserves native files. <code>gui --ui none</code> starts the local headless service; <code>--ui browser</code> selects the local browser directly. CLI output refuses accidental overwrites.</p>
+<p>Advanced tools include assembler and distributor exports, reusable custom templates, field inventories, variants, local parts catalogues, asset previews, checks and job sets. Supplier integrations are opt-in. STEP/IGES/BREP preview requires the optional packages listed in <code>requirements-preview.txt</code>; BOM editing and VRML/STL previews do not.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="validation-and-licensing">Validation and licensing</h2>
+<p>Run <code>python -m unittest discover -s tests</code> from this directory. Contract tests do not establish native-editor equivalence or manufacturing qualification. Read the suite release validation report for actual host checks.</p>
+<p>The optional DOM/HTTP workflow test uses an existing Node and jsdom installation. Set <code>BOM_STUDIO_JSDOM_PATH</code> to the jsdom package directory and optionally <code>BOM_STUDIO_NODE</code> to the Node executable, then run the same suite. It verifies shipped scripts, navigation, variant editing, preview/export consistency, analytics, save/reload and failed-file recovery. It does not establish native WebView rendering or live-editor compatibility; without the configured tools it is explicitly skipped.</p>
+<p>The imported Analytics Studio implementation retains its original MIT license and copyright in <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/LICENSE">LICENSE</a>. Suite bundles also include shared GPL-licensed runtime code with its own notice. The PCM package declares the combined distribution license. See <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a> for bundled asset attribution. Version-specific documents under <code>docs/</code> describe historical feature development; this README is the current installation guide.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="shared-parts-and-plugin-only-alternatives">Shared parts and plugin-only alternatives</h2>
+<p>Use <strong>Shared parts library</strong> in BOM workspace to capture project assets, remember a catalogue across projects, share templates and review global KiCad registration. The <strong>Alt (plugin only)</strong> selectors provide keyword/regex suggestions with specification differences. <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/SHARED_PARTS.md">Workflow, safety boundaries and manufacturing formats</a>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="shared-parts-across-projects">Shared parts across projects</h2>
+<p>Open <strong>Shared parts library</strong> in BOM workspace to create or attach a persistent catalogue outside the project. Save the workspace first, then review and capture reusable parts and their native assets. Templates can be saved to the catalogue and imported into other projects without replacing conflicting local names.</p>
+<p>The <strong>Alt (plugin only)</strong> column searches catalogue candidates and shows matching, differing and unknown specifications. Recording a candidate preserves the native part and exported BOM; it does not establish pin or electrical compatibility.</p>
+<p><strong>Review global registration</strong> previews symbol and footprint table changes before the explicit REGISTER action. Complete captured assets are required; snapshots retain linked 3D models, preserve unrelated library entries and back up existing tables. Review the KiCad version configuration directory and close library managers before applying. Catalogue changes after preview require another review.</p>
+<p><img alt="Native shared-library registration preview" loading="lazy" src="help-shared-parts.png"/></p>
+<p><em>Disposable one-part catalogue preview in the native window; no global registration applied in this validation.</em></p>
+<p>OEM / assembly export also includes AISLER, PC Process and Krypton Solutions recipient handoffs. These editable generic mappings require review and are not verified vendor portal templates.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="jobsets-and-automatic-reports">Jobsets and automatic reports</h2>
+<p>Use this tool’s existing CLI in a shared WayriCAD report sequence. The runner adds ordered steps, failure propagation, per-run logs and an HTML/JSON report index, and can insert the sequence into a native KiCad jobset. See <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/JOBSETS.md">setup, presets and examples</a>. The CLI keeps the same input requirements and engineering limitations as interactive use.</p>
+<p>Report publication retries brief Windows file locks. Persistent locks, changed source or review evidence, and existing output folders still stop publication; a partial run is not published.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="board-and-copper-analytics">Board and copper analytics</h2>
+<p>Open <strong>Copper &amp; routing</strong> in the main sidebar. Choose a saved <code>.kicad_pcb</code>, then
+<strong>Analyze copper</strong>. A schematic, component-field mappings and a BOM are not
+required. PCB-only projects open directly in this view. Component cost, mass and
+power remain in <strong>Component analytics</strong> and do not start a full copper analysis.</p>
+<table>
+<thead>
+<tr>
+<th>View</th>
+<th>Measurements</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Layers</td>
+<td>Combined copper union, saved zone fill, board coverage, tracks and vias</td>
+</tr>
+<tr>
+<td>Nets / net × layer</td>
+<td>Copper and fill areas, routing length, pad area and via count</td>
+</tr>
+<tr>
+<td>Individual zones</td>
+<td>Outline area, last saved fill area and polygon count</td>
+</tr>
+<tr>
+<td>Pad contact</td>
+<td>Sum of nominal pad copper for each component, including placement-side contact</td>
+</tr>
+</tbody>
+</table>
+<p>Search the net and component tables to narrow the display. JSON and HTML contain
+all tables; CSV and TSV export the selected table. Reports retain the source hash.
+If the saved PCB changes, analyze it again before exporting. The cancellable worker
+keeps the interface responsive; cancellation and timeout discard partial results.
+The desktop budget is five minutes. Complex or invalid geometry can still prevent
+a complete report; warnings and unknown measurements must be reviewed.</p>
+<pre><code class="language-text">python cli.py copper C:/Projects/Example/board.kicad_pcb --format html --output C:/Projects/Example/copper.html
+python cli.py copper C:/Projects/Example/board.kicad_pcb --format csv --table net_layers --output C:/Projects/Example/copper.csv
+</code></pre>
+<p>The standalone CLI requires the plugin's dependencies, including Shapely. The
+PCM launcher prepares these in a private runtime. Use <code>--timeout</code> for a bounded
+1–600 second CLI budget. Output files must be new; the PCB is never edited.</p>
+<p>Copper unions remove same-layer overlaps and subtract supported drill holes.
+Coverage clips copper to the board outline. Totals across layers can exceed the
+physical face area. Refill zones and save in KiCad first: analytics reads the last
+saved fill and does not regenerate it. Via transitions count vias rather than
+inferring a signal route. Pad contact is nominal copper area, not solder wetting
+or thermal resistance. Unsupported geometry stays <strong>Unknown</strong>.</p>
+<p><img alt="Copper &amp; routing on a synthetic PCB" loading="lazy" src="help-copper.png"/></p>
+<p>This board-only example uses real geometry calculations. Local paths were replaced
+with generic example paths for capture; numerical results are unchanged. The
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/ANALYTICS_COPPER_WORKFLOW_2026-10-26.md">workflow audit</a> records
+validation and limitations. Analytics Studio retains the <code>bom-studio</code> package
+identifier, module paths and existing <code>.wayricad-bom.json</code> workspace files.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="implemented-methods-provenance-and-validation">Implemented methods, provenance and validation</h2>
+<p>Analytics Studio contains several related pipelines. The table below distinguishes
+source extraction, project-specific policy and arithmetic; none of these methods
+constitutes component qualification, supplier authorization or manufacturing sign-off.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Inputs and outputs</th>
+<th>Implementation and evidence boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project/BOM extraction and canonical fields</td>
+<td>Saved KiCad project/hierarchy plus configured field aliases become stable component identities, source fields and variant-aware rows.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/nativebom.py"><code>nativebom.py</code></a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/engine.py"><code>engine.Workspace.rows</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/field_registry.py"><code>field_registry.py</code></a>. Native CLI output is an extraction backend; aliases normalize names but do not infer missing engineering facts. Core and native-interface regressions are in <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/tests/test_core.py"><code>test_core.py</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/tests/test_nativefirst.py"><code>test_nativefirst.py</code></a>.</td>
+</tr>
+<tr>
+<td>Variant inheritance and effective rows</td>
+<td>Base data, parent variant chain, local population/field overrides and variables are folded into one effective row per component.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/engine.py"><code>variant_chain</code>, <code>variables</code>, <code>own</code> and <code>rows</code></a>. Cycles, unknown parents and malformed state are rejected. Output is workspace state, not a rewrite of native variant semantics unless a separate reviewed sync is applied.</td>
+</tr>
+<tr>
+<td>Grouping, comparison and checks</td>
+<td>Effective rows are grouped by configured identity fields and compared across variants; missing/duplicate/invalid fields become explicit issues.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/engine.py"><code>checks</code>, <code>compare</code>, <code>snapshot</code></a>. Grouping equality is a purchasing/BOM rule, not proof that two parts are interchangeable.</td>
+</tr>
+<tr>
+<td>Exact money, quantity and mass arithmetic</td>
+<td>Decimal prices, currencies, quantities, attrition, installed population, measured/declared mass and explicit PCB assumptions produce coverage-aware totals.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/analytics.py"><code>analytics.py</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/pcb_estimates.py"><code>pcb_estimates.py</code></a>, tested by <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/tests/test_mass_cost_workflow.py"><code>test_mass_cost_workflow.py</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/tests/test_pcb_estimates.py"><code>test_pcb_estimates.py</code></a>. Unknown inputs remain coverage gaps; mixed currencies are not silently summed and no live quote or exchange rate is inferred.</td>
+</tr>
+<tr>
+<td>Component geometry analytics</td>
+<td>Courtyard polygons, supported pad shapes/drills and saved board geometry produce package/contact areas and distribution summaries.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/component_analytics.py"><code>component_analytics.py</code></a> with tests in <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/tests/test_component_analytics.py"><code>test_component_analytics.py</code></a>. Bounding/nominal copper geometry is descriptive; it is not solder-joint, thermal or assembly-process analysis.</td>
+</tr>
+<tr>
+<td>Board and copper analytics</td>
+<td>Saved S-expression geometry is normalized by layer/net; polygon unions remove same-layer overlap, while tracks, pads, vias and saved zone fills retain separate provenance.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/board_analytics.py"><code>board_analytics.py</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/tests/test_board_analytics.py"><code>test_board_analytics.py</code></a>. Unsupported shapes remain unknown; saved fill is not recomputed and per-layer area sums are not physical board volume.</td>
+</tr>
+<tr>
+<td>Imported sourcing evidence</td>
+<td>CSV/XLSX tables are decoded under size/shape limits, normalized to manufacturer+MPN identity and previewed before records enter the evidence ledger.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/evidence.py"><code>evidence.py</code></a>. Records retain source URL/date/currency/tier fields and validation state; imported data is candidate evidence, not a trusted current quote.</td>
+</tr>
+<tr>
+<td>Vendor/assembler handoff</td>
+<td>Profile-specific mappings select explicit fields, quantities and routes, then create delimited/XLSX payloads and audit manifests.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/vendor_export.py"><code>vendor_export.py</code></a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/assembler_export.py"><code>assembler_export.py</code></a>, and <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/tests/test_assemblers.py"><code>test_assemblers.py</code></a>. Generic editable mappings require portal/manufacturer review and never place an order.</td>
+</tr>
+<tr>
+<td>Shared-parts suggestions</td>
+<td>Bounded keyword or regex searches rank catalogue candidates and report matching, differing and unknown specifications.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/sharedparts.py"><code>suggestions</code></a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/tests/test_sharedparts.py"><code>test_sharedparts.py</code></a>. This is a review aid, not pin/electrical/reliability equivalence. Global table registration is previewed, backed up and applied separately.</td>
+</tr>
+<tr>
+<td>Reviewed native writeback</td>
+<td>Candidate schematic edits are compiled per file and instance, source hashes are rechecked, backups precede atomic per-file replacement, and validation failure rolls back.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/writeback.py"><code>compile_plan</code>, <code>_transaction</code>, <code>apply_plan</code></a>. Multi-file power-failure atomicity is not claimed; editor closure and post-write KiCad checks remain required.</td>
+</tr>
+<tr>
+<td>Deterministic exports and reports</td>
+<td>Normalized rows feed CSV/JSON/HTML/XLSX/simple exports, while project reports use unique folders and refuse accidental overwrite.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/simple_exports.py"><code>simple_exports.py</code></a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/bomstudio/analytics_exports.py"><code>analytics_exports.py</code></a> and the focused HTTP/export tests. The current suite report is <a href="https://github.com/wayri/WayriCAD/blob/develop/bom_studio_plugin/docs/TEST_REPORT.md"><code>docs/TEST_REPORT.md</code></a>; historical reports are labelled historical and do not establish the current host state.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="technical-background">Technical background</h3>
+<ul>
+<li>KiCad's official <a href="https://dev-docs.kicad.org/en/file-formats/sexpr-schematic/">schematic</a> and <a href="https://dev-docs.kicad.org/en/file-formats/sexpr-pcb/">board</a> format documentation defines the saved records and hierarchy paths consumed by the extractors.</li>
+<li>The <a href="https://docs.kicad.org/10.0/en/cli/cli.html">KiCad CLI documentation</a> defines the native export/check backend. Its successful execution is backend evidence, not proof of BOM sourcing accuracy.</li>
+<li>Python's <a href="https://docs.python.org/3/library/decimal.html"><code>decimal</code></a> supplies base-10 arithmetic for quantities and money. The business rules, coverage accounting and PCB assumptions are project methods documented above rather than claims from an external paper.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="html-and-pdf-reports">HTML and PDF reports</h2>
+<p>Use <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/REPORTS.md">the common report workflow</a> to save HTML as PDF, or render this tool's saved JSON as readable HTML/PDF tables. The direct PDF exporter retains text, tables and embedded PNG/JPEG figures; interactive-only views are listed explicitly and remain available in HTML. Install the optional <code>reports</code> extra only in the interpreter performing PDF export.</p>
+
+<div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>

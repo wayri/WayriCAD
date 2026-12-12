@@ -1,6 +1,6 @@
 """WayriCAD Bulk Label Editor plugin package."""
 
-__version__ = "5.3.0"
+__version__ = "5.3.1"
 
 try:
     from .bulk_label_editor_plugin import BulkLabelEditorPlugin

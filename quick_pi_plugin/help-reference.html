@@ -1,0 +1,1674 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WayriCAD Quick PI · Feature reference</title><style id="wc-manual-design">
+html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-box;max-width:1090px;margin:0 auto;padding:clamp(14px,4vw,46px);background:#fff;color:#183446;font:16px/1.62 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}body h1,body h2,body h3{color:#103449;line-height:1.24;letter-spacing:-.018em}body h1{font-size:clamp(25px,4vw,36px);margin:.25em 0 .6em}body h2{font-size:23px;margin:1.7em 0 .55em;padding-top:14px;border-top:1px solid #ccdce3}body h3{font-size:18px;margin:1.35em 0 .4em}body a{color:#006864;text-decoration:underline;text-underline-offset:3px}body a:focus-visible,body input:focus-visible{outline:3px solid #c57b16;outline-offset:3px}body :target{scroll-margin-top:18px}body h2:target,body h3:target{background:#fff0bf}body p,body li{max-width:85ch}body li{margin:5px 0}body pre,body code{font: .93em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#143b57;background:#f0f5f8;border-radius:4px}body pre{padding:14px;overflow:auto}body img{max-width:100%;height:auto}body table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;margin:15px 0;width:100%;font-size:.94em}body th,body td{padding:10px 13px;text-align:left;vertical-align:top;border:1px solid #ccdae2;min-width:7em}body th{background:#e4eff4;color:#183446}body tr:nth-child(even) td{background:#f6f9fb}.wc-bar{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 0;font-size:.93em}.wc-bar a{font-weight:650}.wc-lead{background:#eaf6f4;padding:18px 24px;border-left:5px solid #00766b;border-radius:4px 14px 14px 4px;margin:16px 0}.wc-lead h2{border:0;padding:0;margin:.15em 0 .6em;font-size:24px}.wc-kicker{font-weight:700;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:#00665f}.wc-lead ol{margin:0;padding-left:22px}.wc-lead li{padding-left:5px}.wc-lead li::marker{font-weight:bold;color:#00665f}.wc-figure{margin:16px 0 26px}.wc-figure img{display:block;box-sizing:border-box;border:1px solid #bbcdd5;border-radius:9px;margin:0 auto;width:auto;max-height:none}.wc-figure figcaption{font-size:.9em;color:#3b5564;margin:8px auto 0}.wc-index{background:#f1f6f9;border-radius:12px;padding:14px 20px}.wc-index ul{columns:2 280px;padding:0;list-style:none;margin:8px 0}.wc-index li{break-inside:avoid;margin:0;padding:3px 0}.wc-index a{font-size:15px}.wc-index input{background:white;color:#153447;border:1px solid #7897a5;padding:10px;border-radius:6px;font-size:16px;width:100%;box-sizing:border-box}.wc-back{font-size:14px;margin:14px 0}.wc-back a{margin-right:16px}.wc-tag{font-size:13px;color:#486174}.wc-fix td:first-child{font-weight:650;min-width:10em}.wc-fix td{white-space:normal}body nav.help-navigation{display:none}body .wc-index{display:block}body .wc-index li[hidden]{display:none}@media(max-width:600px){body .wc-lead{padding:14px}body .wc-index{padding:10px 14px}body table{font-size:14px}}@media print{.wc-bar,.wc-back,.wc-index input{display:none}body h2,body h3{break-after:avoid}body tr,.wc-figure{break-inside:avoid}html body{font-size:11pt;padding:0}}
+</style></head><body><div class="wc-kicker">WayriCAD Quick PI</div><h1>Feature reference</h1><div class="wc-bar"><a href="help.html">First task</a><a href="USER_GUIDE.html">Detailed tutorials</a><a href="ac_setup_help.html">AC setup</a><a href="AC_PORTS.html">AC ports</a><a href="PLANE_PORTS.html">Plane ports</a><a href="transient_setup_help.html">Transient setup</a><a href="CONTROL_REFERENCE.html">Control reference</a><a href="decoupling/help.html">Decoupling</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a></div><p class="wc-tag">This page works offline. Links to GitHub and external references need a connection.</p><div class="wc-index" id="wc-index"><strong>Find a topic</strong><ul><li><a href="#wayricad-quick-pi">WayriCAD Quick PI</a></li>
+<li><a href="#compare-stored-samples">Compare stored samples</a></li>
+<li><a href="#board-viewport">Board viewport</a></li>
+<li><a href="#quick-start">Quick start</a></li>
+<li><a href="#board-first-workspace">Board-first workspace</a></li>
+<li><a href="#guided-setup-and-reviewed-power-intent">Guided setup and reviewed power intent</a></li>
+<li><a href="#individual-shunt-capacitors-in-transient-studies">Individual shunt capacitors in transient studies</a></li>
+<li><a href="#new-endpoint-and-study-workflows-3.6.38">New endpoint and study workflows (3.6.38)</a></li>
+<li><a href="#current-interface-examples">Current interface examples</a></li>
+<li><a href="#start-here">Start here</a></li>
+<li><a href="#first-open-copper-preview">First-open copper preview</a></li>
+<li><a href="#board-navigation-and-labels">Board navigation and labels</a></li>
+<li><a href="#first-run-performance">First-run performance</a></li>
+<li><a href="#automatic-mesh-sizing">Automatic mesh sizing</a></li>
+<li><a href="#source-to-sink-power-flow">Source-to-sink power flow</a></li>
+<li><a href="#smps-ripple-and-ac-copper-losses">SMPS ripple and AC copper losses</a></li>
+<li><a href="#multi-net-cases-return-copper-and-joule-feedback">Multi-net cases, return copper and Joule feedback</a></li>
+<li><a href="#interactive-inspection">Interactive inspection</a></li>
+<li><a href="#capabilities">Capabilities</a></li>
+<li><a href="#limitations">Limitations</a></li>
+<li><a href="#measured-local-benchmark-workflow-scope">Measured local benchmark &amp; workflow scope</a></li>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#workflow">Workflow</a></li>
+<li><a href="#console">Console</a></li>
+<li><a href="#reading-results">Reading results</a></li>
+<li><a href="#series-editor-sweep-and-board-screens">Series editor, sweep and board screens</a></li>
+<li><a href="#runtime-and-installation">Runtime and installation</a></li>
+<li><a href="#command-line">Command line</a></li>
+<li><a href="#if-a-run-fails">If a run fails</a></li>
+<li><a href="#decoupling-placement">Decoupling placement</a></li>
+<li><a href="#zoned-power-rail-example">Zoned power-rail example</a></li>
+<li><a href="#transient-load-steps-and-decoupling">Transient load steps and decoupling</a></li>
+<li><a href="#electrothermal-coupling">Electrothermal coupling</a></li>
+<li><a href="#numerical-verification-and-mesh-refinement">Numerical verification and mesh refinement</a></li>
+<li><a href="#jobsets-and-automatic-reports">Jobsets and automatic reports</a></li>
+<li><a href="#solver-methods">Solver methods</a></li>
+<li><a href="#references-and-research">References and research</a></li>
+<li><a href="#explicit-return-path-evidence">Explicit return-path evidence</a></li>
+<li><a href="#selection-and-responsive-results">Selection and responsive results</a></li>
+<li><a href="#resizing-the-workspace">Resizing the workspace</a></li>
+<li><a href="#copper-melting-and-bottleneck-screening">Copper melting and bottleneck screening</a></li>
+<li><a href="#individual-sink-current-wheel-control">Individual sink current wheel control</a></li>
+<li><a href="#html-and-pdf-reports">HTML and PDF reports</a></li>
+<li><a href="#differential-voltage-probes">Differential voltage probes</a></li>
+<li><a href="#readable-copper-identifiers">Readable copper identifiers</a></li>
+<li><a href="#workspace-shortcuts">Workspace shortcuts</a></li>
+</ul></div>
+<h2 id="wayricad-quick-pi">WayriCAD Quick PI</h2>
+<p><a href="https://wayri.github.io/wayricad/quick-pi/">Web quick start for PCB voltage drop and power integrity</a></p>
+<p>Newer saved PCB files use the <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/SAVED_BOARD_ANALYSIS.md">shared read-only conversion adapter</a>.
+KiCad 10 retains its direct native load path. The KiCad 10 helper is still
+required; unsupported newer-format features are refused without changing sources.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="compare-stored-samples">Compare stored samples</h2>
+<p>In the saved simulation viewer, click two known samples to mark A and B and read B minus A. The third click starts a new pair. Switching plots or frames clears the markers and retains the probe table. Search for DATA[0..7] to list matching indexed nets, including DATA0 and DATA[0]. The current selection stays pinned.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="board-viewport">Board viewport</h2>
+<ul>
+<li>Use <strong>Analyzed nets</strong> for the solved copper, <strong>Full board</strong> for the saved layout, or <strong>Selected nets → Choose nets</strong> to show several saved nets without changing the simulation. <strong>Dim other nets</strong> adds surrounding copper for context.</li>
+<li>Use the <strong>result selector above the board</strong> to switch between voltage, drop, current density, loss and other solved fields. The <strong>View</strong> menu holds fit, zoom and image export. <strong>Details</strong> contains layer, context and scale controls.</li>
+<li>The color scale shows the active result and units. Use <strong>Manual</strong> to retain the same limits when comparing views. Gray mesh cells have an unavailable field. A solved zero uses the color scale. Filtering older multi-net results may require rerunning the solve to recover cell ownership.</li>
+<li>Hover on solved copper for board coordinates, layer and field value. Click to create a persistent marker and callout. <strong>Probes</strong> opens the table. Rows and callouts resample the same board coordinates after a rerun and show <strong>Unavailable</strong> where solved copper has moved away. Select a physical layer for overlapping copper. <strong>Clear pins</strong> removes the markers.</li>
+<li><strong>Representative routes</strong> shows an exact saved track chain from a selected source to a load, or for a reviewed series segment when one exists. Dashed orange track outlines are independent of the solved via-barrel field. Purple links identify explicitly modeled components.</li>
+</ul>
+<p><strong>Path resistance</strong> plots source-to-point transfer resistance against
+distance along a saved representative trace route. It uses solved voltage
+drop divided by total source current under the current load distribution.
+Unsupported portions stay blank. For branched copper the plot is a
+transfer measure, with the assumptions shown in the window.</p>
+<p>Under <strong>PCB selection</strong>, enable <strong>Live analysis in background</strong> and run a
+reviewed 2.5D DC scenario once. Quick PI watches that net in the originating
+PCB Editor, including unsaved copper edits, while you work in the editor.
+It waits for edits to settle, then reruns the same source, load groups and
+settings on a private board copy. One solve runs at a time. The next settled
+revision is checked after it finishes. Live checks pause when minimized.
+Series paths, 3D, electrothermal and batch studies require explicit runs.</p>
+<p><strong>Watch routing while active</strong> checks for changes when Quick PI has focus.
+With <strong>Use unsaved edits</strong> it watches the solved net. The saved-board
+workflow refreshes saved copper and rules when you return to Quick PI.</p>
+<p>The idle window makes no editor calls by default. <strong>Follow PCB</strong> is optional.
+Solvers run in a lower-priority process with two numerical threads by default.
+Large solves and reports still use CPU and memory.</p>
+<p>Open <strong>Additional sinks</strong> and use <strong>Choose pads…</strong> for each independently
+loaded pad group. The <strong>Primary sink pads…</strong> control sets that group
+explicitly. Separate groups can occupy the same connector and net. Each
+uses its own total current or power, and each pad belongs to only one group.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="quick-start">Quick start</h2>
+<p><strong>Introduced in 4.8.3:</strong> Files now opens <strong>3D solid electrothermal
+study</strong>. Run an explicit volumetric current/Joule/heat construction with the
+same kernel and offline viewer used by Heater Designer and QuickTherm. CLI:
+<code>wayricad-pi --thermoelectric-3d study.json --output result.json --html report.html</code>.
+This does not silently voxelize the open board or replace the existing 2.5D
+board electrothermal workflow. See <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/THERMOELECTRIC_3D.html">shared equations and limits</a>
+and <a href="https://github.com/wayri/WayriCAD/blob/develop/heater_designer_plugin/THERMAL_3D.md">reproducible heater constructions</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Prepare</td>
+<td>Save the PCB and fill its zones in KiCad.</td>
+</tr>
+<tr>
+<td>2. Set up</td>
+<td>Open <strong>Setup</strong>; choose the net, source contacts and load contacts. Review grouped pins and return settings.</td>
+</tr>
+<tr>
+<td>3. Run</td>
+<td>Enter the source voltage and loads, select the supported model and choose <strong>Run</strong>. Read any readiness correction before solving.</td>
+</tr>
+<tr>
+<td>4. Inspect</td>
+<td>Use <strong>Details</strong> for losses, hotspots and probes. Ordinary scroll zooms; supported current tuning uses Ctrl+scroll.</td>
+</tr>
+<tr>
+<td>5. Keep results</td>
+<td><strong>Files</strong> saves or loads setup and simulation data separately and exports reports.</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://github.com/wayri/WayriCAD/releases/latest">Download the latest release</a> ·
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/USER_GUIDE.md">Complete PI guide</a> · <a href="#solver-methods">Model and solver methods</a></p>
+<h3 id="dc-voltage-tolerance-and-trace-width">DC voltage tolerance and trace width</h3>
+<p>The 2.5D DC workspace starts with a <strong>5% voltage tolerance</strong>. Quick PI
+computes the minimum and maximum around the nominal source voltage. For a
+3.3 V source, 5% gives a 3.135–3.465 V window. Tighter per-load limits still
+apply. The result legend, load checks, probes and HTML report show percentages
+of nominal by default. Check <strong>Show exact voltages</strong> to see volts and
+millivolts alongside percentages. Simulation JSON retains the solved voltages.</p>
+<p>For eligible fixed-current, single-load results near or below the minimum,
+Quick PI can suggest widths for straight, uniform traces that carry the
+solved load current. Use the result as a candidate for layout review and
+a fresh solve after widening. The recommendation leaves copper unchanged
+and does not size planes, vias or ambiguous current paths.</p>
+<p>Add <code>--voltage-tolerance 5</code> to a <code>wayricad-pi</code> 2.5D DC command.
+Add <code>--show-exact-voltages</code> when you also want absolute values in the report.
+AC, transient and full-volume studies use their own criteria.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="board-first-workspace">Board-first workspace</h2>
+<h3 id="pcb-driven-setup-and-sequential-paths">PCB-driven setup and sequential paths</h3>
+<p>Enable <strong>Follow PCB</strong> to highlight selected copper in the originating editor without
+replacing the simulation net, loads or probes. Clearing the editor selection
+clears its highlight. Use <strong>PCB selection → Use PCB net</strong>, <strong>Source pad</strong> or
+<strong>Load pad</strong> to change the reviewed setup explicitly. Inspector commands select
+reviewed objects back in KiCad.</p>
+<p>Save in KiCad and click <strong>Run</strong>. If Quick PI detects the save on that click,
+it waits for the fresh board before starting the same scenario. Quick PI keeps
+the same net, settings, grouped loads and return selections when their saved
+objects still match. A reviewed series path also survives ordinary routing or
+rule edits when its stage electrodes keep the same identity and net. Resolve any
+missing or reassigned pad before using the affected setup.</p>
+<p>If launched from PCB Editor, turn on <strong>PCB selection → Use unsaved edits</strong> for standalone
+2.5D DC. <strong>Run</strong> captures the editor’s current copper and saved project settings
+into a temporary copy and uses the same scenario. The result says <strong>Editor
+copy</strong>. Click Run again after further edits. For exported reports, simulation
+archives, current tuning, or other analysis modes, save the board and run
+from its saved revision.</p>
+<p><strong>Path</strong> opens reviewed series-path extraction. Its sequential diagram
+numbers source, copper rails, in-path device banks and load, with distinct
+colours, directional arrows, wheel zoom, middle-button pan and SVG export.
+Every parallel device retains its pin groups and numerical model; a ground
+branch is not added as a forward-path stage. Unresolved converter behaviour and
+missing topology still need explicit review rather than guessed connections.</p>
+<p><strong>More → AC two-port impedance</strong> computes complex Z11, Z12, Z21 and Z22 for
+explicit straight copper conductors using the MQS cross-section model.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/AC_PORTS.md">Two-port setup and solver limits</a>.</p>
+<p><strong>More → Planar PDN impedance from selected pad ports</strong> uses a single-layer
+saved copper mesh and a declared ideal reference plane. The result viewer
+shows complex impedance, magnitudes and original-sample probes. Its
+<code>MODELLED</code> status leaves mesh refinement for review.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/PLANE_PORTS.md">Planar model and assumptions</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/examples/marble_zxx/README.md">Real-board Zxx demonstration on Marble</a>.</p>
+<p>The board opens across the window. <strong>Setup</strong> opens net, pad and load inputs;
+<strong>Details</strong> opens layers, colours, tables and probes. <strong>Focus view</strong> hides both
+and restores the drawers when pressed again. When you shrink the window, the drawers narrow to preserve board space. <strong>Run</strong> and <strong>Files</strong>
+stay visible, so setup/result Save and Load remain available with drawers shut.
+Files also provides report and Blender exports. In <strong>AC / SMPS</strong>, <strong>Focus plot</strong> temporarily hides tables and metric cards while keeping the chart selector and summary visible.
+HTML and PDF reports can be exported again from a loaded simulation while its
+saved PCB fingerprint still matches. Portable companions retain the original
+producer version and declared units, including unknown units.
+Completed series paths open with <strong>All copper layers (projected)</strong>, including
+when the preceding single-net preview used one physical layer. Saved series
+simulations also open on a complete-path potential overview. Choose a physical
+layer for unambiguous inspection where projected copper overlaps; the overview
+does not sum fields or change stored results.
+The series editor stays within the display work area. On smaller displays or at
+high display scaling, its inputs scroll while Load path, Save path, Run and Cancel
+remain visible at the bottom.
+The current field name, units and limits remain in the header. Open <strong>Current
+tuning</strong> for numeric controls; Ctrl+scroll still adjusts a solved current while
+that section is folded. Ordinary scroll zooms.</p>
+<p><img alt="Quick PI board-first workspace" loading="lazy" src="help-viewport-first.png"/></p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/VIEWPORT_LAYOUT.md">Workspace sizing, gestures and screenshot provenance</a>.</p>
+<h3 id="clearer-setup-and-copyable-results">Clearer setup and copyable results</h3>
+<p>In 4.0.1, <strong>Setup</strong> starts with the next action needed to enable <strong>Run</strong>. The
+toolbar and drawer Run buttons share the same guidance. Same source/sink pads,
+overlapping multipin units, a changed saved board and unsupported 3D or Joule
+feedback combinations keep Run disabled with a specific correction. Numeric,
+mesh and electrical validation still happens when the study runs; readiness is
+not a claim of convergence or load feasibility.</p>
+<p><strong>Export report…</strong> distinguishes HTML/numerical export from the separate setup
+and simulation Save/Load actions. In the <strong>Losses</strong> and <strong>Probe</strong> tables, select
+a row and press <strong>Ctrl+C</strong>, or press <strong>Ctrl+Shift+C</strong> for the whole table. The
+right-click menu offers both actions. Copied tab-separated text includes column
+headers, complete stored numbers and explicit unknowns, in the current sort order.
+Copying does not change the chosen copper result or run a calculation.</p>
+<p><img alt="Quick PI setup guidance and readable loss table" loading="lazy" src="help-workspace-polish-4.0.1.png"/></p>
+<p>Native Windows / KiCad 10.0.6 capture, 2026-11-01. This uses the same illustrative
+analytical plate and synthetic board context described in the
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/VIEWPORT_LAYOUT.md#screenshot-provenance">capture provenance</a>. Both drawers are
+open here to show the controls; the default remains the full-width board view.
+No private design or personal path is shown; no redaction was needed.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="guided-setup-and-reviewed-power-intent">Guided setup and reviewed power intent</h2>
+<ul>
+<li><strong>More → Power tree</strong> opens an editable energy-flow diagram for sources, rails,
+DC/DC converters, isolated supplies, LDOs and loads. Negative rails retain their
+own return and polarity. Suggestions need review; device roles do not create
+conductive shorts. <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/POWER_TREE.md">Power-tree guide</a>.</li>
+<li><strong>Edit source / load pads</strong> and <strong>Choose return pads</strong> offer <strong>Check component /
+same net</strong>, retaining hidden checks when searching. Each unit's current is the
+total across its pads. Shared return contacts add mapped currents, including
+multiple rails using the same ground electrode; ordinary supply/source overlap
+remains an error.</li>
+<li><strong>Series → Add explicit pad pair…</strong> permits a reviewed current path through a
+multi-pad device. Enter an explicit R/RL, drop or diode model and select its
+current terminals. Optional same-component/net source, sink and component
+input/output pad groups share one model and one total current. Gate/control
+behavior and regulator dynamics are not inferred. <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/SERIES_PAD_GROUPS.md">Pad-group workflow</a>.</li>
+<li><strong>Series → Auto / Console</strong> separates guided route discovery from command entry.
+Auto finds paths between selected start/end pads and reviews one stage at a
+time. Both modes share an embedded Diagram / Details preview (topology only);
+invalid edits clear the graph and tree and
+block Run/Save. Correct stage uses component/current-pin dropdowns and explicit
+models, preserving reviewed groups unless replacement is confirmed.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/SERIES_PAD_GROUPS.md#automatic-path-discovery">Discovery workflow and limits</a>.</li>
+<li><strong>Bundle</strong> in the same editor keeps named batch paths with their own
+source voltage and load current. Add or update a reviewed path, save/load the
+batch setup, then <strong>Run batch…</strong> to open the batch results workspace. Each case
+retains all stages, parallel parts and current-pin groups. Cases are independent
+2.5D prescribed-current studies; coupled returns, electrothermal and 3D runs
+require their dedicated workflows. Unfinished inference and queued setups also
+persist when the series editor closes and in the main saved setup.</li>
+<li><strong>Series → Power tree…</strong> includes a scrollable <strong>Series path diagram</strong> with
+separate parallel branches, component models, net names and every current pin.
+Solved trees also show current, voltage drop and loss. Wire labels distinguish
+shortest planar saved track/arc endpoint-chain lengths from estimated straight
+pad-center distances and unavailable lengths. Zones, via barrels and offset
+connections are not measured. The details tab retains all power and pin data;
+SVG export is available with a verified saved-design context.</li>
+<li>After a multi-net run, <strong>Spacing screen…</strong> compares solved-net copper spacing
+with explicit applicable rule/material/environment inputs. Physical creepage
+needs reviewed surface evidence; it is not inferred from a planar gap.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/INSULATION_SCREEN.md">Screening workflow and limits</a>.</li>
+<li>The electrothermal setup and QuickTherm include a <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/THERMAL_MATERIALS.md">reviewed material library</a>,
+with source conditions and editable overrides. Opening the picker changes no inputs.
+<strong>Populate material + ambient defaults…</strong> previews known illustrative thermal
+starting values, fills blanks by default, and replaces existing values only
+when explicitly selected. Electrical properties, material validity and lumped
+transient heat paths remain explicit. Reopened material selections retain
+their property choices and overrides.</li>
+</ul>
+<p><strong>Setup and simulation files:</strong> <strong>Save setup…</strong> and <strong>Load setup…</strong> retain
+editable inputs separately from results. <strong>Save simulation…</strong> opens a filename
+and folder chooser starting in the saved PCB project directory; <strong>Load
+simulation…</strong> opens the chosen complete numerical record read-only without
+solving again. Source evidence and all stored samples remain in the JSON.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PROJECT_RESULTS.md">File workflow, supported setup fields and CLI</a>.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/STUDY_SETUP_FILES.md">AC, transient, electrothermal, batch and PDN setup files</a>.</p>
+<p>Save two runs with <strong>Save simulation</strong>. Open the newer archive with <strong>Load simulation</strong>, then select <strong>Compare runs → Choose baseline</strong>. Compare DC rails with matching source and sink pad groups. Signed changes show the open value minus the baseline. Check the board digest and assumptions before attributing differences to the layout. <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/COMPARE_SAVED_RUNS.md">Comparison guide</a></p>
+<p>The lumped PDN sweep reuses calculated samples and refines up to 32 local impedance peaks. Orange shading marks samples above the ripple/current target. The CSV margin in ohms is target minus magnitude. Negative values exceed the budget. Band endpoints are sampled frequencies, so narrow peaks between samples may still be missed.</p>
+<p><strong>Saved results (updated source):</strong> <strong>Save results</strong> keeps the HTML report and
+complete numerical JSON, plus a portable <code>.pocket-kivi.json</code> companion bound to
+the saved PCB used by the solver. Batch studies save complete per-case files.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/POCKET_KIVI_EXPORT.md">Export workflow, CLI and limits</a>.</p>
+<img alt="WayriCAD Quick PI icon" height="96" loading="lazy" src="resources/icon-96.png" width="96"/>
+<p><strong>Blender visualization (updated source):</strong> after a supported result, choose <strong>Blender…</strong> to export geometry and fields, with computed-frame animation where available. <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/BLENDER.md">Export workflow and limits</a>.</p>
+<p><strong><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/USER_GUIDE.md">Detailed user guide</a></strong> · <a href="USER_GUIDE.html">Offline HTML guide</a> · <a href="help.html">Compact help</a></p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/CONTROL_REFERENCE.md">Every control and CLI option</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/USER_GUIDE.md#marble-worked-example">Marble walkthrough</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/USER_GUIDE.md#white-rabbit-worked-example">White Rabbit input review</a></p>
+<p>The Joule checkbox runs steady heating directly in either copper model.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/QUICK_PI_3D_SPEED_2026-10-28.md">3D assembly and field preparation performance</a>.</p>
+<p>Start with <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/USER_GUIDE.md#choose-a-study">Choose a study</a>, then follow the inputs,
+inspection, reports and troubleshooting steps for your selected workflow.</p>
+<p><img alt="Quick PI saved copper potential" loading="lazy" src="help-saved-simulation.png"/></p>
+<p>Saved public-example data in the native read-only viewer; <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PROJECT_RESULTS.md#saved-viewer-examples">capture details and loading limits</a>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="individual-shunt-capacitors-in-transient-studies">Individual shunt capacitors in transient studies</h2>
+<p>Open <strong>More → Transient load-step study</strong>, select a load row, then
+<strong>Shunt capacitors for selected load…</strong>. Add individual bypass/filter capacitors
+and edit effective C, ESR and total part + connection ESL. The bank <strong>replaces</strong>
+that row’s aggregate C/ESR; the marked cells say <strong>Bank</strong>. Nothing is double-counted.</p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C</td>
+<td>Enter µF or an explicit value such as <code>100nF</code>, <code>4n7</code>, <code>1uF</code>. Use effective capacitance at operating bias.</td>
+</tr>
+<tr>
+<td>ESR / total ESL</td>
+<td>Explicit mΩ and nH. Enter zero only when deliberately omitting that effect.</td>
+</tr>
+<tr>
+<td>Load-current rise</td>
+<td>A prescribed linear rise in µs; zero means an ideal current step. Finite rise is needed for an all-inductive feed/shunt cutset.</td>
+</tr>
+<tr>
+<td>Bulk parasitics</td>
+<td>Select capacitor rows, then <strong>Set selected ESR / ESL…</strong>. Both values are validated before the selected rows change. C values are retained.</td>
+</tr>
+<tr>
+<td>Board candidates</td>
+<td>Choose the actual return net and select two-pad C-reference footprints on that exact net pair. Unit-bearing saved values may prefill; ambiguous codes remain unknown. Inclusion is opt-in.</td>
+</tr>
+<tr>
+<td>Capacitor response</td>
+<td>Select a part for internal capacitor voltage, branch current and peak ESR heat. Reports retain each branch and its half-step difference.</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Individual capacitor bank editor" loading="lazy" src="help-shunt-capacitors.png"/></p>
+<p><img alt="Solved load-step response" loading="lazy" src="help-shunt-transient.png"/></p>
+<p><img alt="Selected capacitor voltage and current" loading="lazy" src="help-shunt-response.png"/></p>
+<p>These are genuine native captures of <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/studies/transient-shunt-bank.json">the explicit example</a>:
+3.3 V, shared R 50 mΩ / L 1 µH, branch R 20 mΩ / L 100 nH, 0.1→1 A starting 1 µs
+with 0.5 µs rise; C1=10 µF/30 mΩ/2 nH and C2=1 µF/10 mΩ/1 nH.
+The 5 µs window uses 1 ns steps (5,003 event-aware samples). Its minimum load
+voltage is 3.038876 V; the maximum load-voltage half-step difference is 29.60 µV.
+This short illustrative window does not establish settling or measured board behavior.
+No board was opened for these screenshots. <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/SHUNT_CAPACITORS_2026-10-27.md">Validation and model limits</a>.</p>
+<p>CLI uses the same model:</p>
+<pre><code class="language-text">wayricad-pi --transient transient-shunt-bank.json --html shunt-report.html
+</code></pre>
+<p>Each load may contain <code>shunt_capacitors: [{id, capacitance_F, esr_ohm, esl_H}]</code>
+and optional <code>rise_time_s</code>. Values are F/Ω/H/s in JSON. IDs must be globally
+unique. At most 128 total shunt/aggregate branches and the existing time/trace
+budgets bound work. Unknown routing, mounting, package and return parasitics are
+not extracted. Individual banks currently run only in standalone lumped rail
+transients; coupled electrothermal stepping rejects them explicitly. Constant-power
+control and converter dynamics remain outside this model.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="new-endpoint-and-study-workflows-3.6.38">New endpoint and study workflows (3.6.38)</h2>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Start here</th>
+<th>Model and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Several connector/IC pins carry one supply</td>
+<td>Select one source/sink pad; check the suggested <strong>Include other same-net pins</strong> box if it appears. Additional sinks have the same option.</td>
+<td>Exact footprint UUID + net matching. One ideal equipotential endpoint; A or W is the total across the group. Pins reserved by other endpoints are excluded.</td>
+</tr>
+<tr>
+<td>Load consumes fixed power</td>
+<td>Choose <strong>Constant power · W</strong>, or choose the power kind for an additional sink.</td>
+<td>Solves P = Vload × I at the high-voltage DC operating point. Mixed current/power endpoints are supported in fixed-temperature 2.5D copper. Collapse/limits are reported; no converter control or source foldback is invented. <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/CONSTANT_POWER.md">Math and limits</a>.</td>
+</tr>
+<tr>
+<td>Parts are parallel across one series stage</td>
+<td>Open <strong>Series path editor</strong>, add the primary stage, then <strong>Parallel parts</strong>.</td>
+<td>Finds two-pad parts across the exact saved net pair, including reversed pin order. Review each R/L model before checking it. Bare resistor values can be suggested from PCB values; unknown DCR and diode/capacitor behavior are not guessed. Highlight detected footprints on the originating PCB or see included branches in the result.</td>
+</tr>
+<tr>
+<td>Set up a load-step transient</td>
+<td><strong>More → Transient load-step study</strong>.</td>
+<td>Engineering-unit source/path R/L and effective load C/ESR; advanced SI grid retained. Import/export JSON and recommend a timestep. <a href="transient_setup_help.html">Transient guide</a>.</td>
+</tr>
+<tr>
+<td>Run AC copper/ripple losses</td>
+<td><strong>More → AC / SMPS copper study</strong>; select a balanced loop preset and click <strong>Run AC / ripple losses</strong>. Run uses the visible quick recipe.</td>
+<td>Explicit straight cross-section/return geometry, DC and RMS ripple. Review skin/proximity, conservation and refinement. No automatic whole-PCB or converter model. <a href="ac_setup_help.html">AC setup</a>.</td>
+</tr>
+<tr>
+<td>Check a decoupling bank</td>
+<td><strong>Decoupling → Lumped impedance screen</strong>.</td>
+<td>Explicit source R/L + capacitor-bank C/ESR/ESL, target impedance, resonance/antiresonance sampling, hover/click probes and CSV. Separate from the placement-proximity planner. <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/decoupling/help.html">PDN model</a>.</td>
+</tr>
+</tbody>
+</table>
+<p>The grouping recommendations are opt-in and are available for supported 2.5D
+current/power endpoints. They do not combine different components merely because
+references look alike. 3D, resistive, package-contact and console/series modes
+retain their documented restrictions. Constant-power mode also rejects automatic
+current-based mesh-convergence checks, sweeps and transient/electrothermal
+regulation; refine independent operating points explicitly instead. The result
+report shows declared watts, solved amperes, delivered power and operating-point
+evidence.</p>
+<p>Plain wheel scrolling zooms. In eligible fixed-temperature current results,
+<strong>Ctrl+scroll</strong> near a sink marker or its actual pad edge changes only that sink
+unit. Near a source marker it scales the total. Markers have modest translucent
+fills; the pick radius is screen-sized and follows pan/zoom/DPI. Close ambiguous
+endpoints consume the gesture without changing any current: move closer, zoom,
+or select the specific layer. Power-load live current scaling is disabled so a
+constant-power endpoint cannot silently become a constant-current endpoint.</p>
+<p>Transient path inductance and capacitance are active circuit terms, not decoration.
+Enter effective capacitance (including known decoupling/path capacitance), ESR
+and source/branch inductance explicitly. Only one matching feasible DC copper
+path may seed total R from its solved drop/current; do not count that resistance
+again as branch R. Missing L/C are not inferred from a DC mesh or filled with
+invented board values. Ideal current steps, timestep-refinement and energy/error
+checks do not establish finite-rise switching or regulator-loop stability.</p>
+<p>PDN plots use a declared lumped network. Resonance-aware samples and a refined
+frequency grid help expose narrow peaks, but a sampled target pass is not proof
+of board-level impedance, capacitor bias behavior or SI/EMI compliance.</p>
+<pre><code class="language-text">wayricad-pi board.kicad_pcb --net VCC --source J2.1 --sink U1.1 --voltage 3.3 --load-power 1.65
+wayricad-pi board.kicad_pcb --net VCC --source J2.1 --voltage 3.3 --power-load U1.1 1.65 --load U2.1 0.25
+wayricad-pi board.kicad_pcb --series-file reviewed-path.json --voltage 3.3 --current 2
+</code></pre>
+<p><code>--series-file</code> reads the editor's schema-1 saved path, including explicitly
+selected parallel components, and revalidates it against the current PCB.
+Current/power CLI flags preserve endpoint voltage windows and source budgets.
+The service/batch JSON interface supports grouped pad UUIDs; current/power batch
+cases are independent, without shared-return or electrothermal power regulation.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="current-interface-examples">Current interface examples</h2>
+<h3 id="current-and-power-endpoints">Current and power endpoints</h3>
+<p><img alt="Native mixed current/power solve with same-net pin groups" loading="lazy" src="help-mixed-loads-3.6.38.png"/></p>
+<p>Computed synthetic copper fixture: 3.3 V, a 1.65 W grouped load and a 0.25 A
+current load. Source 0.750252 A, copper loss 1.3862 mW. This is a declared
+example, not a measured board or a converter transient.</p>
+<h3 id="transient-load-step-setup-and-result">Transient load-step setup and result</h3>
+<p><img alt="Engineering-unit transient setup" loading="lazy" src="help-transient-setup-3.6.38.png"/>
+<img alt="Computed R/L/C transient result" loading="lazy" src="help-transient-results-3.6.38.png"/></p>
+<p>Explicit passive R/L/C, ideal steps or bank-only linear current ramps; no inferred board parasitics or regulator
+dynamics are inferred. Inspect the inputs and refinement/error diagnostics.</p>
+<h3 id="pdn-capacitor-bank-screen">PDN capacitor-bank screen</h3>
+<p><img alt="Native lumped capacitor-bank setup" loading="lazy" src="help-pdn-setup-3.6.38.png"/>
+<img alt="Computed sampled PDN impedance and target" loading="lazy" src="help-pdn-results-3.6.38.png"/></p>
+<p>Declared lumped source/capacitor model. The sampled target comparison is separate
+from saved-board decoupling placement and is not a complete board impedance proof.</p>
+<h3 id="ac-loop-setup-and-result">AC loop setup and result</h3>
+<p>The 3.6.40 interface starts with a quick loop and a live outgoing/return
+preview. Enter dimensions, DC current and RMS ripple, then use the main <strong>Run</strong>
+button. Custom conductors, SMPS spectra and mesh settings start folded below.
+Switch to <strong>Custom loop</strong> to run those tables without replacing them with a recipe.</p>
+<p><img alt="Simple AC loop setup and live return preview" loading="lazy" src="help-ac-setup-3.6.40.png"/></p>
+<p>Results open with four headline quantities and a large harmonic-heating plot. Use <strong>Inspect</strong>
+to switch between copper/return, resistance/reactance and harmonic heating. Tables
+use kHz, mΩ and mW; drag the divider to give either the plot or table more space.
+One supplied frequency is shown as a discrete comparison, not a continuous sweep.</p>
+<p><img alt="Computed AC harmonic heating and summary cards" loading="lazy" src="help-ac-results-3.6.40.png"/>
+<img alt="Computed AC impedance at the supplied 100 kHz harmonic" loading="lazy" src="help-ac-impedance-3.6.40.png"/></p>
+<p>Genuine native captures of the unchanged illustrative 20 mm loop: two 2 mm ×
+0.07 mm copper sections, 0.73 mm surface gap, 5 A DC plus 1 A RMS at 100 kHz,
+20 °C. Total copper heating is 128.1256 mW; the ripple contribution is 4.97555 mW.
+Geometry is explicit; no PCB or converter was simulated automatically.</p>
+<details><summary>Earlier 3.6.38 AC interface and capture provenance</summary>
+<p><img alt="Earlier AC setup and explicit conductor table" loading="lazy" src="help-ac-setup-3.6.38.png"/>
+<img alt="Earlier computed AC current density and losses" loading="lazy" src="help-ac-results-3.6.38.png"/></p>
+<p>These earlier captures used a staged Apply workflow.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/QUICK_TOOL_VISUALS_3.6.38.md">Capture provenance and assumptions</a>.</p>
+</details>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="start-here">Start here</h2>
+<p><strong>AC / SMPS copper studies are included in 3.6.34.</strong> See the
+<a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/AC_ANALYSIS.md">AC guide</a> for explicit return geometry, skin/proximity effects,
+SMPS waveform helpers and Joule-loss interpretation.</p>
+<p><img alt="Native AC copper study with current-density map and harmonic tables" loading="lazy" src="help-ac-study.png"/></p>
+<p>Actual computed synthetic loop, captured on Windows with KiCad 10.0.6. The
+cross-section is entered explicitly; no PCB geometry or converter model is
+inferred. The screenshot contains no private design or local paths.</p>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Open</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Install or update</td>
+<td><a href="https://github.com/wayri/WayriCAD/releases/latest">Latest release</a> · <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/INSTALLATION.md">Installation</a></td>
+</tr>
+<tr>
+<td>First power-path check</td>
+<td><a href="#workflow">Workflow</a> · <a href="#reading-results">Reading results</a></td>
+</tr>
+<tr>
+<td>Multiple rails, returns and heating</td>
+<td><a href="#multi-net-cases-return-copper-and-joule-feedback">Multi-net studies</a></td>
+</tr>
+<tr>
+<td>SMPS ripple, skin effect and proximity losses</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/AC_ANALYSIS.md">AC copper analysis</a></td>
+</tr>
+<tr>
+<td>Scripts and reports</td>
+<td><a href="#command-line">Command line</a> · <a href="help.html">Offline help</a></td>
+</tr>
+<tr>
+<td>Equations and applicability</td>
+<td><a href="#solver-methods">Solver methods</a> · <a href="#references-and-research">References</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>3.6.28:</strong> initial inspection no longer extracts a display scene only to discard
+and rebuild it. Inventory updates are batched, and shared dropdown/picking caches
+avoid repeated full-board work. Marble geometry-ready time improved from 33.09 s
+to 20.26 s; the first load remains substantial. <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/SUITE_RESPONSIVENESS_2026-10-23.md">Measured phases and limits</a>.
+These startup changes do not change material values, mesh targets or solver equations.</p>
+<h3 id="current-marble-geometry-preview">Current Marble geometry preview</h3>
+<p><img alt="Quick PI selected +12V geometry on public Marble" loading="lazy" src="help-marble-geometry-3.6.28.png"/></p>
+<p>Actual 3.6.28 native window after loading public Marble. This shows extracted
+<code>+12V</code> copper and saved board context, not a completed mesh/voltage solve.
+The visible source/load defaults have not been reviewed as a power-path study.
+Set the actual ports and operating conditions before Run. <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/README_GALLERY.md#capture-provenance--23-october-2026">Capture provenance</a>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="first-open-copper-preview">First-open copper preview</h2>
+<p>Copper autoload shipped earlier; the all-layer default and separate Silk toggle
+are included in 3.6.40.
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/QUICK_PI_COPPER_AUTOLOAD_2026-10-26.md">Validation and remaining startup latency</a>.</p>
+<p>The saved board's copper loads automatically in the background with the net and
+pad inventory. The selected net opens with <strong>All copper layers (projected)</strong> selected with
+both silkscreen sides off. Changing nets filters the cached board without another
+extraction. Choose <strong>Full board</strong> to see the surrounding copper. <strong>Board</strong> controls
+edges and holes. <strong>Front silk</strong> and <strong>Back silk</strong> control saved silkscreen. <strong>Copper</strong> and <strong>Field</strong>
+control copper geometry and the solved overlay. An explicit physical-layer choice
+is retained when a new mesh or result arrives.</p>
+<p><img alt="Native first-open copper projection on Marble" loading="lazy" src="help-first-copper.png"/></p>
+<p>Actual saved +12 V copper from public Marble, across its copper layers, with
+Silk off. This is a geometry preview; no mesh or electrical solve was run.
+The source board was read only and its SHA-256 stayed unchanged.</p>
+<p>This first view requires no solver stackup, source/sink pair or mesh. <strong>Preview</strong>
+prepares physical simulation geometry and <strong>Run</strong> solves it; their normal stackup
+and electrical-input checks still apply. A saved copper display is not a solved
+PI result.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="board-navigation-and-labels">Board navigation and labels</h2>
+<p>The board view uses saved, visible silkscreen at its actual size, position and
+rotation. It no longer invents reference labels at footprint centres or adds
+repeated source/load captions. Source and load markers remain available, with
+pad details in the inspector; scientific report plots keep their captions.
+Fabrication and courtyard drawings are excluded from this default board view.</p>
+<p>Pan uses a cached image while dragging, then redraws the exact view on release.
+Redraw requests are coalesced, and hover probes search nearby geometry instead
+of scanning every cell. Unchanged hover values do not repaint the whole board.</p>
+<p><img alt="Native Quick PI window on the public Marble board" loading="lazy" src="help-native-viewport.png"/></p>
+<p>On Marble, median full redraw time fell from <strong>763 ms to 58 ms</strong>. See the
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/QUICK_PI_VIEWPORT_PERFORMANCE_2026-10-23.md">viewport benchmark and screenshot provenance</a>
+for scope, assumptions and native-window checks. These changes are included in WayriCAD 3.6.27.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="first-run-performance">First-run performance</h2>
+<p>Fresh solves load only the VTK geometry modules they need. A multi-net batch
+owns one native PCB instead of loading it again for every rail or return case;
+each case still checks the saved source before and after analysis. Contour
+queries, edge bookkeeping, matrix assembly and full-field result summaries also
+avoid unnecessary Python work. Mesh targets, copper boundaries, material
+values and solver tolerances are unchanged.</p>
+<p>See the <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/QUICK_PI_COLD_PERFORMANCE_2026-10-22.md">uncached Marble comparison</a>
+for first-run timings, exact-field comparisons and limits. Existing result reuse
+is separate; these improvements do not depend on a previous solved request.
+These first-run improvements are included in WayriCAD 3.6.27.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="automatic-mesh-sizing">Automatic mesh sizing</h2>
+<p><strong>Automatic mesh</strong> is enabled in the 2.5D window. Preview the saved copper to
+review the recommended background edge and smallest local target in the
+inspector. Run uses that recommendation and grades the mesh near straight
+tracks, pad contacts and plated-barrel lands. Uncheck the option to enable the
+manual edge field; its previous value is retained. Switching to 3D selects manual
+sizing because automatic volumetric size fields are not supported yet.</p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Automatic sizing</td>
+<td>Background starts from occupied copper extent / 40, capped at 0.8 mm. An area-based cost estimate reserves 75% of the triangle budget for local features and boundary vertices by increasing only the background target when necessary.</td>
+</tr>
+<tr>
+<td>Local refinement</td>
+<td>Physical track width, contact bounding-box width and conservative annular-land width target three edges across the feature. Sizes grow gradually with distance. Each split is shared by both neighbouring triangles; copper contours, holes and contact partitions remain intact.</td>
+</tr>
+<tr>
+<td>Budget reached</td>
+<td>The run stops with an actionable budget error; local splitting checks its exact predicted child count before allocation. Local feature targets are not silently coarsened or dropped. The initial cost estimate is not a guarantee that a complex net fits.</td>
+</tr>
+<tr>
+<td>Reports</td>
+<td>HTML/JSON record ideal and chosen background sizes, local target, budget, actual cell counts, achieved edge/target ratios and unresolved feature classes.</td>
+</tr>
+<tr>
+<td>Convergence</td>
+<td>A convergence study fixes the recommended background once, then uses uniformly sized manual meshes and halves the actual edge each level. It does not recompute the same automatic mesh repeatedly. <strong>Refine</strong> also switches to a manual half-edge mesh.</td>
+</tr>
+</tbody>
+</table>
+<p>CLI: add <code>--auto-mesh</code> to a normal solve or mesh-only command. Use
+<code>--mesh-edge 0.2</code> for manual sizing; combining both is rejected. JSON requests
+and batch rail/return settings use <code>"mesh_sizing": "auto"</code> or <code>"manual"</code>.
+Legacy requests without this key keep their manual edge behaviour. Series paths
+record separate recommendations for each copper domain.</p>
+<p>These are geometry heuristics, not an error estimator or convergence result.
+Arcs retain native polygon contours but have no centreline-width target;
+arbitrary zone necks, curved-contour error and ideal-contact singularities need
+separate review. Contact bounding boxes approximate local support. Review both
+terminal-drop refinement and local current-density sensitivity before relying
+on a result.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="source-to-sink-power-flow">Source-to-sink power flow</h2>
+<p>After solving, choose <strong>Power flow</strong> to open an offline Sankey diagram. Sources
+appear on the left; delivered load power and modeled losses appear on the
+right. Hover or select a ribbon to inspect its watts. HTML exports include this
+diagram automatically, including CLI <code>--html</code>, 3D exports and multi-net studies.
+The multi-net dialog also has <strong>Power flow…</strong> for a lightweight preview.</p>
+<p>The diagram uses solved source voltage × total source current and each load
+unit's solved voltage × total current. A unit with several pads is counted
+once; individual pad sharing is not invented. Shared-return studies pool their
+sources, show delivered load power and count common return loss once. Explicit
+independent loops include both supply and return losses. Ordinary rail reports
+include their modeled supply-path losses only. These are accounting budgets,
+not geometric current streamlines or a prediction of where delivered load power
+becomes board heat. Large lists combine additional loads without dropping power.</p>
+<p>Missing, negative, non-finite or inconsistent power evidence produces a visible
+<strong>Power flow unavailable</strong> explanation instead of a misleading balanced plot.
+Infeasible requested-current diagnostics stay labelled as such. Return-only
+ground-reference plots direct you to the coupled study. Steady electrothermal
+reports show separate cold and hot DC budgets with acceptance status; transient storage is not
+represented by a DC Sankey.</p>
+<p><strong>More → Power tree results</strong> and the 3D results <strong>Power tree</strong> button open
+the solved block diagram. It overlays voltage, current, input and output power
+and modeled loss on the shared rail or reviewed series stages. Each load group
+retains its own pin list and delivered power. Review the <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/POWER_TREE.md">power tree guide</a>
+for saved-board suggestions, converter boundaries and the reporting workflow.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="smps-ripple-and-ac-copper-losses">SMPS ripple and AC copper losses</h2>
+<p>Open <strong>More → AC / SMPS copper study…</strong> for a declared straight copper section
+and its return conductors. Enter the mean DC current and the <strong>RMS current of
+each ripple/switching harmonic</strong>. The separate cross-section model calculates
+frequency-dependent copper current redistribution, impedance and Joule loss;
+it does not reinterpret the board's DC field as an AC field.</p>
+<p>Use <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/AC_ANALYSIS.md">AC analysis</a> for the geometry, units, equations, input JSON,
+CLI and limits. Both low- and high-voltage rails can be described: rail voltage
+is an operating context, not an insulation or dielectric qualification. High
+current is accepted as a prescribed input; a fixed-temperature loss result does
+not establish a safe operating temperature or ampacity. The existing
+<strong>Include Joule heating</strong> checkbox starts the
+saved-board DC electrothermal workflow described below.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="multi-net-cases-return-copper-and-joule-feedback">Multi-net cases, return copper and Joule feedback</h2>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>In the window</th>
+<th>Command line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Several rails</td>
+<td>Open <strong>Batch</strong> above the board. Use <strong>Add net case…</strong> for each rail and enter its voltage, current and pads, or load a study JSON. Choose <strong>Run all cases</strong> and select result rows for details.</td>
+<td><code>wayricad-pi board.kicad_pcb --batch cases.json --output raw-cases.json --html cases.html</code></td>
+</tr>
+<tr>
+<td>Include ground-return voltage drop</td>
+<td>In <strong>Batch</strong>, select a rail and <strong>Set up ground / return…</strong>. One form shows the return net, supply-ground pads and every load-ground pad unit.</td>
+<td>Existing <code>return_conduction</code> studies remain supported and editable; new groups use <code>shared_returns</code>.</td>
+</tr>
+<tr>
+<td>Shared ground and multi-pad units</td>
+<td>Check the rails in the return setup, choose their ground net and pad units, then <strong>Apply return setup</strong>. <strong>Suggest matching footprint pads</strong> proposes candidates for explicit review.</td>
+<td>Add top-level <code>shared_returns</code>, as in <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/studies/shared-return.example.json">the shared-return example</a>.</td>
+</tr>
+<tr>
+<td>Review reference planes and return vias</td>
+<td>Open <strong>Return path</strong>, choose the return net and <strong>Review return path</strong>. Advanced sampling, multiple returns and optional pins stay collapsed.</td>
+<td>Existing <code>--return-path --return-nets GND</code>, or the batch example.</td>
+</tr>
+<tr>
+<td>Solve temperature feedback</td>
+<td>Choose 2.5D or 3D, check <strong>Include Joule heating</strong>, then <strong>Run</strong>.</td>
+<td>Existing <code>--electrothermal study.json</code>; batch cases may include explicit <code>electrothermal</code> settings.</td>
+</tr>
+</tbody>
+</table>
+<p>Enable <strong>Include Joule heating</strong>, choose <strong>2.5D</strong> or <strong>3D</strong>, and click <strong>Run</strong>.
+Quick PI uses the saved board geometry and the selected prescribed-current
+path. The initial estimate uses generic FR-4, copper and effective air
+cooling. Under <strong>Mesh &amp; material</strong> you can set ambient, laminate conductivity,
+effective convection, emissivity and the temperature stop. The results include
+the assumptions, the ambient-temperature reference and the convergence status.
+In 3D, the copper FEM exchanges heat with a board-layer thermal model. It
+shows the estimated temperature on the 3D copper along with voltage, current
+density and losses.</p>
+<p>Ordinary DC already reports copper I²R loss. The checkbox feeds temperature back
+into copper resistance. See <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/ELECTROTHERMAL.md">the coupling model and inputs</a>.</p>
+<h3 id="easier-return-setup">Easier return setup</h3>
+<p><strong>Rails and returns</strong> is the default multi-net view. Select, edit or remove a
+staged return mapping in its table; raw settings remain under <strong>Advanced JSON</strong>.
+Searchable pad pickers support multiple physical contacts and full pad names.
+Source/load pad suggestions use the owning footprints; they do not infer the
+actual electrical loop. Apply explicitly confirms the visible mappings.</p>
+<p><img alt="Native rail and return overview" loading="lazy" src="help-return-rails.png"/></p>
+<p><img alt="Native one-screen ground return mapping" loading="lazy" src="help-return-ground.png"/></p>
+<p>These native captures show synthetic staged inputs, including two rails and
+multi-pad return units. They are setup previews, not solved board results.
+The separate <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/RETURN_PATH.md">Return path review</a> checks saved reference-plane
+coverage without requiring source/load return pins.</p>
+<p>Batch studies contain <strong>1–32 cases bound to one saved PCB hash</strong>. They retain
+failures per case; source/study changes invalidate the entire batch. Cases are
+independent unless explicitly connected by a <code>shared_returns</code> group. Each group
+solves the common return copper <strong>once with every mapped load current</strong>, including
+common-impedance coupling. Ground rise at each load is subtracted from its solved
+supply-pad voltage. Group loss counts shared copper once, with current and total
+source/load/copper power conservation checks. No inter-net AC fields, regulator
+interaction or combined heating between rails is inferred.</p>
+<p>Use <code>source_terminals: ["J1.1", "J1.2"]</code> instead of <code>source_terminal</code> to select
+multiple source pads. A load uses <code>{"id":"chip", "terminals":["U1.1","U1.2"], "current_A":0.2}</code>. All pads in a unit must be on the selected net and are explicitly
+assumed <strong>ideal equipotential contacts</strong>. The FEM distributes total unit current
+according to copper conductance; it does not divide the demand equally. This is
+an explicit ideal internal connection, not an inference from matching pad nets.
+Package/internal contact resistance is not modeled by these ideal units. Repeated
+pads, aliases, overlapping contacts and cross-net pad selections fail validation.
+Legacy single-pad fields remain supported, but must not be combined with their
+plural counterparts. Grouped units currently support fixed-current 2.5D copper.</p>
+<p>Each <code>shared_returns</code> entry needs <code>name</code>, <code>net</code>, <code>source_terminals</code> (source-ground
+zero reference), and <code>loads</code>. Each load mapping has <code>case</code>, <code>sink</code> (the supply
+load's stable <code>id</code>), and <code>terminals</code> (its load-ground unit). Map every load of a
+participating case exactly once. Put loads on the same supply net in one case;
+use one group for each common return net. Separate groups may not reuse a case.
+Return mesh/material settings belong to the group. Changing one rail's current
+can change ground rise at other rails through the shared copper. Load reports
+show delivered voltage and actual voltage-limit status; they do not count the
+same shared loss again per rail.</p>
+<p>The solver uses an auxiliary reversed-current solve at zero source-ground
+potential and reverses its field signs to obtain physical return injection.
+JSON retains the raw auxiliary evidence and explicit sign convention; shared
+return HTML maps show <strong>physical positive ground rise and return-current arrows</strong>.
+The analytical tests check a common two-section strip with transfer resistance
+matrix <code>[[R,R],[R,2R]]</code>, superposition, conservation, and unequal parallel pad
+current division. These are numerical reference checks, not board measurements.</p>
+<p>The legacy case-level <code>return_conduction</code> remains available for one prescribed
+load. Its <code>source_terminal</code> is load ground and <code>sink_terminal</code> is source ground;
+its raw plots retain the declared auxiliary reference offset. Use a shared-return
+group for multiple loads or rails. Shared-return groups reject packages, series
+branches, resistive-load current solving, 3D loops and coupled loop heating.</p>
+<p>The separate geometric return audit screens reference coverage and via
+transitions. It establishes neither a closed electrical loop nor loop
+inductance/AC impedance. Supply-only cases continue to assume their declared
+load return reference; use <code>return_conduction</code> or <code>shared_returns</code> when return copper drop matters.</p>
+<p>Start from <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/studies/batch-rails.example.json">batch-rails.example.json</a>, replace
+the sample nets/pads with those on your saved board, and review every load.
+These example values are illustrative inputs, not a validated board design.
+CLI exits: <strong>0</strong> all cases completed; <strong>3</strong> failed/incomplete/review-needed cases;
+<strong>4</strong> an infeasible case; <strong>2</strong> invalid intake or execution/publication errors.
+JSON output and HTML's paired JSON must use different destinations.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="interactive-inspection">Interactive inspection</h2>
+<p>Use <strong>Find net</strong> or <strong>Pick net</strong> to choose an analysis input from
+saved pads, vias or tracks. Select the two terminals and rerun after changes.
+Search keeps an exact selected net when it matches. If it no longer matches,
+the selection clears; choose a result explicitly before running an analysis.
+Hover over solved Results cells and click to pin exact cell values; Ctrl-right-click
+clears probes. Holes and unresolved cells remain gaps.</p>
+<h3 id="change-load-current-with-the-wheel">Change load current with the wheel</h3>
+<p>After a fixed-temperature <strong>2.5D</strong> current solve, open <strong>Results</strong> and leave
+<strong>Ctrl+scroll load</strong> checked. Plain wheel scrolling zooms normally. Hold <strong>Ctrl</strong>
+and wheel over solved copper to change <strong>Total · A</strong>. <strong>Base step · A</strong> sets
+the normal increment: slow scrolling uses 0.1×, normal scrolling 1×, and fast
+scrolling 5×. A pause or direction reversal restarts with a fine step. You can
+also enter the total directly and press Enter, or use its arrows. Disable
+<strong>Ctrl+scroll load</strong> to keep wheel zoom for both gestures.</p>
+<p>All sink currents scale together, preserving their proportions and grouped pad
+assignments. Voltage drop and current density scale with current; copper loss
+scales with current squared. Source voltage, conductivity, temperature, mesh and
+terminal locations remain fixed. Limits, probes, summaries and exported results
+update with the new current. Zoom and selected-object highlights stay in place.</p>
+<p>Updates reuse the solved linear field, without remeshing or another matrix
+factorization. Wheel bursts combine into the latest requested current, numerical
+work runs away from the window thread, and exports wait for that update to
+finish. The displayed calculation time excludes drawing and input scheduling.
+Changing simulation inputs or the saved PCB requires a new solve. Resistive
+loads, series/package paths, coupled returns, 3D and Joule-temperature feedback
+use their normal solve workflows; they do not enable this control.</p>
+<p>See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/QUICK_PI_LIVE_CURRENT_2026-10-24.md">Marble timing and numerical checks</a>
+for measured response and mesh limitations.</p>
+<p>The native 3D copper view supports orbit, pan, wheel zoom and sampled-cell probes.
+<strong>Export 3D report</strong> saves an offline interactive viewport plus the complete JSON.
+HTML 3D views use drag to orbit, Shift-drag to pan and the wheel to zoom. Planar
+reports include three interactive field maps alongside static print figures.
+Display movement does not modify board geometry or the solve.</p>
+<p>Large planar reports (more than 100,000 mesh triangles or at least 250 extracted
+vias/PTHs) render three static maps: voltage drop or ground rise, current density,
+and copper loss density. Static figures use <strong>Solver cells</strong>, preserve every
+cell and drill contour on the plotted layer, and batch dense geometry into
+collections without sampling. Three interactive fields and complete numerical
+JSON remain available. To request all seven static maps, set
+<code>"report_options": {"extended_snapshots": true}</code> on the result bundle before
+calling <code>write_report</code> or <code>write_batch_report</code>; batch options apply to its child
+reports. This export option has no CLI flag. Small reports retain seven maps.
+Each static figure is released before rendering the next. Batch DC and return
+child JSON files are small evidence descriptors, with source custody, scalar
+summaries, and exact JSON pointers into the complete parent batch JSON.
+Shared-return descriptors declare the potential/current sign transforms used
+by their physical maps. Keep the parent JSON beside the case-report folder:
+these descriptors are not standalone numerical results. All original arrays
+remain in the parent archive; they are not serialized again for each child.
+Standalone <code>write_report</code> exports retain full paired JSON. Its optional
+<code>evidence_reference</code> keyword is used by batch publication to link parent data.</p>
+<p>See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/ANALYSIS_INTERACTIONS.md">analysis views and probe controls</a> for details.</p>
+<p>On Windows, net, terminal and settings dropdowns open wider than the sidebar
+when needed. Hover over the closed control to read the complete selected value
+and its help text. Filtering and programmatic selection keep exact names. Other
+platforms retain native popup sizing and the same full-value tooltips.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="capabilities">Capabilities</h2>
+<ul>
+<li>Analyze saved traces, filled zones, pads and plated vias using a layered 2.5D DC conduction mesh and saved copper thicknesses.</li>
+<li>Select one voltage source and multiple constant-current sinks; check an optional source current budget and individual sink voltage limits.</li>
+<li>Visualize voltage/drop, current density/flow, loss density and pulse-risk screening; separate sheet, via and component losses.</li>
+<li>Define repeated series resistance/RL, fixed-drop and current-dependent diode elements through the console or CLI, with engineering notation and console completion/history.</li>
+<li>Build the same saved-net series path in a native editor, including source/sink pad selection from the originating PCB Editor, ordered components, and reusable JSON paths.</li>
+<li>Solve a voltage-driven resistive load or sweep a bounded range of prescribed DC currents on one extracted path.</li>
+<li>Screen selected return nets against saved filled copper and local return vias, and estimate component temperatures from mapped board fields in air or vacuum.</li>
+<li>Run bounded mesh-refinement studies and reference benchmarks; export local HTML and JSON reports.</li>
+<li>Couple DC conductor losses and local resistivity to the shared QuickTherm layer model; run explicit lumped electrothermal rail transients with thermal R/C paths.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="limitations">Limitations</h2>
+<ul>
+<li>Both copper models default to fixed-temperature DC. The Joule checkbox adds the steady thermal screen. Series inductance adds stored-energy reporting in those modes. Separate transient and electrothermal studies use the explicit models described below.</li>
+<li>Zones must be filled when included in the path; valid connectivity and explicit material/stackup inputs are required. Assumed via plating is not a measured property.</li>
+<li>Local current-density peaks depend on mesh/contact assumptions; stable total resistance alone does not certify hotspot convergence.</li>
+<li>Pulse-risk estimates omit cooling, heat spreading and fuse-opening dynamics. They are not fusing-time predictions or manufacturing sign-off.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="measured-local-benchmark-workflow-scope">Measured local benchmark &amp; workflow scope</h2>
+<ul>
+<li><strong>Local measurement</strong> (Windows 11, KiCad 10.0.6 Python): <code>&lt; 1 min</code> setup directly on a saved <code>.kicad_pcb</code>; <strong><code>~18 s</code></strong> for a 3-level board mesh convergence study (<code>56,238</code> tri) and <strong><code>37.6 s</code></strong> for the 8-case analytical verification suite (<code>--verify</code>, linear/via/beam error <code>&lt; 4e-13</code>, finest annulus <code>R</code> error <code>0.1023%</code>).</li>
+<li><strong>Scope vs. commercial tools</strong>: Commercial suites (Ansys SIwave, Cadence Sigrity) provide full 3D/AC/PDN signoff with license and export overhead; Quick PI provides rapid, zero-export local 2.5D DC screening inside KiCad.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="overview">Overview</h2>
+<p>Quick PI estimates DC voltage drop and current flow through saved PCB copper. It uses the board's filled copper polygons, pads, holes, layer thicknesses and plated via barrels to build a layered finite-element conduction model. Analysis runs in a cancellable worker process and does not edit the board.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="workflow">Workflow</h2>
+<ol>
+<li>Save the PCB and update zone fills in KiCad. Open <strong>WayriCAD Quick PI</strong>.</li>
+<li>Use the left <strong>Setup</strong> panel to choose a net, source pad and primary sink pad. Enter <strong>Source · V</strong> and <strong>Load · A</strong> (or switch to a resistive load in Ω). Set <strong>Limit · A</strong> for an optional source current budget and <strong>Min · V / Max · V</strong> for the primary sink's bounds. Use <strong>Additional sinks</strong> for further loads.</li>
+<li>Click <strong>Preview</strong> or <strong>Run</strong> at the bottom of Setup. The <strong>Net</strong>, <strong>Mesh</strong> and <strong>Results</strong> tabs show the same extracted geometry in a full-height board canvas. The window opens maximized.</li>
+<li>Use the right <strong>Inspect</strong> panel to choose a layer and result. Its colour legend gives the numerical range and units. Drag the board to pan, scroll to zoom, or double-click / click <strong>Fit</strong> to restore the board extent. <strong>Setup</strong> and <strong>Inspect</strong> in the header hide either panel; the divider adjusts the inspector width. <strong>Board</strong>, <strong>Copper</strong> and <strong>Field</strong> toggle saved context, extracted copper and the result overlay independently. Millimetres stay proportional during resizing, and a compact ruler replaces graph axes.</li>
+<li>Use <strong>Export</strong> for an offline HTML report with maps of the selected layer and paired JSON containing all layers and numerical results. Large reports default to three static maps; smaller reports include seven. The save-image icon exports the current board view. <strong>Mesh &amp; material</strong>, <strong>Console</strong> and <strong>Model details</strong> start collapsed; <strong>More</strong> retains transient, electrothermal and diagnostic studies.</li>
+</ol>
+<p><img alt="Compact native Quick PI workspace with a full-height board canvas" loading="lazy" src="help-workspace.png"/></p>
+<p>This UI demonstration uses a disposable portrait PCB as saved context and an
+analytical <strong>65 × 90 mm, 35 µm uniform copper plate</strong>, with full-height edge
+contacts at <strong>5 V / 2 A</strong>. Its computed drop is <strong>0.71149 mV</strong>. The plate is a
+known-answer display fixture, not a simulation of the illustrated routed PCB.
+Source files remain unchanged during navigation and inspection.</p>
+<p><img alt="Earlier native Quick PI result and per-layer copper summary" loading="lazy" src="help-workflow.png"/></p>
+<p>This is the <strong>small <code>Net-(R161-Pad1)</code> connection on Berkeley Marble</strong>, from <code>U1.M6</code>
+to <code>R161.1</code>, at 1 V / 1 A. It is not a power-rail or full-board loading test.
+The result is about <strong>2.568 mV</strong>, comprising <strong>0.652 mW sheet loss + 1.916 mW via
+barrel loss</strong>. The saved copper thickness is 35 µm. These are computed regression
+results, not measurements or proof of mesh convergence.</p>
+<table>
+<thead>
+<tr>
+<th>Preview</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Net</td>
+<td>Actual extracted copper, pads, drill holes and selected terminals.</td>
+</tr>
+<tr>
+<td>Mesh</td>
+<td>Triangles on the selected layer; inspect narrow necks and contacts.</td>
+</tr>
+<tr>
+<td>Results</td>
+<td>Select voltage, drop, current density, arrows, loss or pulse screening.</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Extracted Marble copper and source/sink terminals" loading="lazy" src="help-net.png"/></p>
+<p><img alt="Mesh used for the same Marble connection" loading="lazy" src="help-mesh.png"/></p>
+<p><strong>Mesh &amp; material</strong> in Setup contains mesh size, assumed via plating, copper temperature, ambient temperature, pulse duration and a temperature limit. Expanding it scrolls the sidebar without reducing the board height. A smaller mesh costs more time and memory. Compare successive mesh sizes before relying on localized peaks. The default 25 µm plating is an assumption, not a measured board property.</p>
+<h3 id="multiple-loads-and-source-limits">Multiple loads and source limits</h3>
+<p>The primary sink uses <strong>Load · A</strong>, <strong>Min · V</strong> and <strong>Max · V</strong>
+controls. <strong>Additional sinks</strong> opens a table to add, edit or remove other pad
+demands, each with its own current and optional minimum/maximum voltage. All
+sinks must be distinct pads on the selected net and different from the source.
+Blank minimum voltage defaults to 0 V; blank maximum is unbounded. <strong>Limit · A</strong> is an optional nonnegative
+current budget: blank means unlimited and zero supplies no current.</p>
+<p>Quick PI solves all requested constant-current loads together at the entered
+source voltage. Results and reports show each sink voltage/drop, total demand,
+source current headroom and <strong>FEASIBLE</strong> or <strong>INFEASIBLE</strong> against that budget
+and the entered voltage windows. This is a DC requirement check, not thermal,
+transient, regulator-stability or hardware qualification. If demand exceeds the
+source budget, maps and losses remain <strong>requested-load diagnostics</strong>: the source
+cannot sustain that operating point. Loads are not scaled to fit; foldback,
+constant-current regulation and voltage-collapse dynamics are not simulated.</p>
+<p>For multiple sinks, <strong>Worst drop / total demand</strong> divides the largest sink drop
+by total requested current; it is not a physical two-terminal resistance. The
+inspector's <strong>Losses</strong> tab and console retain every sink's demand,
+voltage and bounds. Source and all sinks are marked in the views and included
+in terminal selection/zoom. Changing any demand or bound clears stale results.
+Multiple sinks with explicit series components are not supported; remove
+additional sinks before running a console series path. The legacy single-sink
+series path retains source current and sink voltage limits.</p>
+<p>The mesher preserves copper, hole and terminal boundaries while improving triangle
+angles. Broad, complex planes receive interior mesh points to avoid spending the
+cell budget on long, thin triangles. Geometry, area and electrical conservation
+checks still apply; the default mesh budget is 400,000 triangles across all layers. A successful solve or stable
+total resistance does not establish convergence of local current-density peaks.</p>
+<p>For a dense saved-board 2.5D copper net, explicitly raise capacity with
+<code>--max-cells 1500000</code>, or set <code>"max_cells": 1500000</code> in a batch case's
+<code>electrical</code> settings or a <code>shared_returns</code> group. The advanced batch JSON editor
+accepts the same field. It must be an integer from 1,000 through 2,000,000;
+omitting it retains the default. Each rail and return group has its own total
+triangle budget. The solver also caps vertices at 2,000,000 for an enlarged
+request. Larger limits can require several GB of memory and longer execution;
+they do not alter mesh edge length or relax contour, hole, area or conservation
+checks. These overrides apply to 2.5D copper only; explicit series/package paths
+retain their existing limits, and 3D uses its separate tetrahedron budget.</p>
+<p>If the Quick PI Python runtime has the optional <code>gmsh</code> package, meshing uses
+Gmsh's conforming planar surfaces for extracted copper and contact regions.
+The default internal 2.5D DC solver uses those triangles. With no Gmsh
+package, <code>auto</code> uses the existing VTK mesher.
+The JSON mesh report records the selected backend. For a reproducible CLI run,
+choose <code>--mesh-backend gmsh</code> to require Gmsh or <code>--mesh-backend vtk</code> to require
+VTK. Managed launches prepare Gmsh automatically when explicitly selected,
+including within batch rails, independent returns and shared-return groups.
+Setup failures remain actionable; direct worker use requires the selected
+backend to be installed. Geometry, area, edge length and cell-budget checks
+remain in force.</p>
+<h3 id="explicit-lead-solder-and-bga-contact-paths">Explicit lead, solder and BGA contact paths</h3>
+<p><strong>Package contacts</strong> in Setup or CLI <code>--package-conduction paths.json</code> adds finite
+axial package paths to the selected 2.5D constant-current net. Supply a JSON list
+(or the request field <code>package_conduction</code>) with one record per pad face:</p>
+<pre><code class="language-json">[{"id":"U1-ball-A1","reference":"U1","pad_number":"A1","layer_id":0,
+  "port":"sink:U1.A1","segments":[
+    {"shape":"spherical_ball","length_mm":0.3,"diameter_mm":0.5,"rho_ohm_m":1.4e-7,"material":"User-declared solder"},
+    {"shape":"rectangular","length_mm":0.1,"width_mm":0.3,"thickness_mm":0.3,"rho_ohm_m":1.4e-7}
+  ],"evidence":"Replace with measured geometry/property source"}]
+</code></pre>
+<p>The numbers illustrate syntax, not recommended solder properties. Ports are
+<code>source</code> and <code>sink:&lt;selected sink pad UUID&gt;</code>. CLI also accepts
+<code>sink:&lt;the exact requested sink terminal label/UUID&gt;</code>; reports canonicalize the
+port and <code>pad_uuid</code> to the extracted UUID. Several balls/pads may share a port;
+the network solves their currents from the board and contact resistances. Do
+not prescribe per-ball currents. A source pad/sink selection remains the port's
+identity; configured paths define its actual board attachments. Ports without
+paths retain legacy ideal electrodes across their selected pad layers.</p>
+<p>Each record declares <code>reference</code>, <code>pad_number</code>, integer copper <code>layer_id</code>, and
+optionally <code>pad_uuid</code> to disambiguate repeated pad numbers. Attachment requires
+one unambiguous saved pad on the selected net and meshed copper on that face.
+Duplicate face ownership, cross-net pads, overlapping mesh contacts and overlap
+with legacy ideal terminals are rejected. A PTH face attachment preserves the
+finite plated-barrel path to other layers; it does not short all pad faces.</p>
+<p>Segments in one path are in series. <code>cylinder</code> requires <code>length_mm</code> and
+<code>diameter_mm</code>; <code>rectangular</code> requires <code>length_mm</code>, <code>width_mm</code>, <code>thickness_mm</code>;
+<code>spherical_ball</code> is a symmetric truncated sphere with <code>0 &lt; length_mm &lt; diameter_mm</code>,
+using the axial integral of inverse area. Every electrical segment requires
+positive <code>rho_ohm_m</code>. There are no inferred dimensions or default materials.
+Optional <code>additional_electrical_ohm</code> explicitly adds interface resistance.
+<code>material</code>/<code>evidence</code> text and computed segment properties remain in JSON.</p>
+<p>Reports separate sheet, barrel, package and component losses and give each
+contact's solved current, resistance, voltage drop, I²R, board voltage and
+package voltage. Source voltage and sink voltage bounds apply at package
+endpoints. Package contacts are 1D circuit paths coupled to the 2.5D board,
+not a 3D package/solder field solve or a solder reliability assessment. 3D,
+series paths, resistive loads, sweeps, rail transients and electrothermal modes
+reject explicit contacts; those modes cannot silently omit their losses.
+Changing contact definitions invalidates results. Analysis never changes the PCB.</p>
+<h3 id="opt-in-volumetric-dc-analysis">Opt-in volumetric DC analysis</h3>
+<p><code>--model-dimension 3d</code> builds copper solids from every extracted layer at its
+saved stackup position, adds the extracted polygonal drill/annular plating of
+circular through vias and PTH pads, and tetrahedralizes the conductor with
+Gmsh. A three-dimensional conductivity FEM then solves voltage, current density
+and copper loss at a prescribed DC sink current. This is a separate model from
+the default 2.5D sheet/barrel solver. The 3D path requires Gmsh in the Quick PI
+worker runtime; the launcher installs its compatible wheel if needed.</p>
+<pre><code class="language-text">python -m quick_pi_plugin.cli C:/Projects/Example/board.kicad_pcb \
+  --net VCC --source J1.1 --sink J2.1 --current 1 \
+  --model-dimension 3d --mesh-edge 0.25 \
+  --plating 0.025 --output C:/Projects/Example/pi-3d.json
+</code></pre>
+<p>The 3D JSON contains tetrahedra, node voltages, XYZ current-density vectors,
+per-cell loss, electrode current residual, power balance and an independent
+extracted-polygon volume check. Source and sink pads are ideal equipotential electrodes. Mesh
+refinement remains necessary near narrow copper and contacts. A run fails if
+the mesh lacks electrode nodes, has disconnected source/sink copper, exceeds its
+tetrahedron budget, or violates conservation. Plated slots, backdrills and
+unresolved drill contours are unsupported rather than converted to cylinders.
+The 3D electrical model solves DC conduction. <strong>Include Joule heating</strong> adds
+steady temperature feedback using the saved board's thermal layers. AC skin
+and proximity effects, dielectric leakage and series components use separate
+workflows.
+In the native window, choose a net, a source pad group and one or more
+independent current loads, then set <strong>Copper model</strong> to
+<strong>3D · copper volume (Gmsh)</strong>, and enter a specified sink current. The first
+run prepares Gmsh in Quick PI's private Python runtime when needed; setup may
+require access to the configured package source. Set the 3D tetrahedron budget
+under <strong>Mesh and material options</strong>. Start with a coarse mesh edge and refine
+after inspecting the result. <strong>Run 3D copper</strong> opens a result view with a board
+top view and a 3D view, copper-layer or interlayer barrel filtering, and current
+density, voltage and volumetric loss density. The native 3D view uses up to
+1,000 display samples during an orbit drag and restores detail on release.
+The display samples cells for
+speed; the DC drop, loss and conservation checks use the full mesh. <strong>Export
+3D JSON</strong> from that window or the main window saves the complete field and
+verification metrics. Editing an input invalidates that result. Switch back to
+<strong>2.5D · layered copper</strong> for the standard per-layer maps and HTML report.
+Resistive-load/sweep, series paths and pulse screening remain 2.5D.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="console">Console</h2>
+<p>Expand <strong>Console</strong> to enter commands. <code>help</code>, <code>nets</code>, and <code>pads &lt;net&gt;</code> list available names. <strong>Tab</strong> cycles context-aware completions; <strong>Up/Down</strong> recall commands. Commands run through the same cancellable worker as the controls; the pane does not execute Python or shell commands.</p>
+<p><strong>Series elements and CLI support are retained in v3.2.0.</strong> Press <strong>Enter</strong> to run
+a console command. Use <code>run pi NET START END</code> for an explicitly named net, or
+<code>run pi START END</code> to infer the net from the pads. Quote net names containing spaces.</p>
+<pre><code class="language-text">run pi "Net-(R161-Pad1)" U1.M6 R161.1
+</code></pre>
+<p>The console also accepts explicitly defined series components. Use <code>help</code> for resistance, inductance, fixed-drop and diode syntax. Component links are drawn as dashed lines and recorded in the report; they are not invented board tracks. Source voltage, load current and material settings come from the visible controls.</p>
+<pre><code class="language-text">run pi U1.M6 R161.1 5m R161.2 U1.M5
+run pi U1.M6 R161.1 5mH+30m R161.2 U1.M5
+run pi VIN.1 D1.1 1V D1.2 LOAD.1
+run pi VIN.1 D1.1 diode(Vf=0.7V,Iref=1A,n=2,T=25C) D1.2 LOAD.1
+</code></pre>
+<p>The first command assigns 5 mΩ to the explicitly named two-pad component. The
+second assigns 5 mH and 30 mΩ in series. These values are user assumptions, not
+automatic identification of R161's actual component. In DC, the inductance adds
+no voltage drop; its stored energy is reported. <code>m</code> means milli, <code>M</code>/<code>Meg</code> mega,
+and <code>u</code>, <code>µ</code>, <code>n</code>, <code>p</code>, scientific notation and explicit <code>H</code>/<code>ohm</code>/<code>Ω</code> are supported.</p>
+<p>For a forward-drop component, select its two pads in the source-to-load order.
+<code>1V</code> or <code>500mV</code> imposes a fixed forward drop. The <code>diode(...)</code> form uses a
+user-supplied forward-voltage/current anchor, ideality factor and temperature:
+it evaluates the ideal diode equation at the specified DC load current. <code>Vf</code>
+and <code>Iref</code> must be positive; <code>n</code> is 1–4; <code>T</code> is in °C. No model is read from the
+KiCad symbol. The result lists each component's current, forward drop, voltage
+before and after, and dissipated power. The same fields appear in exported JSON
+and HTML. The console accepts the same syntax in two-pad shortcuts, such as
+<code>D1:1V</code>, when the incoming net identifies one pad unambiguously.</p>
+<p>The default mode prescribes load current. <strong>Resistive load</strong> mode solves a DC
+current from source voltage, path drop and the specified load resistance.
+Neither mode solves reverse bias, turn-off, transients or temperature feedback.
+A diode Vf is therefore a <strong>DC operating-point</strong> value, not an instantaneous waveform.
+If the requested current and path drops make the sink voltage negative, Quick PI
+warns that the operating point may be infeasible. Forward-drop paths must cross
+each net once, so an alternate path cannot silently bypass the selected diode.
+With a forward drop, circuit ΔV/I is an apparent ratio at that current, not a
+resistance; copper losses and device power remain separate.</p>
+<h3 id="multiple-series-components">Multiple series components</h3>
+<p>Repeat <code>FROM_PAD VALUE TO_PAD</code> triplets between the starting and ending pads:</p>
+<pre><code class="language-text">run pi C1.1 R1.1 5m R1.2 L1.1 5mH+30m L1.2 U8.2
+</code></pre>
+<p>This models R1 as <strong>5 mΩ</strong>, followed by L1 as <strong>5 mH with 30 mΩ series
+resistance</strong>. Pad names can include ICs and transistors, such as <code>U8.2</code> or
+<code>Q2.3</code>. Each component triplet must join two distinct pads of the same component;
+the intervening copper sections must belong to the corresponding actual nets
+and be electrically connected. Replace these illustrative references with pads
+on your board. Values are explicit user-supplied models, not inferred part ratings.</p>
+<p><strong>DC limitation:</strong> resistance and forward-drop elements contribute voltage drop and power loss. Inductance
+is retained for stored-energy reporting and contributes no steady-state DC drop.
+The copper DC mode does not simulate RL transients or AC impedance; entering an inductance
+or a pulse duration does not enable a transient circuit simulation. Copper and
+component losses are reported separately.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="reading-results">Reading results</h2>
+<p>Copper thickness comes from each layer of the <strong>saved board stackup</strong> (or an explicit
+stackup override). It is used in the conductance and thermal-mass calculations;
+missing thickness is an error, never a nominal copper-weight guess. The layer selector
+shows the solved layer's thickness, area and loss beneath the preview.</p>
+<p>Choose <strong>More → Layer thickness, losses and hotspots</strong> for all layer areas, volumes,
+thickness ranges and peak current density. The same details are in the HTML report.
+Sheet, via-barrel and explicit component losses are accounted separately. Floating
+copper is included in total geometry area but excluded from connected area and loss.
+Ranked local hotspots include coordinates, layer and current/heating density. These
+are mesh-dependent cell/barrel estimates, not whole-track ratings or fusing predictions.</p>
+<p>The inspector's <strong>Hotspots</strong> tab ranks current density or volumetric heating.
+Select a row to switch to its layer, mark the actual solved location and zoom
+there. <strong>Probe / object</strong> shows the selected cell or barrel, coordinates and
+units. Click solved copper in <strong>Results</strong> to inspect the containing triangle or
+plated barrel; empty space and drill holes have no copper result. Cell values
+are local mesh estimates, not measurements of an entire track. The hotspot
+table uses W/mm³ for volumetric heating; the loss map uses W/mm².</p>
+<p>Board context uses the actual saved outlines, footprint/pad shapes, traces,
+vias and filled zones, with source object identities where extraction supports
+them. It is display-only: showing the rest of the board does not include those
+objects in the selected-net DC solve. Inspection highlights source tracks,
+pads or vias when their actual copper shape covers the selected location;
+unsupported or purely merged sheet geometry retains a local mesh identity.</p>
+<p>Choose <strong>Auto: selected layer</strong>, <strong>Shared: all layers</strong>, or <strong>Manual: this metric</strong>
+for the color scale. Manual limits use the displayed units, require minimum
+below maximum, and reset to solved limits when the metric changes. Shared
+scales include solved barrel values where the metric supports them. HTML maps
+and JSON retain the chosen scale mode; a manual range applies only to its
+selected metric and can clip values outside that range.</p>
+<p><strong>Smooth gradient</strong> is the default result display and remains continuous when
+zooming. Voltage, drop and transfer resistance interpolate the solved nodal
+potential within the existing triangles. Current density, flow, loss and pulse
+risk use area-weighted corner colors for display, restricted to the same layer
+and copper thickness. Holes, disconnected islands and unavailable cells remain
+uncolored. This does not refine the analysis mesh. Probes, hotspot rankings and
+automatic color limits retain the original solver values and peaks; use
+<strong>Solver cells</strong> to see the unsmoothed cell resolution. HTML maps and JSON retain
+the display choice.</p>
+<p><strong>Select object in PCB</strong> selects an exact saved via or plated-pad identity when
+available. <strong>Select source and all sinks in PCB</strong> selects the reviewed terminals.
+<strong>Read PCB selection</strong> brings a selected track, pad or via back to the inspector.
+Objects outside the DC model remain selectable for navigation but have no
+invented electrical values.
+Sheet cell indices cannot be selected as native PCB objects; navigation is
+available only when exact source copper identities resolve at that location.
+Navigation uses the originating editor and rejects changed saved
+board bytes or unresolved object identities. Live unsaved geometry is outside
+the saved analysis snapshot; save, reload and rerun after editing. The inspector
+shows model basis and snapshot status, and export rejects a changed saved board.</p>
+<p><img alt="Actual native per-layer loss and hotspot details for the same Marble connection" loading="lazy" src="help-layer-details.png"/></p>
+<p>The inspector's <strong>Layers / losses</strong> tab separates sheet, via-barrel and component losses, includes the
+accounting error, and lists local hotspot XYZ coordinates. A pulse energy/limit
+ratio above one means the <strong>adiabatic screen</strong> exceeds the entered temperature
+limit. It does not mean a trace will fuse in that time.</p>
+<ul>
+<li><strong>Copper ΔV/I</strong> is conductor resistance for a single-net run. <strong>Circuit ΔV/I</strong> includes explicit series components. Operating-point source <strong>V/I</strong> is displayed separately.</li>
+<li>Current-flow arrows indicate in-plane direction. Sheet current is A/mm; volumetric sheet and barrel current density is A/mm². Via barrels have their own current, resistance and loss records.</li>
+<li>Density and pulse-risk maps color the plated via barrel around its white drill hole. The color scale includes both sheet and barrel values. Each layer shows the worst barrel segment crossing that layer; coincident segments are combined without adding their risk values.</li>
+<li>The pulse-risk map compares adiabatic deposited energy with energy to reach the chosen temperature limit. It excludes heat spreading, cooling, phase change and fuse-opening dynamics; it is not a fuse-time prediction.</li>
+<li>Floating copper has no solved potential. Geometry extraction and meshing issues are reported rather than silently connecting disconnected islands.</li>
+<li>This is a <strong>2.5D DC conduction model</strong>, not an AC, electromagnetic or thermal field solver. Explicit inductance does not change the DC solution. Contact-current peaks depend on mesh refinement and terminal assumptions.</li>
+</ul>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="series-editor-sweep-and-board-screens">Series editor, sweep and board screens</h2>
+<p>Use <strong>Build series path…</strong> in the native window to choose source and sink pads, then add two-pad parts or explicitly reviewed current-terminal pairs/groups on multi-pad parts in source-to-load order. <strong>Use KiCad selected pads</strong> reads one or two pads from the PCB Editor that opened Quick PI; review pad order before running. <strong>Use selected component</strong> adds one compatible selected two-pad footprint at the next net transition. The editor validates each net transition with the same parser as the console and can save or reload a JSON path. Its component values are explicit models, not values inferred from the symbol or footprint.</p>
+<p>Choose <strong>Resistive load</strong> beside the voltage/current controls to enter a load in ohms. Quick PI solves the positive DC current for that source voltage using the saved copper and explicit components. <strong>More → DC current sweep</strong> plots path drop and sink voltage over 2–200 prescribed positive current points. Both retain the fixed-temperature and mesh assumptions of the main solve; the sweep does not represent a time waveform. The HTML export includes a chart and paired JSON.</p>
+<p>Open <strong>Return paths…</strong> for the <strong>Return path</strong> tab. Choose one signal net and explicit return net(s), or use <strong>Detect return candidates…</strong> to review ranked saved filled-zone coverage. Detection shows covered/total samples, missing or unfilled evidence, and any truncated candidate search. It selects nothing until you choose a row and <strong>Use selected net</strong>; cancellation preserves the current return. Name similarity only breaks coverage ties. Sampling does not establish electrical connectivity or a closed current loop. The review maps saved straight tracks, adjacent filled return zones, sampled coverage gaps and return vias near evidenced layer transitions. Warnings identify missing local evidence; a clear sampled route is not proof of a continuous return-current path or controlled impedance. Refill zones and save before running. <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/RETURN_PATH.md">Return-path method and limits</a>.</p>
+<p>Board and component thermal screening is provided by the separately installable <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_therm_plugin/README.md">QuickTherm plugin</a>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="runtime-and-installation">Runtime and installation</h2>
+<p>Install the WayriCAD PCM ZIP through KiCad's Plugin and Content Manager, or use the suite's documented manual installation. KiCad 10's native Python needs NumPy, SciPy, VTK, Matplotlib and wxPython. The UI uses Matplotlib's wx canvas when available and a native wx/Agg canvas when the optional wx SVG backend is missing. Everything renders locally.</p>
+<p>The Berkeley Marble smoke test used <code>Net-(R161-Pad1)</code>, source <code>U1.M6</code>, sink <code>R161.1</code>, 1 V and 1 A. The tested mesh produced approximately 2.568 mV drop. This is a regression example, not validation against a physical measurement.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="command-line">Command line</h2>
+<p>After installing the suite wheel, <code>wayricad-pi --help</code> lists the options. From a
+source checkout use <code>python -m quick_pi_plugin.cli</code> in place of <code>wayricad-pi</code>.
+The CLI parent does not need numerical libraries: the same isolated native worker
+performs the analysis and report generation.</p>
+<pre><code class="language-text">wayricad-pi board.kicad_pcb
+wayricad-pi board.kicad_pcb --net "Net-(R161-Pad1)" --source U1.M6 --sink R161.1 --voltage 1 --current 1 --mesh-edge 0.5 --pulse 1 --temperature-limit 150 --html pi.html --output pi.json
+wayricad-pi board.kicad_pcb --command "run pi U1.M6 R161.1 5mH+30m R161.2 U1.M5" --voltage 1 --current 1 --html series.html
+wayricad-pi board.kicad_pcb --net VIN --source J1.1 --sink U1.1 --voltage 5 --load-ohms 10 --html load.html
+wayricad-pi board.kicad_pcb --net VIN --source J1.1 --sink U1.1 --voltage 5 --sweep 0.1 2 20 --html sweep.html
+wayricad-pi board.kicad_pcb --return-path --net VIN --return-nets GND --html return.html
+wayricad-pi board.kicad_pcb --net +3V3 --source J1.1 --voltage 3.3 --source-current-limit 2 --load U1.1 0.8 --load U2.1 0.6 --load-voltage-limits U1.1 3.1 3.4 --load-voltage-limits U2.1 3.0 - --html multisink.html
+</code></pre>
+<p>The same multiple-component path used in the native console can run from a shell:</p>
+<pre><code class="language-text">wayricad-pi board.kicad_pcb --command "run pi C1.1 R1.1 5m R1.2 L1.1 5mH+30m L1.2 U8.2" --voltage 3.3 --current 1 --html report.html
+</code></pre>
+<p>Quote the entire <code>--command</code> value. <code>--voltage</code> is the source voltage in volts
+and <code>--current</code> is the load current in amperes. The native console instead uses
+the visible voltage/current controls. Both interfaces use the same path parser
+and analysis worker, with the DC limitations described above.</p>
+<p>Repeat <code>--load PAD CURRENT_A</code> for each sink instead of <code>--sink</code>/<code>--current</code>.
+Use <code>--load-voltage-limits PAD MIN_V MAX_V</code> for a matching load, with <code>-</code> for
+an omitted bound (minimum defaults to 0 V; maximum is unbounded).
+<code>--sink-min-voltage</code> and <code>--sink-max-voltage</code> set bounds for legacy single-sink
+or series <code>--command</code> paths. <code>--source-current-limit</code> accepts a nonnegative current in
+amperes and works with the legacy single-sink or series <code>--command</code> path too.
+<code>--load</code> cannot combine with <code>--sink</code>, <code>--current</code> or <code>--command</code>.</p>
+<p>The first command lists saved nets, pads and layers. Replace the example pad/net
+names with ones from your own board. <code>--mesh-only</code> builds a mesh without solving;
+<code>--plating</code> and <code>--mesh-edge</code> use mm, <code>--pulse</code> seconds, and temperatures °C.
+Without <code>--pulse</code>, CLI thermal screening is marked as requiring a pulse duration.
+HTML is available after a solve, sweep or board screen; its paired JSON retains the corresponding evidence.
+Exit code 0 indicates a completed calculation whose entered source/load limits
+passed, 2 a command/model error, 3 an incomplete/unstable convergence study, and
+4 an infeasible source/load requirement. Infeasibility takes precedence over
+convergence status. Successful execution does not establish electrical
+suitability, convergence or physical accuracy.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="if-a-run-fails">If a run fails</h2>
+<p>The console starts folded so the copper preview has more room. Expand it when
+you need job details; the plot supports Fit, wheel zoom and drag panning.
+If an older installation reports <code>name 'math' is not defined</code> after <strong>Run
+analysis</strong>, update Quick PI to 3.6.4 and restart PCB Editor.</p>
+<table>
+<thead>
+<tr>
+<th>Message or symptom</th>
+<th>Next action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Missing/ambiguous stackup</td>
+<td>Save explicit copper and dielectric thicknesses in Board Setup; retry the saved board.</td>
+</tr>
+<tr>
+<td>Unfilled zone</td>
+<td>Refill zones in KiCad and save before rerunning.</td>
+</tr>
+<tr>
+<td>Source and sink disconnected</td>
+<td>Check the selected pads/net, copper continuity and filled-zone contacts. Use explicit series components when the path crosses nets.</td>
+</tr>
+<tr>
+<td>Mesh budget or timeout</td>
+<td>Increase mesh edge length or select a smaller net; then refine gradually.</td>
+</tr>
+<tr>
+<td>Environment/dependency setup failed</td>
+<td>Read the reported setup log. Verify KiCad 10 Python and binary-wheel mirror/proxy access; configured offline wheels are supported.</td>
+</tr>
+<tr>
+<td>Wrong or stale project</td>
+<td>Launch from the intended PCB Editor and save changes. The action uses that editor's connection, not another running KiCad window.</td>
+</tr>
+<tr>
+<td>Peak changes after refinement</td>
+<td>Keep refining and compare total resistance and local J separately; report the unresolved sensitivity.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Help</strong> opens the bundled local guide; <strong>More → Layer thickness, losses and hotspots</strong>
+opens numerical details. No external website is needed to use either.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="decoupling-placement">Decoupling placement</h2>
+<p>The <strong>Decoupling placement</strong> tab incorporates the former PDN and Decoupling
+Planner. Set rail/ground patterns, load-reference patterns and the maximum
+capacitor distance; run <strong>Analyze PDN</strong>, inspect the linked placement map and
+export findings as CSV. Rail-to-ground capacitor qualification, proximity
+checks and regulator candidates are retained. These placement heuristics are
+separate from the DC copper solver and do not predict AC PDN impedance.</p>
+<p>The tab uses the same saved originating board as the solver. <strong>More → Reload
+saved board</strong> refreshes both. Save/refill in KiCad first; the tab does not move
+components. <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/decoupling/help.html">Detailed placement help</a>.</p>
+<p><img alt="Integrated decoupling placement map on a disposable board with one load and one capacitor" loading="lazy" src="help-decoupling.png"/></p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="zoned-power-rail-example">Zoned power-rail example</h2>
+<p><img alt="Native voltage-drop view of Marble MGTAVCC, zoomed to In7.Cu" loading="lazy" src="help-power-rail.png"/></p>
+<p>This is the actual MGTAVCC copper between L34.2 and U1.C6 with an explicit,
+hypothetical 1 A load at one FPGA ball. The pictured coarse mesh gives 2.520 mV;
+refinement to 0.0625 mm gives 2.657 mV. The two-step 1% stability criterion fails. Peak current density is
+not converged. This does not model the FPGA's distributed load or regulator.
+See the <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/QUICK_PI_3.2_VALIDATION.md">validation record</a>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="transient-load-steps-and-decoupling">Transient load steps and decoupling</h2>
+<p>Open <strong>More → Transient load-step study</strong>. The selected sink labels, final
+demands and voltage bounds seed the setup. Enter the shared source resistance,
+each load's local capacitance, optional source/path inductance and capacitor
+ESR. Set before/after current and the step time for every load. The setup uses
+explicit SI units (100 µF is <code>100e-6</code> F); it does not extract L or C from copper
+or guess decoupling values. <strong>Run transient</strong> opens voltage/current time plots
+and <strong>Checks / limits</strong>. Changing an input clears the previous result.</p>
+<p>This is a separate lumped rail network: the shared source R/L feeds parallel
+load paths, each with its own R/L and series-ESR capacitor to return. It starts
+in the pre-step DC state. Backward Euler advances the state and reports a
+half-step comparison, charge balance, energy accounting and voltage bounds.
+Step timestamps include before/after samples for instantaneous ESR jumps.
+Refine the integration step until the reported waveform differences are
+acceptable; stable integration alone does not establish waveform accuracy.
+Transient review shows conservation and half-step voltage/current changes.
+Compare the changes with your voltage and current margins, then refine further
+when the margins are comparable. Use reviewed path and mounting parasitics for
+board-level conclusions.
+Source current limits are <strong>budget diagnostics</strong>, not simulated regulator
+CV/CC, foldback or control loops. The resulting time traces are not full-board
+transient field maps or a distributed electromagnetic solve.</p>
+<p>Export HTML/JSON from the study window for the explicit inputs, raw time samples
+and checks. Saved-source changes block a new run or export. Standalone CLI:</p>
+<pre><code class="language-text">wayricad-pi --transient transient-load-step.json --html pi-transient.html --output pi-transient-data.json
+</code></pre>
+<p>Use the bundled <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/studies/transient-load-step.json">example input</a> as an
+illustrative circuit, then replace its values with your actual source, paths
+and capacitors. An optional positional PCB records and checks the saved-file
+revision; it does not supply circuit parameters. Exit 4 indicates a limit
+violation; exit 2 indicates invalid inputs or an execution failure.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="electrothermal-coupling">Electrothermal coupling</h2>
+<p>For explicit lead/solder/BGA paths, the separate
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PACKAGE_CONDUCTION.md">package conduction guide</a> describes fixed-point
+Joule-heat transfer to QuickTherm, pad bindings, assumptions and verification.
+Temperature feedback through those contacts remains unsupported.</p>
+<p><strong>More → Electrothermal study</strong> offers steady saved-copper/layer-temperature
+feedback and explicit lumped rail/thermal-RC transients. The shared QuickTherm
+kernel is independently bundled in Quick PI. Model settings and thermal paths
+are explicit; losses, state updates and source/study identities retain checks.
+See the <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/ELECTROTHERMAL.md">setup, CLI, examples and limitations</a>.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="numerical-verification-and-mesh-refinement">Numerical verification and mesh refinement</h2>
+<p>Run <code>wayricad-pi --verify --output pi-reference-results.json</code> to check eight production-mesher/solver cases against analytical references: strips, parallel current sharing, a plated via, the published Elmer beam/circuit operating point and three radial-annulus meshes. See <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PI_REFERENCE_BENCHMARKS.md">equations, tolerances and sources</a>.</p>
+<p>For a board path, use <strong>More → Check mesh convergence</strong> (3–5 levels) or add <code>--converge-levels 4</code> to the CLI solve. The viewer plots drop and peak current separately and reports conservation plus total/sheet loss stability. Two final steps must meet the selected tolerance; incomplete or unstable studies return CLI exit 3. HTML/JSON exports retain this evidence. This does not certify physical accuracy or local peak current/fusing limits.</p>
+<p><img alt="Mesh refinement evidence" loading="lazy" src="help-convergence.png"/></p>
+<p>Report export starts in the originating board’s project folder and proposes <code>&lt;board&gt;-quick-pi.html</code>; its JSON companion preserves all layers and convergence evidence.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="jobsets-and-automatic-reports">Jobsets and automatic reports</h2>
+<p>Use this tool’s existing CLI in a shared WayriCAD report sequence. The runner adds ordered steps, failure propagation, per-run logs and an HTML/JSON report index, and can insert the sequence into a native KiCad jobset. See <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/JOBSETS.md">setup, presets and examples</a>. The CLI keeps the same input requirements and engineering limitations as interactive use.</p>
+<p>HTML reports put three primary Matplotlib plots first: voltage drop, current density and copper loss density for the selected layer. Additional maps remain available in an expandable section. All images are embedded for offline viewing.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="solver-methods">Solver methods</h2>
+<table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th>Method used</th>
+<th>References and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Layered DC copper</td>
+<td>Linear triangular finite-element method (FEM) for scalar conductivity, with copper thickness in each sheet and axial plated-barrel resistors between layers. The assembled sparse system uses SciPy's SuperLU factorization.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/solver.py">Implementation</a>, <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.splu.html">SciPy sparse LU</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PI_REFERENCE_BENCHMARKS.md">analytical conductor benchmarks</a>. This is 2.5D DC conduction; it does not solve AC return currents, skin effect or electromagnetic waves.</td>
+</tr>
+<tr>
+<td>AC straight-section copper</td>
+<td>Two-dimensional magnetoquasistatic cross-section model with prescribed conductor currents and explicit returns; harmonic RMS copper losses are added to mean-current DC loss.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/AC_ANALYSIS.md">Inputs, equations and limits</a>. Skin/proximity redistribution is confined to the declared straight parallel conductors; no complete converter, arbitrary routed-board AC field or dielectric insulation model is inferred.</td>
+</tr>
+<tr>
+<td>Volumetric DC copper</td>
+<td>Linear tetrahedral conductivity FEM on supported Gmsh volumes.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/full3d.py">Implementation</a>, <a href="https://doi.org/10.1002/nme.2579">Gmsh paper</a>. Gmsh generates the mesh; Quick PI solves the electrical system. Unsupported volume/contact geometry remains blocked.</td>
+</tr>
+<tr>
+<td>Multi-pad sources and sinks</td>
+<td>Ideal equipotential electrodes with a prescribed total current per unit; the conduction solution determines individual pad currents.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/terminals.py">Terminal model</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PACKAGE_CONDUCTION.md">contact model and assumptions</a>. An electrode does not supply missing package-internal impedance or justify equal current per pad.</td>
+</tr>
+<tr>
+<td>Shared return across rails</td>
+<td>One linear DC solve on the common return conductor with all declared load currents; the resulting return potentials reduce the delivered supply voltages. Shared-return loss is counted once.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/shared_return.py">Implementation</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/MARBLE_COUPLED_ANALYSIS.md">Marble study and limitations</a>. Fixed-temperature, prescribed-current model; shared electrothermal feedback and regulator dynamics are not solved.</td>
+</tr>
+<tr>
+<td>Optional Joule-heating feedback</td>
+<td>Steady fixed-point iteration between copper conduction, conservative I²R heat transfer and the board thermal model, updating copper resistivity with temperature.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/electrothermal.py">Implementation</a>, <a href="https://doc.comsol.com/6.3/doc/com.comsol.help.models.llac.busbar_llac/busbar_llac.html">Joule-heating background</a>. COMSOL is a reference, not a backend. Supported independent studies require explicit thermal/material inputs and convergence checks.</td>
+</tr>
+<tr>
+<td>Return-path review</td>
+<td>Geometric sampling of saved reference copper and nearby return-via contacts.</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/RETURN_PATH.md">Return-path method</a>. This evidence review does not calculate an AC return-current field or loop inductance.</td>
+</tr>
+</tbody>
+</table>
+<p>Mesh refinement, current conservation and power balance check different aspects
+of a result. None alone establishes physical accuracy; see the
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PI_REFERENCE_BENCHMARKS.md">benchmark evidence</a> and
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/MARBLE_COUPLED_ANALYSIS.md">Marble coupled study</a>.</p>
+<h3 id="geometry-equations-and-supporting-algorithms">Geometry, equations and supporting algorithms</h3>
+<p>These methods describe the v3.6.32 implementation. Coordinates enter in mm;
+the electrical assembly uses SI units (m, A, V, Ω, W). Material values and
+temperatures are explicit study inputs, not inferred properties of a board name.</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Implemented method and source</th>
+<th>Assumptions and interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Saved copper and contacts</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/board_geometry.py">Board extraction</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/package_contacts.py">package contacts</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/mesh.py">mesh construction</a> build conducting regions from the saved board, filled copper, holes and declared terminals. Supported plated slots retain their geometry.</td>
+<td>Refill and save before solving. An outline, pad or same-net label alone does not prove a continuous conducting path. Unsupported or disconnected contacts require review.</td>
+</tr>
+<tr>
+<td>Planar mesh</td>
+<td>Conforming first-order triangles, with the supported VTK/Gmsh paths and boundary/contact checks in <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/mesh.py">mesh.py</a>. <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/mesh_sizing.py">Automatic sizing</a> uses geometry widths and contact sizes.</td>
+<td>Geometry-based sizing is a resolution heuristic, not an error estimator. Arbitrary narrow zone necks and peak-current singularities need separate inspection.</td>
+</tr>
+<tr>
+<td>Sheet assembly</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/solver.py">solver.py</a> assembles <code>K_e = σ t A BᵀB</code> for each linear triangle, solves terminal constraints, then recovers <code>J = −σ∇V</code> and Joule loss <code>σ|∇V|² × volume</code>. Copper resistivity follows the supplied linear temperature coefficient.</td>
+<td>Scalar, isotropic DC conductivity and constant gradient within each triangle. Via barrels contribute axial <code>R = ρℓ/A</code> through declared plating and length; no skin/proximity effect or spreading model is inferred from that resistor.</td>
+</tr>
+<tr>
+<td>Declared series paths and operating point</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/series_models.py">Series components</a> and <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/operating_point.py">operating_point.py</a> combine supported resistance and explicit forward-drop models; a positive resistive-load current is found by bounded bisection of source voltage minus path and load drops.</td>
+<td>A DC inductor has zero resistive drop in its ideal model. Source-current and load-voltage limits assess feasibility; a failed prescribed-current case does not establish a regulator's current-limited operating point.</td>
+</tr>
+<tr>
+<td>Explicit supply/return loop</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/power_loop.py">power_loop.py</a> combines separately declared supply and return copper solves at the same prescribed current and checks their balances before reporting delivered voltage.</td>
+<td>Supported linear 2.5D single-load scope differs from the multi-load shared-return mode. Neither calculation supplies switching-loop inductance.</td>
+</tr>
+<tr>
+<td>Fast current adjustment</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/live_current.py">live_current.py</a> applies exact linear scaling only after eligibility checks: for common positive factor <code>a</code>, <code>Vnew = Vs + a(Vold − Vs)</code>, <code>Jnew = a Jold</code>, <code>Pnew = a² Pold</code>.</td>
+<td>Fixed geometry, temperature, conductivity and relative sink currents. Package/series/nonlinear, coupled and other unsupported studies are excluded; this is not a fresh factorization or a nonlinear extrapolation.</td>
+</tr>
+<tr>
+<td>Decoupling review</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/decoupling/analysis.py">decoupling/analysis.py</a> matches reviewed net/reference patterns, checks capacitor rail/ground pad membership and measures nearest rail-pad distance. Regulator value keywords provide candidates.</td>
+<td>Distance thresholds and keyword matches are heuristics. They do not compute capacitor ESL, PDN impedance, resonances or effective high-frequency decoupling.</td>
+</tr>
+<tr>
+<td>Pulse temperature-limit screen</td>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/solver.py">solver.py</a> uses declared density, heat capacity, temperature limit and pulse duration for an adiabatic energy screen.</td>
+<td>Neglects cooling and material phase changes; a temperature-limit warning is not a qualified fuse-opening current or safety rating.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="time-domain-methods">Time-domain methods</h3>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/transient.py">transient.py</a> solves a <strong>declared lumped circuit</strong>, rather than
+deriving a broadband model from the DC mesh. For branch currents <code>i</code>, capacitor
+voltages <code>v</code> and prescribed load currents <code>d</code>, its equations are
+<code>L di/dt + R i + v = Vs·1 + ESR·d</code> and <code>C dv/dt = i − d</code>.
+Common source R/L contributes shared matrix terms. Backward Euler handles
+finite-L states and zero-L algebraic limits; event handling preserves stored
+energy while resolving algebraic/ESR voltage changes. Reports distinguish
+resistor heat, reactive storage and numerical damping. Step refinement is an
+accuracy check; damping is not additional physical heating.</p>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/electrothermal_transient.py">electrothermal_transient.py</a> couples that circuit
+to explicitly supplied lumped thermal R/C paths. Each exchange iterates a
+midpoint temperature for <code>R(T) = Rref[1 + α(T − Tref)]</code>, integrates electrical
+resistor energy over substeps, and advances the thermal RC analytically using
+<a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/thermal_rc.py">thermal_rc.py</a>. Trial exchanges restart from
+the accepted state; only converged trials are accepted. Thermal input excludes
+reactive storage and numerical damping. This bounded model does not add spatial
+temperature gradients, switching-device physics or missing package properties.</p>
+<h3 id="verification-evidence-and-research-scope">Verification evidence and research scope</h3>
+<p>The following are existing regression/benchmark sources, not a claim that they
+were rerun for this documentation edit or that a physical PCB was measured.</p>
+<table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>What it checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_solver.py">Solver</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_multisink_solver.py">multi-sink</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_verification.py">verification</a></td>
+<td>Analytical conductor behavior, terminal/current accounting and energy consistency.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_mesh.py">Mesh</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_contact_partition.py">contact partition</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_plated_slots.py">plated slots</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_full3d.py">volume</a></td>
+<td>Supported geometry, topology and mesh/volume assembly contracts.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/convergence.py">Refinement</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_convergence.py">refinement tests</a></td>
+<td>Distinct refined meshes, terminal/result stability and conservation gates. Nominal edge size alone does not establish asymptotic Richardson convergence or GCI; local peak J can remain unresolved.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_operating_point.py">Operating point</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_live_current.py">live scaling</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_shared_return.py">shared return</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_power_loop.py">explicit loop</a></td>
+<td>Supported circuit assumptions, scaling eligibility and return-current/loss accounting.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_electrothermal.py">Steady coupling</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_transient.py">lumped transient</a>, <a href="https://github.com/wayri/WayriCAD/blob/develop/quick_pi_plugin/tests/test_electrothermal_transient.py">transient coupling</a></td>
+<td>Declared model convergence, events, time refinement and separate energy ledgers.</td>
+</tr>
+</tbody>
+</table>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="references-and-research">References and research</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>How it relates to Quick PI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://ocw.mit.edu/courses/res-6-002-electromagnetic-field-theory-a-problem-solving-approach-spring-2008/2cccce322d387cccbc78c3ed65843f49_MITRES_6_002S08_chp03_text.pdf">MIT, <em>Electromagnetic Field Theory</em>, Chapter 3</a></td>
+<td>Conduction and cylindrical/annular resistor equations used for analytical known-answer checks.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/ElmerCSC/elmerfem/tree/b461e4be77d0ca13bada61f04819fccb20a524ab/fem/tests/ConstantUnknownPotStatCurrent">Elmer published conductor/circuit fixture, pinned revision</a></td>
+<td>Geometry and operating-point reference for the reproduced beam benchmark. Elmer itself was not executed for that comparison.</td>
+</tr>
+<tr>
+<td><a href="https://www.grc.nasa.gov/www/wind/valid/tutorial/overview.html">NASA verification overview</a> and <a href="https://www.grc.nasa.gov/www/wind/valid/tutorial/spatconv.html">grid convergence</a></td>
+<td>Verification/validation and refinement guidance. Arbitrary-board asymptotic convergence and GCI are not established.</td>
+</tr>
+<tr>
+<td><a href="https://gmsh.info/doc/preprints/gmsh_paper_preprint.pdf">Geuzaine &amp; Remacle, Gmsh paper, 2009</a> — DOI <a href="https://doi.org/10.1002/nme.2579">10.1002/nme.2579</a></td>
+<td>Research behind the optional planar and volumetric meshing backend; it does not validate the PI solver.</td>
+</tr>
+<tr>
+<td><a href="https://doc.comsol.com/6.3/doc/com.comsol.help.models.llac.busbar_llac/busbar_llac.html">COMSOL busbar example</a></td>
+<td>Background on Joule heating and conservation, already discussed in the contact-model notes. COMSOL is not the Quick PI backend.</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PI_REFERENCE_BENCHMARKS.md">Implemented benchmark equations and results</a> ·
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/PACKAGE_CONDUCTION.md">Contact conduction model</a>.
+These references explain methods or checks; they are not measured validation of a user's PCB.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="explicit-return-path-evidence">Explicit return-path evidence</h2>
+<p>Choose the signal and its actual return net(s); <strong>Find…</strong> searches the multi-select
+return list without clearing hidden selections. Optional source/load return pads
+record the declared terminals. No ground or return current is inferred from a net
+name. Quick SI exposes these controls under <strong>Explicit return-path review</strong>;
+Quick PI uses its <strong>Return path</strong> tab.</p>
+<p>The result includes per-layer sampled reference coverage and each signal-via
+transition's observed routing layers, local reference nets/layers and nearby
+return-via candidates. Candidates show distance, layer span and sampled annulus
+contact to filled copper on their own net. A nearby via that lacks contact evidence
+stays unresolved. Changes between reference nets require separate engineering
+review; geometric proximity cannot establish a transfer path between them.</p>
+<p>The review covers the whole selected signal net, even in Quick SI's two-terminal
+workflow. It does not solve return-current distribution, closed-loop continuity,
+return resistance or loop inductance. Undeclared return terminals remain unresolved.
+HTML reports retain the detailed evidence and warnings; Quick PI's paired JSON
+also retains the filled polygon and terminal inventory. Refill zones and save
+before reviewing a changed board.</p>
+<p>Signal-via centers normally lie in reference antipad voids. Local reference
+candidates are therefore sampled around a recorded radius equal to the saved
+via diameter; the drill/antipad is never filled in by the review. A stitching
+candidate must contact the same local filled polygon on its own net, not merely
+a different island with the same net name. Both annular checks are sampled
+geometric evidence; neither proves the closed return circuit.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="selection-and-responsive-results">Selection and responsive results</h2>
+<p>Search accepts case-insensitive text, <code>*</code> and <code>?</code> wildcards, or <code>~text</code> for fuzzy
+matching. Bus brackets remain literal (<code>DATA[*]</code> matches indexed bus members).
+Typing filters the list without changing the chosen net or invalidating a solved
+study. Choose a result explicitly. Multi-net cases retain their separate source,
+load and return models; a search pattern never silently becomes a simulation.</p>
+<p><strong>Analyzed nets</strong> is the default viewport scope. Choose <strong>Full board</strong> for
+surrounding copper or <strong>Selected nets</strong> to pick the saved nets to display.
+<strong>Select simulated nets in PCB</strong> selects exact copper objects in the editor.
+In <strong>Selected nets</strong> scope it uses the nets picked for display.</p>
+<p>Choose <strong>All copper layers (projected)</strong> to overlay the solved layers in one
+view, including HTML maps. Layer fields overlap visually; they are not summed or
+averaged. Click an overlapping solved point to choose its layer. Single-layer
+maps remain the clearest way to inspect local values. Offline report probes
+identify each cell's layer.</p>
+<p>Board display extraction runs in the isolated worker. The Decoupling tab loads
+its native board only when needed. Display paths and unchanged plot artists are
+reused during navigation; numerical geometry is unchanged. See the
+<a href="https://github.com/wayri/WayriCAD/blob/develop/docs/audits/QUICK_TOOLS_PERFORMANCE.md">performance measurements</a> for measured
+scope, cold/warm timing and limitations.</p>
+<p><strong>Read PCB selection</strong> expands selected component pads only on the selected or simulated nets. Unrelated pad nets are excluded. The numeric inspector still describes its primary item. Enable <strong>Add to existing PCB selection</strong> to extend the editor selection rather than replace it. Inputs changed during a job cancel that job and discard late results. Navigation uses the originating saved board and confirms selection; it does not edit copper or certify unsaved geometry.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="resizing-the-workspace">Resizing the workspace</h2>
+<p>Drag the divider beside Setup to widen input fields. Drag the divider beside Inspect to widen result details. Setup and Inspect can be hidden and reopened without losing the study. Expanded Mesh &amp; material and Console sections scroll inside Setup.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="copper-melting-and-bottleneck-screening">Copper melting and bottleneck screening</h2>
+<p>After a 2.5D solve, choose <strong>Copper melting bottlenecks</strong> in Inspect, or the
+<strong>Pulse / adiabatic melting action</strong> result map. Selecting a row focuses its
+actual solved sheet cell or barrel segment and highlights the matching saved
+PCB object when an exact identity is available. <strong>Select</strong> navigates to that
+object in the originating editor. Blue B1–B6 markers on density/melting maps
+locate the first six ranked regions; these markers and the complete bottleneck
+table are included in HTML reports. Small-board reports include the melting
+map; large-board reports retain three primary maps and provide the melting
+map with <code>report_options.extended_snapshots=true</code>. Numerical JSON and the CLI
+summary retain <code>result.fusing</code> regardless of rendering mode.</p>
+<p><strong>Mesh &amp; material</strong> contains <strong>Copper melt · °C</strong> (1084.62 default),
+<strong>Latent heat · J/kg</strong> (206750 default) and <strong>Pulse · s</strong>. Initial copper
+temperature uses <strong>Initial / ambient · °C</strong>, independently of the fixed
+temperature used for the DC conductivity solve. The existing <strong>Limit · °C</strong>
+temperature-limit energy screen remains a separate quantity. CLI equivalents:</p>
+<pre><code class="language-text">wayricad-pi C:/Projects/Example/board.kicad_pcb --net +3V3 --source J1.1 --sink U1.1 --current 2 --pulse 0.01 --ambient 25 --melting-temperature 1084.62 --latent-heat 206750 --output melt.json --html melt.html
+</code></pre>
+<p>The model integrates <code>J²t = density × ∫[Cp(T)/rho(T)] dT</code>, with <code>J</code> in A/mm²
+and the SI integral multiplied by <code>1e-12</code>. Resistivity is the declared
+<code>rho20 × [1 + alpha × (T − 20 °C)]</code>; this is an explicit high-temperature
+approximation. Heat capacity is piecewise-linear interpolation of
+<a href="https://janaf.nist.gov/tables/Cu-002.html">NIST-JANAF Cu(cr), 250–1358 K</a>,
+converted using 0.063546 kg/mol. Eight-point Gaussian integration is applied
+separately within each Cp interval; an interval resistivity ratio above four
+is unsupported rather than silently under-integrated. Initial or melting
+temperatures outside the Cp table leave the screen unknown while retaining
+the DC solution. Density is constant. Full melting additionally requires
+<code>density × latent_heat / rho(Tm)</code>. The nominal latent input rounds the
+<a href="https://janaf.nist.gov/tables/Cu-004.html">JANAF solid/liquid enthalpy difference at 1358 K</a>,
+<code>(42.798 − 29.660) kJ/mol / 0.063546 kg/mol = 206748 J/kg</code>.
+The temperature-dependent adiabatic energy balance is consistent with the
+method described by <a href="https://arxiv.org/abs/1503.01279">Guillet and Delamarre</a>;
+the implemented interpolation and linear resistivity approximation are stated
+here, rather than claiming their complete material model.</p>
+<p>For constant local J, onset/full-melting time is its respective action divided
+by J². The pulse map is <code>J² × pulse_duration / full_melting_action</code>; it is not a
+fraction of physical damage. Barrel I²t is action times the <strong>actual solved axial
+metal area squared</strong>, including obround barrels. An unambiguous straight-track
+match uses native width times local solved thickness for a <strong>nominal</strong> section
+and I²t; the local field is not an integrated track current, and adjacent zone
+copper can provide another path. Arc-only, plane-only and ambiguous cells keep
+track cross-section/I²t unknown.</p>
+<p>Ranking selects up to twelve spatially separated sheet regions and twelve
+barrels by local J and predicted time. Spatial suppression (twice the larger
+of 0.05 mm and board XY extent / 64, per layer) prevents adjacent triangles from
+crowding the list. This is <strong>local current-density bottleneck screening</strong>, not
+geometric minimum-cut or guaranteed neck detection. Contact/corner singularities,
+nearby regions merged by suppression, mesh resolution and parallel paths require
+review. A remote second neck remains a separate candidate when sufficiently
+separated. Live proportional-current updates rescale times by <code>1/I²</code> and
+pulse/action by <code>I²</code>, preserving material and I²t budgets.</p>
+<p>The DC current distribution is frozen throughout this screening calculation.
+There is no cooling, laminate heat transfer, thermal expansion, changing
+current sharing, liquid-metal geometry, arcing or circuit interruption model.
+Long predicted times are especially sensitive to omitted cooling. <strong>Melting is
+not fuse opening, clearing I²t, safe ampacity or protection coordination.</strong>
+Infeasible imposed loads remain diagnostic. Full 3D explicitly reports this
+screen unavailable; transient/electrothermal studies do not turn it into a
+coupled fault-clearing prediction. No board geometry is modified.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="individual-sink-current-wheel-control">Individual sink current wheel control</h2>
+<p>In the solved 2.5D viewer, ordinary scroll zooms. Hold Ctrl and scroll over a
+sink pad to change only that sink's specified current. Every pad in an explicitly
+grouped sink controls the same load. An orange ring identifies the selected sink.
+Slow scrolling makes fine adjustments; faster scrolling uses larger steps.</p>
+<p>Ctrl+scroll elsewhere on solved copper and the Total current control scale all
+loads proportionally. After an individual change, total tuning retains the new
+load proportions. Independent changes reuse the mesh and re-solve shared copper
+currents, voltage drops, I²R losses and melting screens in a background thread.
+Rapid inputs are coalesced; superseded results are discarded. Probes and view
+limits are retained. Fixed-temperature prescribed-current 2.5D cases are
+supported; electrothermal, package, series, resistive-load and 3D cases retain
+their separate solve workflows. The first independent update can take longer
+than a proportional update; it performs a new electrical solve, without meshing.</p>
+<p>Enable <strong>Cursor preview</strong> beside the current controls to see the old current,
+new current and signed parameter change next to the pointer. Choose <strong>Selected
+metric</strong> for a compact readout, or <strong>All metrics</strong> for local fields plus total
+model loss. Orange/blue values distinguish increases/decreases; these colours
+are change indicators, not pass/fail. Pending fields show a computing marker.
+Projected all-layer views retain known sink voltages but leave ambiguous local
+field samples unknown; select a layer for those values.</p>
+<p><img alt="Native current-change cursor readout" loading="lazy" src="help-current-preview.png"/></p>
+<p>Actual native readout from the synthetic two-sink regression: changing one sink
+from 1 A to 1.01 A leaves the other demand unchanged. Fields are computed by the
+real fixed-mesh solver; no numerical values or pixels were altered.</p>
+<h3 id="losses-and-probe-tables">Losses and Probe tables</h3>
+<p><img alt="Native cross-selectable Probe table" loading="lazy" src="help-inspector-tables-3.6.38.png"/></p>
+<p><img alt="Native layer-loss table" loading="lazy" src="help-loss-tables-3.6.38.png"/></p>
+<p>Actual synthetic native regression windows. Select a table row to focus the
+corresponding layer peak, copper cell or barrel; Probe metric rows also switch
+the map quantity. Column headers sort numerically, unknowns stay last, and
+column widths can be dragged. Narrow panes scroll horizontally to retain readable
+numbers and units. Full values are also available in row tooltips. These captures
+use computed synthetic data and contain no private board or local folder paths.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="html-and-pdf-reports">HTML and PDF reports</h2>
+<p>Export report now offers HTML and PDF. PDF saves a printable companion together with HTML and complete numerical JSON; interactive views remain available in HTML. Reports place plots and data under recorded net/path scope, list full source paths, and identify grouped endpoints by reference and pin number. Series stages retain their declared order and models; absent connectivity stays Unknown.</p>
+<p>Saved HTML field maps retain the native viewport's smooth gradient, palette and
+selected scale. Selecting <strong>Solver cells</strong> before export retains flat cell
+colors instead. Gradients cover only the saved solved mesh; holes and unknown
+regions remain empty. Interactive probes report exact saved cell values,
+independently of display shading. Large reports retain the selected shading.</p>
+<p>Use <a href="https://github.com/wayri/WayriCAD/blob/develop/wayricad_runtime/REPORTS.md">the common report workflow</a> to save HTML as PDF, or render this tool's saved JSON as readable HTML/PDF tables. The direct PDF exporter retains text, tables and embedded PNG/JPEG figures; interactive-only views are listed explicitly and remain available in HTML. Install the optional <code>reports</code> extra only in the interpreter performing PDF export.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="differential-voltage-probes">Differential voltage probes</h2>
+<p>In <strong>Inspect → Probe</strong>, choose <strong>Set probe A</strong>, then click solved sheet copper.
+The next click sets B; A is orange and B is blue. The readout is signed
+<strong>V(A) - V(B)</strong> in volts and millivolts. <strong>Clear A/B</strong> returns to single-point
+inspection. In an all-layer projection, choose each point's physical layer.</p>
+<p><img alt="Native differential probe inspector" loading="lazy" src="help-differential-probe.png"/></p>
+<p>This native capture uses the analytical 10 × 1 mm, 35 µm copper strip at 1 V / 2 A.
+It demonstrates the interface, not a measured PCB. The two screen-click locations
+are sampled in the solved strip; small coordinate rounding follows native pixels.</p>
+<p>Probes evaluate the P1 finite-element nodal potential with barycentric weights
+inside the containing triangle. They do not use the smoothed display or a nearest
+cell average. Empty space, drill holes, unknown nodes and unsupported full-volume
+or barrel-interior points stay unknown. A and B must belong to one solved case's
+common potential reference; independent net/case gauges cannot be subtracted.
+Locations are cached for fast current updates; their voltages are re-evaluated.</p>
+<p>The HTML report includes the saved A/B coordinates, potentials and signed difference.
+Up to 20,000 triangles it also has a click-to-pick A/B map with layer selection.
+Larger reports keep the native and CLI probes, saved numerical table and existing
+field maps without duplicating another large interactive mesh payload.</p>
+<pre><code class="language-text">python -m quick_pi_plugin.cli --probe-result result.json --probe-a 0 2 0.5 --probe-b 0 8 0.5 --output differential.json
+</code></pre>
+<p>Layer identifiers are the saved mesh layer IDs, not layer positions. The CLI checks
+saved source fingerprints and the result-file hash; no new simulation or board write
+occurs. An unresolved probe returns status UNKNOWN and exit code 3. This is a DC
+potential difference, not a transient/AC differential waveform.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="readable-copper-identifiers">Readable copper identifiers</h2>
+<p>Probe markers, inspector tables and reports use <strong>V1, V2, …</strong> for physical vias, ordered from top to bottom and then left to right in board coordinates. Axial segments of the same extracted via share its V number; the layer span distinguishes their results. Coincident but distinct saved vias remain distinct. <strong>C1, C2, …</strong> identify mesh cells (one-based), not PCB vias or component references. Cell numbers may change when remeshing; V numbers are scoped to the extracted model and may change when the via inventory changes. Full original solver and saved-object identities remain in JSON, with a <code>display_identifiers</code> mapping for the short via labels. Selection and cross-probing continue to use the originals.</p>
+<div class="wc-back"><a href="#wc-index">↑ Topics</a><a href="help.html#wc-start">First task</a></div><h2 id="workspace-shortcuts">Workspace shortcuts</h2>
+<p>Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.</p>
+
+<div class="wc-bar"><a href="help.html">First task</a><a href="USER_GUIDE.html">Detailed tutorials</a><a href="ac_setup_help.html">AC setup</a><a href="AC_PORTS.html">AC ports</a><a href="PLANE_PORTS.html">Plane ports</a><a href="transient_setup_help.html">Transient setup</a><a href="CONTROL_REFERENCE.html">Control reference</a><a href="decoupling/help.html">Decoupling</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a></div><script>
+(function(){
+ const box=document.getElementById('wc-index');
+ if(!box)return;
+ const field=document.createElement('input');
+ field.type='search';field.placeholder='Filter topics or search within a section';
+ field.setAttribute('aria-label','Search topics and section text');
+ const list=box.querySelector('ul'),status=document.createElement('span');
+ status.setAttribute('role','status');status.className='wc-tag';
+ const items=Array.from(list.children),data=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i].firstElementChild,b=items[i+1];
+  const h=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const end=b&&document.getElementById(decodeURIComponent(b.firstElementChild.hash.slice(1)));
+  let text=a.textContent;
+  if(h){const range=document.createRange();range.setStartBefore(h);
+   if(end)range.setEndBefore(end);else range.setEndAfter(document.body.lastChild);
+   text+=' '+range.toString();}
+  data.push(text.toLowerCase());
+ }
+ field.addEventListener('input',function(){
+  const terms=this.value.toLowerCase().trim().split(/\s+/);let count=0;
+  items.forEach(function(li,i){li.hidden=!terms.every(function(term){return data[i].includes(term)});if(!li.hidden)count++});
+  status.textContent=count?count+' matching topics':'No matches on this page. Try a shorter term or another guide.';
+ });
+ box.insertBefore(field,list);box.insertBefore(status,list);
+})();
+</script></body></html>

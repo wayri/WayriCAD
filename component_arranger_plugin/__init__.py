@@ -1,5 +1,5 @@
 """Independent native KiCad Component Arranger plugin."""
-__version__ = '5.3.0'
+__version__ = '5.3.1'
 try:
     import pcbnew
     import wx
