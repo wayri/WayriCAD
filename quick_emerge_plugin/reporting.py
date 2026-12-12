@@ -144,6 +144,10 @@ def validate_report_result(result, *, expected_config=None, expected_source=None
             raise ValueError('Invalid imported geometry custody')
         if verify_source and hashlib.sha256(Path(imported['path']).read_bytes()).hexdigest()!=imported['sha256']:
             raise ValueError('Imported STEP geometry changed; report would be stale')
+    if (config['advanced']['study'] == 'optimization'
+            and config['advanced']['optimization_goal'] != 'worst_band'):
+        from .reverse_refinement import validate_selection
+        validate_selection(config, result)
     if 'optimization' in result:
         best=validate_config(result['optimization']['best_config'])
         if best.get('advanced',{}).get('study','driven')!='driven':
@@ -415,7 +419,17 @@ def build_html_report(result, *, expected_config=None, expected_source=None,
             chunks.append(_figure('Parametric geometry in millimetres; originating KiCad board supplies context only.',lambda f: geometry(f,snapshot.get('optimization',{}).get('best_config',c))))
     if c['mode'] == 'pcb_region':
         chunks.append('<p class="note">Physical dimensions come from the saved copper geometry above. Patch, line and substrate-extent template settings in the stored configuration below are inactive defaults for this PCB-region study.</p>')
-    if 'optimization' in snapshot:
+    if snapshot.get('optimization', {}).get('goal'):
+        from .reverse_refinement import summary_rows
+        opt = snapshot['optimization']
+        chunks.append('<h3>Reverse refinement</h3>')
+        chunks.append(_table(('Measure', 'Selected result', 'Conditions'), summary_rows(opt)))
+        chunks.append(_table(('Stage', 'Dimension (mm)', 'Mesh edge (mm)', 'Tetrahedra',
+                              'Return loss (dB)', 'Max |ΔS|', 'Decision'),
+                             [(r['stage'], r['dimension_mm'], r['mesh_edge_mm'], r['tetrahedra'],
+                               'Zero reflection' if r.get('s11_magnitude') == 0 else r.get('return_loss_db'),
+                               r['max_delta_s'], r['decision']) for r in opt['samples']]))
+    elif 'optimization' in snapshot:
         chunks.append('<h3>Bounded optimization evidence</h3><p>Plots and geometry correspond to the best recorded driven configuration. The review configuration records the requested optimization bounds.</p><pre>'+escape(json.dumps(snapshot['optimization'],indent=2,allow_nan=False))+'</pre>')
     chunks.extend(['<h3>Active setup</h3>',_table(['Category','Setting','Value'],active_settings(snapshot)), '<details id="full-stored-configuration"><summary>Full stored configuration (includes inactive defaults)</summary><pre>',escape(json.dumps(c,ensure_ascii=False,allow_nan=False,indent=2)),'</pre></details></section>',
                    '<section id="network"><h2>Sampled RF response</h2>',

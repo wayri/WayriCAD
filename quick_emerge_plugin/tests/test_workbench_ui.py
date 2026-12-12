@@ -25,6 +25,20 @@ class WorkbenchTests(unittest.TestCase):
                 'source':source_identity(f.session.board),'model_scope':'parametric-template','port_count':2,'frequencies_hz':[1e9,2e9],
                 's_parameters':{'S11':[[.1,0],[.2,0]],'S12':[[.8,0],[.7,0]],'S21':[[.8,0],[.7,0]],'S22':[[.1,0],[.2,0]]},
                 'field':{'x_mm':[0,1,2],'y_mm':[0,2],'z_mm':1,'frequency_hz':1e9,'norm_e_v_m':[[1,2,3],[4,5,6]],'norm_h_a_m':[[2,3,4],[5,6,7]]},'assumptions':['Analytical test fixture; not a solver execution']}
+    def test_reverse_controls(self):
+        f = self.frame
+        f.mode.SetSelection(0)
+        f.study.SetSelection(f.study_ids.index('optimization'))
+        f.study_changed()
+        controls = f.advanced_inputs
+        self.assertEqual(controls['optimize_parameter'].GetStringSelection(), 'patch_length_mm')
+        for goal in ('coarsen_mesh', 'target_match', 'target_then_coarsen'):
+            controls['optimization_goal'].SetStringSelection(goal)
+            f.invalidate()
+            self.assertEqual(f.advanced_rows['target_hz'][0].IsShown(), goal != 'coarsen_mesh')
+            self.assertEqual(f.advanced_rows['mesh_trials'][0].IsShown(), goal != 'target_match')
+            self.assertEqual(f.config()['advanced']['optimization_goal'], goal)
+
     def test_visual_frequency_units_boolean_controls_and_focus(self):
         f=self.frame
         self.assertTrue(f.GetIcons().GetIconOfExactSize(wx.Size(64,64)).IsOk())

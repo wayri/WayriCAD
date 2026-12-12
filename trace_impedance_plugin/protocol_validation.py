@@ -20,7 +20,7 @@ def screen_protocols(discovery, extraction, *, targets=None, tolerance_pct=10.):
     findings=[]
     for match in discovery.get('matches',[]):
         net=match['net'];profile=profiles[match['profile_id']];physical=rows.get(net)
-        issues=[];checks=[]
+        issues=[];checks=[];tracks=[]
         def issue(code,message,suggestion,section=None,severity='warning'):
             issues.append(dict(code=code,severity=severity,message=message,suggestion=suggestion,
                                section_id=(section or {}).get('section_id'),layer=(section or {}).get('layer')))
@@ -57,12 +57,16 @@ def screen_protocols(discovery, extraction, *, targets=None, tolerance_pct=10.):
             elif not match.get('review_required'):
                 for section in tracks:
                     value=section.get('impedance_ohm')
-                    if value is None or not math.isfinite(value) or section.get('status')!='ok':
-                        checks.append(dict(check='section_impedance',section_id=section.get('section_id'),status='unknown',target_ohm=target,measured_ohm=value))
+                    delta = None
+                    if (type(value) in (float, int) and math.isfinite(value)
+                            and value > 0 and section.get('status') == 'ok'):
+                        delta = 100. * ((value - target) / target)
+                    if delta is None or not math.isfinite(delta):
+                        checks.append(dict(check='section_impedance',section_id=section.get('section_id'),status='unknown',target_ohm=target,measured_ohm=None,layer=section.get('layer')))
                         issue('Z0_UNKNOWN','This section has no fully supported impedance estimate.','Resolve its stackup/reference/geometry blockers before checking against the target.',section)
                     else:
                         outside=abs(value-target)>target*tolerance_pct/100
-                        checks.append(dict(check='section_impedance',section_id=section.get('section_id'),status='outside_target' if outside else 'within_target',target_ohm=target,measured_ohm=value))
+                        checks.append(dict(check='section_impedance',section_id=section.get('section_id'),status='outside_target' if outside else 'within_target',target_ohm=target,measured_ohm=value,layer=section.get('layer'),deviation_pct=delta))
                         if outside:
                             correction=('Increase width or reduce reference separation' if value>target else 'Reduce width or increase reference separation')
                             issue('Z0_OUTSIDE_TARGET',f'Section estimate {value:g} ohm differs from {target:g} ohm by more than {tolerance_pct:g}%.',correction+' in a reviewed cross-section sweep; recheck fabrication limits, spacing, coupling and dielectric properties before editing.',section,severity='error')
@@ -70,8 +74,13 @@ def screen_protocols(discovery, extraction, *, targets=None, tolerance_pct=10.):
                 issue('INCOMPLETE_GEOMETRY','Some physical terms remain unresolved.','Review missing sections, reference coverage and via/zone terms; partial extraction cannot establish a passing route.')
         status=('needs_review' if match.get('review_required') else 'outside_target' if any(i['severity']=='error' for i in issues) else
                 'unresolved' if any(i['severity'] in ('warning','review') for i in issues) else 'within_screening_target')
+        evaluated = [c for c in checks if 'deviation_pct' in c]
+        worst = max(evaluated, key=lambda c: abs(c['deviation_pct']), default=None)
+        impedance = dict(evaluated=len(evaluated), extracted_tracks=len(tracks),
+                         outside=sum(c['status'] == 'outside_target' for c in evaluated),
+                         worst=dict(worst) if worst else None)
         findings.append(dict(net=net,profile_id=match['profile_id'],confidence=match['confidence'],mate=match.get('mate'),
-                             status=status,checks=checks,issues=issues,match=match))
+                             status=status,impedance_summary=impedance,checks=checks,issues=issues,match=match))
     complete=bool(extraction.get('coverage',{}).get('complete'))
     return dict(schema='wayricad.rlc-protocol-screen/v1',status='screened' if complete else 'incomplete',
                 tolerance_pct=tolerance_pct,targets=targets,findings=findings,discovery=discovery,

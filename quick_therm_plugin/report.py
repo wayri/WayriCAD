@@ -2,6 +2,7 @@
 from __future__ import annotations
 import base64
 from html import escape
+from .junction_margins import SampledMargins, headroom
 import json
 from pathlib import Path
 from wayricad_runtime.report_ui import enhance_report, provenance, publish_report, report_paths
@@ -55,6 +56,7 @@ def write_diagnostic_report(path,bundle,*,pocket_kivi=False):
           'table{border-collapse:collapse;width:100%}th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left}</style>'
           '<h1>WayriCAD '+heading+'</h1><p>Read-only saved-board analysis. '
           '<a href="'+escape(json_path.name)+'">Complete JSON evidence</a>.</p>')
+    sampled = SampledMargins(bundle.get('temperature_limits'))
     if thermal:
         html+='<p>'+escape(thermal['model'])+' · '+escape(thermal['environment'])+' · ambient '+_number(thermal['ambient_c'],'°C')+'</p>'
         if thermal.get('input_source'):
@@ -88,9 +90,11 @@ def write_diagnostic_report(path,bundle,*,pocket_kivi=False):
                 time_rows = []
                 for index, frame in enumerate(network['transient']['frames']):
                     selected = transient_frame_network(network, index)
+                    sampled.observe(frame['time_s'], selected['components'])
                     for row in selected['components']:
                         value = row.get('component_temperature_c',row.get('junction_c'))
                         time_rows.append([frame['time_s'], value, value, row['reference']+' '+row.get('temperature_kind','junction')])
+                html += sampled.html()
                 time_rows.sort(key=lambda row: (row[3], row[0]))
                 html += interactive_plot('Component temperatures over time', time_rows, unit='°C',
                                          x_unit='s', y_unit='°C', connect=True)
@@ -257,10 +261,12 @@ def write_diagnostic_report(path,bundle,*,pocket_kivi=False):
                    ' · PASS '+str(limits['counts']['PASS'])+' · FAIL '+str(limits['counts']['FAIL'])+
                    ' · UNKNOWN '+str(limits['counts']['UNKNOWN'])+'</p>')
             html+='<p>Field mapping: '+escape(json.dumps(limits.get('field_map',{}),sort_keys=True))+'</p>'
-            html+='<table><tr><th>Reference</th><th>Estimated Tj °C</th><th>Minimum °C</th><th>Maximum °C</th><th>Result</th><th>Reason</th></tr>'
-            for row in limits['rows']:
+            html+='<table><tr><th>Reference</th><th>Estimated Tj °C</th><th>Minimum °C</th><th>Maximum °C</th><th>Nearest bound</th><th>Headroom K</th><th>Result</th><th>Reason</th></tr>'
+            ranked = [(headroom(row, row.get('junction_c')), row) for row in limits['rows']]
+            for margin, row in sorted(ranked, key=lambda item: item[0][0] if item[0] else float('inf')):
                 values=(row['reference'],_number(row.get('junction_c')),_number(row.get('minimum_c')),
-                        _number(row.get('maximum_c')),row['status'],'; '.join(row['issues']))
+                        _number(row.get('maximum_c')),margin[1] if margin else '—',
+                        _number(margin[0] if margin else None),row['status'],'; '.join(row['issues']))
                 html+='<tr>'+''.join('<td>'+escape(str(value))+'</td>' for value in values)+'</tr>'
             html+='</table>'
         probes=bundle.get('probes',[])
@@ -304,9 +310,11 @@ def write_diagnostic_report(path,bundle,*,pocket_kivi=False):
     coverage=thermal.get('coverage',{})
     complete=coverage.get('solved',0)==coverage.get('scoped',0) and coverage.get('scoped',0)>0
     limits=bundle.get('temperature_limits') or {};network=bundle.get('thermal_network') or {}
-    status='FAIL' if limits.get('status')=='FAIL' else 'INCOMPLETE' if not complete else 'COMPUTED · REVIEW REQUIRED'
+    status='FAIL' if limits.get('status')=='FAIL' or sampled.first_violation else 'INCOMPLETE' if not complete else 'COMPUTED · REVIEW REQUIRED'
     atmospheric_pressure=(network.get('settings') or {}).get('ambient_pressure_pa')
     summary=[('Model',thermal.get('model','Unknown')),('Environment',thermal.get('environment','Unknown')),('Ambient',_number(thermal.get('ambient_c'),'°C')),('Components solved',str(coverage.get('solved',0))+' / '+str(coverage.get('scoped',0))),('Temperature limits',limits.get('status','Not supplied')),('Mesh acceptance',(network.get('mesh_acceptance') or {}).get('status','Not verified')),('Board field',network.get('status','Not solved; component estimates only'))]
+    if sampled.count:
+        summary.insert(4, ('Stored transient junction limits', sampled.status))
     if atmospheric_pressure is not None:
         summary.insert(3,('Absolute pressure',_number(atmospheric_pressure,'Pa')))
     document=enhance_report(html+'</html>',status=status,summary=summary,notice='Component junction estimates, board-surface fields and interpolated presentation maps are distinct results. Missing power/material/package inputs and unverified mesh acceptance do not become a pass.',provenance=provenance(bundle))

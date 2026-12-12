@@ -173,9 +173,19 @@ class PanZoomCanvas(wx.Panel):
         self.highlight_data = data
         self.Refresh()
 
+    def _projector(self, size):
+        """Snapshot the camera once per paint instead of querying wx per vertex."""
+        x, y, scale = self.center_x, self.center_y, self.scale
+        ox, oy = size.width / 2, size.height / 2
+        direction = self.y_direction
+        def project(point):
+            return ox + (point[0] - x)*scale, oy + direction*(point[1] - y)*scale
+        return project
+
     def refresh_pick_screens(self) -> None:
+        project = self._projector(self.GetClientSize())
         for pick in self.picks:
-            sx, sy = self.project((pick["x"], pick["y"]))
+            sx, sy = project((pick["x"], pick["y"]))
             pick["sx"] = sx
             pick["sy"] = sy
     def set_legend(self, items: Iterable[Tuple[str, str]]) -> None:
@@ -310,7 +320,7 @@ class PanZoomCanvas(wx.Panel):
             self._draw_grid(gc, size)
         self.draw_error=None
         try:
-            self.draw_scene(gc, self.project)
+            self.draw_scene(gc, self._projector(size))
         except Exception as exc:
             self.draw_error=f"{type(exc).__name__}: {exc}"
             gc.SetFont(self.GetFont(), wx.Colour(TEXT))

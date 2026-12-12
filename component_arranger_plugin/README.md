@@ -167,3 +167,7 @@ See [offline help](help.html) and [validation evidence](https://github.com/wayri
 Drag the vertical divider to widen the scrolling group/anchor settings, or the horizontal divider to enlarge the board preview or results summary. Confirm the highlighted area and retained anchor before applying a placement.
 
 Open [offline help](help.html) for the workflow and troubleshooting. See [readable windows, panels and tables](../docs/UI_ACCESSIBILITY.md) for resizing, complete-row reading and keyboard controls.
+
+## Workspace shortcuts
+
+Filter names by substring or use * and ? for whole-name patterns. Separate alternatives with commas. Filtering keeps checked items. Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action.

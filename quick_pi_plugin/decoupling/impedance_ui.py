@@ -109,6 +109,12 @@ class PdnImpedanceDialog(wx.Dialog):
         self.result=result;self.figure.clear();left=self.figure.add_subplot(121);right=self.figure.add_subplot(122)
         rows=result['rows'];frequencies=[row['frequency_Hz'] for row in rows]
         left.loglog(frequencies,[float('nan') if row['impedance_ohm'] is None else row['impedance_ohm'] for row in rows],label='Explicit lumped bank')
+        left.fill_between(frequencies, result['target_ohm'],
+                          [max(row['impedance_ohm'] or 0, result['target_ohm']) for row in rows],
+                          color='#e56036', alpha=.28)
+        for band in result['exceedance_bands']:
+            high = band['peak']
+            left.plot(high['frequency_Hz'], high['impedance_ohm'], 'o', color='#be402a', markersize=4)
         left.axhline(result['target_ohm'],color='#b94535',linestyle='--',label='ΔV / ΔI target');left.set_xlabel('Frequency Hz');left.set_ylabel('|Z| Ω');left.grid(True,which='both',alpha=.25);left.legend(fontsize=8)
         right.semilogx(frequencies,[float('nan') if row['phase_deg'] is None else row['phase_deg'] for row in rows]);right.set_xlabel('Frequency Hz');right.set_ylabel('Phase degrees');right.grid(True,alpha=.25)
         self.figure.tight_layout()
@@ -118,6 +124,7 @@ class PdnImpedanceDialog(wx.Dialog):
             self._probes.append(attach_probes(self.canvas,axes,samples,unit=unit))
         self.canvas.draw_idle();self.export.Enable();self.book.SetSelection(1)
         peak=result['peak'];self.summary.ChangeValue(f"{result['status']}\nTarget {result['target_ohm']:.6g} Ω; sampled peak {peak['impedance_ohm']:.6g} Ω at {peak['frequency_Hz']:.6g} Hz.\n"
+            f"{len(result['exceedance_bands'])} above-target bands. Worst margin {peak['margin_ohm']*1000:.5g} mΩ.\n"
             f"{result['sample_count']} refined samples; peak change {100*result['refinement_relative_change']:.4g}%; effective bank C {result['effective_capacitance_F']*1e6:.6g} µF.\n"+'\n'.join(result['limitations']))
         self.status.SetLabel('Lumped screening complete. Sampled target checks do not establish real-board transient regulation.')
 
@@ -156,7 +163,7 @@ class PdnImpedanceDialog(wx.Dialog):
         try:
             if path.suffix.lower()!='.csv':raise ValueError('Choose a NEW .csv file.')
             with path.open('x',encoding='utf-8',newline='') as stream:
-                writer=csv.writer(stream);writer.writerow(['frequency_Hz','impedance_ohm','phase_deg','target_ohm','model_status'])
-                for row in self.result['rows']:writer.writerow([row['frequency_Hz'],row['impedance_ohm'],row['phase_deg'],self.result['target_ohm'],self.result['status']])
+                writer=csv.writer(stream);writer.writerow(['frequency_Hz','impedance_ohm','phase_deg','target_ohm','model_status','margin_ohm'])
+                for row in self.result['rows']:writer.writerow([row['frequency_Hz'],row['impedance_ohm'],row['phase_deg'],self.result['target_ohm'],self.result['status'],row['margin_ohm']])
             self.status.SetLabel('Exported sampled lumped impedance; existing files preserved.')
         except (OSError,ValueError) as exc:self.status.SetLabel(str(exc))

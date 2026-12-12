@@ -1,6 +1,6 @@
 # SPIKE browser geometry bundle
 
-Built from the owner-provided subset in engine/spike-source and adapters in engine/spike. This supplied owner-authored subset is MPL-2.0; see LICENSE and LICENSING.md. Other SPIKE software is not relicensed. Matching source: https://github.com/wayri/kicad-webview/tree/v1.2.6 . Original extraction provenance and valid earlier grants remain intact.
+Built from the owner-provided subset in engine/spike-source and adapters in engine/spike. This supplied owner-authored subset is MPL-2.0; see LICENSE and LICENSING.md. Other SPIKE software is not relicensed. Matching source: https://github.com/wayri/kicad-webview/tree/v2.0.3 . Original extraction provenance and valid earlier grants remain intact.
 
 boardParser.ts: 0c11f4a38f1da61a085833d92275c70446395b822424c484f38f6a2ab9136956
 numericRange.ts: 0f42b33aac2914088166391c05ae83286d38e368af220ded974c8b3373329778

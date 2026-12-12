@@ -138,6 +138,16 @@ class ProjectContextTests(unittest.TestCase):
         self.assertNotIn('bomComplete', result['files']['board.kicad_pcb'])
         self.assertEqual(classify_context(self.target, result)['reason'], 'missing-source-file')
 
+    def test_cross_api_birth_time_does_not_mask_file_replacement(self):
+        original = (1, 2, 3, 4, 5, 6, 7)
+        with patch.object(pc.os, 'name', 'nt'):
+            self.assertTrue(pc._same_open_file(original, (*original[:-1], 8)))
+            for index in range(6):
+                changed = list(original)
+                changed[index] += 1
+                self.assertFalse(pc._same_open_file(original, tuple(changed)))
+            self.assertFalse(pc._same_open_file((*original[:-2], None, 7), (*original[:-2], None, 8)))
+
     def test_native_duplicate_uuid_is_not_silently_deduplicated(self):
         (self.root / 'board.kicad_pcb').write_bytes(b'(kicad_pcb (uuid u1) (uuid u1))')
         result = self.inventory()

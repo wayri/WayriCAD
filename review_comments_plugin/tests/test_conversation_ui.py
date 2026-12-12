@@ -138,6 +138,19 @@ def test_offscreen_cards_keep_their_height_with_hidden_scrollbars(pane):
     assert all(card.GetSize().height >= card.GetMinSize().height > 0 for card in pane.cards)
 
 
+def test_design_filters_and_exact_pin_context():
+    from review_comments_plugin.conversation_ui import matching_messages
+    first = message(body='Check the pin 1 connection')
+    first['anchors'][0]['netName'] = 'GND'
+    second = message('2', body='Check pin 1', parentId='1')
+    second['anchors'][0]['reference'] = 'J20'
+    rows = [first, second]
+    assert list(matching_messages(rows, 'ref:J2 net:gnd from:alice "pin 1" check')) == [first]
+    assert list(matching_messages(rows, 'has:reply pin')) == [second]
+    assert not list(matching_messages(rows, 'has:image'))
+    assert list(matching_messages(rows, 'ref:J2')) == [first]
+
+
 def test_search_and_refresh_preserve_composer(pane):
     pane.compose.SetValue('Unsent engineering note')
     pane.search.SetValue('mating')

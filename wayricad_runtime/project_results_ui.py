@@ -536,6 +536,9 @@ def create_viewer(parent, loaded):
             graph_layout.Add(self.time_label, 0, wx.LEFT | wx.RIGHT, 8)
             self.probe = wx.StaticText(graph, label='Hover for nearest stored sample. Click to pin a probe; saved values are never recalculated.')
             graph_layout.Add(self.probe, 0, wx.EXPAND | wx.ALL, 8)
+            self.markers = []
+            self.measure = wx.StaticText(graph, label='Click two samples for A/B measurements. A third click starts a new pair.')
+            graph_layout.Add(self.measure, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
             self.probes = wx.ListCtrl(graph, style=wx.LC_REPORT)
             for index, label in enumerate(('Plot', 'X', 'Y', 'Stored value', 'Unit', 'Frame')):
                 self.probes.InsertColumn(index, label, width=145)
@@ -566,6 +569,8 @@ def create_viewer(parent, loaded):
             self.tree.AppendItem(root, 'Expand…')
             self.tree.Bind(wx.EVT_TREE_ITEM_EXPANDING, self.expand_data)
             self.book.AddPage(self.tree, 'Advanced data')
+            if loaded.get('project_root') and receipt.get('plugin') in ('quick-pi', 'quick-si', 'quick-therm'):
+                self.add_comparison()
             layout.Add(self.book, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
             panel.SetSizer(layout)
             self.choice.Bind(wx.EVT_CHOICE, self.select_plot)
@@ -573,6 +578,66 @@ def create_viewer(parent, loaded):
             self.canvas.mpl_connect('motion_notify_event', self.hover)
             self.canvas.mpl_connect('button_press_event', self.pin)
             self.draw()
+
+        def add_comparison(self):
+            page = wx.Panel(self.book)
+            layout = wx.BoxSizer(wx.VERTICAL)
+            self.baseline = wx.Button(page, label='Choose baseline…')
+            self.baseline.Bind(wx.EVT_BUTTON, self.compare)
+            layout.Add(self.baseline, 0, wx.ALL, 8)
+            self.comparison_info = wx.TextCtrl(page, style=wx.TE_READONLY | wx.TE_MULTILINE,
+                                               size=(-1, self.FromDIP(110)))
+            self.comparison_info.ChangeValue(
+                'Compare certified archives of the same board and study. Delta = open run minus baseline.\n'
+                'Supported studies include DC rails, screened SI routes and thermal networks. '
+                'A dash means unavailable.')
+            layout.Add(self.comparison_info, 0, wx.EXPAND | wx.ALL, 8)
+            self.comparison = wx.ListCtrl(page, style=wx.LC_REPORT)
+            for i, label in enumerate(('Metric', 'Unit', 'Baseline', 'Open run', 'Delta')):
+                self.comparison.InsertColumn(i, label, width=self.FromDIP(320 if i == 0 else 145))
+            layout.Add(self.comparison, 1, wx.EXPAND | wx.ALL, 8)
+            page.SetSizer(layout)
+            self.book.AddPage(page, 'Compare runs')
+
+        def compare(self, event):
+            from .project_results import load_result
+            from .results_comparison import compare_runs
+            root = loaded['project_root']
+            with wx.FileDialog(self, 'Choose a baseline simulation', defaultDir=str(root),
+                               wildcard='Saved simulation JSON (*.json)|*.json',
+                               style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST) as dialog:
+                if dialog.ShowModal() != wx.ID_OK:
+                    return
+                path = dialog.GetPath()
+            self.baseline.Disable()
+            self.comparison.DeleteAllItems()
+            self.comparison_info.ChangeValue('Checking saved evidence…')
+
+            def worker():
+                try:
+                    previous = load_result(root, path, plugin=receipt['plugin'], chosen=True)
+                    message, rows = compare_runs(previous, loaded)
+                except Exception as error:
+                    message, rows = f'Cannot compare runs. {error}', []
+                wx.CallAfter(self.show_comparison, f'Baseline {path}\n{message}', rows)
+
+            threading.Thread(target=worker, daemon=True).start()
+
+        def show_comparison(self, message, rows):
+            if not self or self.IsBeingDeleted():
+                return
+            self.baseline.Enable()
+            self.comparison_info.ChangeValue(message)
+            self.comparison.Freeze()
+            try:
+                for i, (label, unit, *values) in enumerate(rows):
+                    self.comparison.InsertItem(i, label)
+                    self.comparison.SetItem(i, 1, unit)
+                    for column, value in enumerate(values, 2):
+                        text = '—' if value is None else format(value, '+.8g' if column == 4 else '.8g')
+                        self.comparison.SetItem(i, column, text)
+            finally:
+                self.comparison.Thaw()
 
         def expand_data(self, event):
             item = event.GetItem()
@@ -620,6 +685,8 @@ def create_viewer(parent, loaded):
                 self.canvas.draw_idle()
 
         def draw_saved(self):
+            self.markers.clear()
+            self.measure.SetLabel('Click two samples for A/B measurements. A third click starts a new pair.')
             self.figure.clear()
             axis = self.figure.add_subplot(111)
             spec = self.current_spec()
@@ -678,13 +745,41 @@ def create_viewer(parent, loaded):
                 self.probe.SetLabel('Nearest stored sample: '+('Ambiguous overlapping samples' if value.get('ambiguous') else 'Unknown' if value['value'] is None else str(value['value']))+' '+value['unit']+' · click to pin')
 
         def pin(self, event):
+            if getattr(getattr(self.canvas, 'toolbar', None), 'mode', ''):
+                return
             value = self.sampled(event)
             if value and event.button == 1:
+                if value['value'] is not None:
+                    self.measure_sample(event.inaxes, value)
                 index = self.probes.InsertItem(self.probes.GetItemCount(), self.current_spec()['label'])
                 for column, key in enumerate(('x', 'y', 'value', 'unit'), 1):
                     self.probes.SetItem(index, column, str(value.get(key, '—')))
                 self.probes.SetItem(index, 5, str(self.frame_index))
                 self.pins.append(dict(value, plot=self.current_spec()['label'], frame=self.frame_index))
+
+        def measure_sample(self, axis, point):
+            if len(self.markers) == 2:
+                for _, artist in self.markers:
+                    artist.remove()
+                self.markers.clear()
+            letter, color = ('B', '#bc4928') if self.markers else ('A', '#1260a3')
+            xy = point['x'], point.get('y', point['value'])
+            artist = axis.annotate(letter, xy, xytext=(9, 13 if letter == 'A' else -16),
+                                   textcoords='offset points', color='white', ha='center', va='center',
+                                   bbox=dict(boxstyle='circle', fc=color, ec='white'),
+                                   arrowprops=dict(arrowstyle='-', color=color), zorder=20)
+            self.markers.append((point, artist))
+            a = self.markers[0][0]
+            text = f"A {a['value']:.7g} {a['unit']}"
+            if letter == 'B':
+                text += f"    B {point['value']:.7g}    B − A {point['value']-a['value']:+.7g} {a['unit']}"
+                dx = point['x'] - a['x']
+                if 'y' in point:
+                    text += f"    XY distance {((point['y']-a['y'])**2+dx**2)**.5:.6g} mm"
+                else:
+                    text += f"    ΔX {dx:+.6g}"
+            self.measure.SetLabel(text)
+            self.canvas.draw_idle()
 
     return SavedSimulationWindow()
 
@@ -823,6 +918,8 @@ class ProjectResultActions:
             path=dialog.GetPath()
         self.status('Loading the selected saved simulation without solving…')
         def show(loaded):
+            if not self.viewer_factory:
+                loaded = dict(loaded, project_root=self.project_root)
             viewer=(self.viewer_factory or create_viewer)(self.owner,loaded)
             viewer.Show()
             self.status(binding_text(loaded['receipt']))

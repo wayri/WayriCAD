@@ -82,6 +82,8 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
         self.Centre()
         from wayricad_runtime.layout import install_accessibility
         install_accessibility(self,Path(__file__).with_name('help.html'))
+        from wayricad_runtime.layout import bind_navigation
+        bind_navigation(self, self.focus_button, native_f11=True)
 
     def _build_ui(self) -> None:
         panel = wx.Panel(self); root = wx.BoxSizer(wx.VERTICAL)

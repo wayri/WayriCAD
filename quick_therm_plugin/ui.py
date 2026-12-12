@@ -139,6 +139,8 @@ class QuickThermFrame(wx.Frame):
         wx.CallAfter(self._inspect)
         from wayricad_runtime.layout import install_accessibility
         install_accessibility(self,Path(__file__).with_name('help.html'))
+        from wayricad_runtime.layout import bind_navigation
+        bind_navigation(self, self.therm_focus)
 
     def _toggle_thermal_pane(self, splitter, first, second, visible, position, hide_second=False):
         """Keep the board expanded when either sidebar is hidden."""
@@ -2329,7 +2331,7 @@ class QuickThermFrame(wx.Frame):
             self.therm_azim.SetValue(round(event.inaxes.azim));self.therm_elev.SetValue(round(event.inaxes.elev))
         if press and (event.x-press[0])**2+(event.y-press[1])**2>25:return
         if self.therm_probe_mode and mode=='Temperature chart':
-            rows=sorted((item for item in self._display_view().get('components',[]) if item.get('solved')),key=lambda item:item['junction_c'])
+            rows = getattr(event.inaxes, '_wayricad_chart_rows', ())
             index=round(event.ydata)
             if 0<=index<len(rows):
                 item=rows[index];event.inaxes.annotate(f"{item['reference']}: {item['junction_c']:.2f} C",(item['junction_c'],index),xytext=(12,10),textcoords='offset points',bbox={'boxstyle':'round','fc':'white','alpha':.9});self.therm_canvas.draw_idle()
@@ -2340,8 +2342,7 @@ class QuickThermFrame(wx.Frame):
             return
         ax=event.inaxes;points=[]
         if mode=='Temperature chart':
-            rows=sorted((item for item in self._display_view().get('components',[])
-                         if item.get('solved')),key=lambda item:item['junction_c'])
+            rows = getattr(event.inaxes, '_wayricad_chart_rows', ())
             index=round(event.ydata) if event.ydata is not None else -1
             if 0<=index<len(rows):self._thermal_choose(rows[index]['id'])
             return
@@ -2375,11 +2376,13 @@ class QuickThermFrame(wx.Frame):
             return
         mode=self.therm_mode.GetStringSelection()
         if mode=='Temperature chart':
-            rows=sorted((item for item in self._display_view().get('components',[])
-                         if item.get('solved')),key=lambda item:item['junction_c'])
+            rows = getattr(event.inaxes, '_wayricad_chart_rows', ())
             index=round(event.ydata)
             if 0<=index<len(rows):
-                item=rows[index];self.therm_cursor.SetLabel(f"{item['reference']} · junction {item['junction_c']:.2f} °C")
+                item = rows[index]
+                label = f"{item['reference']} · junction {item['junction_c']:.2f} °C"
+                if label != self.therm_cursor.GetLabel():
+                    self.therm_cursor.SetLabel(label)
             return
         ax = self.therm_figure.axes[0]
         hit = component_at_event(ax, event)

@@ -77,6 +77,11 @@ def run_study(board,config,*,guard=None,analyzer=None):
             row.update(status='ERROR',error=str(error),error_type=type(error).__name__)
         if guard:guard()
         output.append(row)
+    from .study_review import lane_review
+    review_data = lane_review(output)
+    for case, lane in zip(output, review_data['lanes']):
+        if lane['return_status'] == 'INCOMPLETE':
+            case['return_status'] = 'INCOMPLETE'
     unavailable_eyes=sum(row.get('report',{}).get('eye',{}).get('status')=='UNAVAILABLE' for row in output)
     incomplete=bool(unavailable_eyes) or any(row['status'] not in ('SCREENED','REVIEW') or row.get('return_status') in ('INCOMPLETE','UNRESOLVED','UNKNOWN') for row in output)
     review=any(row['status']=='REVIEW' or row.get('return_status')=='REVIEW' for row in output)
@@ -84,6 +89,7 @@ def run_study(board,config,*,guard=None,analyzer=None):
             'model':'Independent source-to-receiver route screens; no inter-net coupling, crosstalk or full-bus qualification.',
             'cases':output,'summary':{'cases':len(output),'reported':sum('report' in row for row in output),
                                     'errors':sum(row['status']=='ERROR' for row in output)}}
+    result['lane_review'] = review_data
     if unavailable_eyes:result['summary']['unavailable_eyes']=unavailable_eyes
     if config.get('crosstalk'):
         from .crosstalk import checked_pairs,screen_pair

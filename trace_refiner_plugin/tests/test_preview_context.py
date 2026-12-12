@@ -35,6 +35,28 @@ class ContextTests(unittest.TestCase):
     @staticmethod
     def point(x,y):return pcbnew.VECTOR2I(pcbnew.FromMM(x),pcbnew.FromMM(y))
 
+    def test_repaint_reuses_only_current_camera_and_plan(self):
+        canvas = self.canvas
+        bitmap = wx.Bitmap(480, 320)
+        dc = wx.MemoryDC(bitmap)
+        try:
+            with patch.object(canvas, 'draw_context', wraps=canvas.draw_context) as draw:
+                canvas.paint_scene(dc, (480,320))
+                canvas.paint_scene(dc, (480,320))
+                self.assertEqual(draw.call_count, 1)
+                canvas.pan[0] += 2
+                canvas.paint_scene(dc, (480,320))
+                canvas.set_plan(None)
+                canvas.paint_scene(dc, (480,320))
+                canvas.capture_context()
+                canvas.paint_scene(dc, (480,320))
+                self.assertEqual(draw.call_count, 4)
+                canvas.guard = lambda: False
+                canvas.paint_scene(dc, (480,320))
+                self.assertIsNone(canvas._cached_key)
+        finally:
+            dc.SelectObject(wx.NullBitmap)
+
     def test_native_capture_preserves_width_bounds_via_and_arc_curve(self):
         records={row[0]:row for row in self.canvas.context}
         self.assertEqual(records['line'][1],self.line.GetWidth())

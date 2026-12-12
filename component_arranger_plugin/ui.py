@@ -10,10 +10,10 @@ import wx.lib.scrolledpanel
 
 from . import engine, grouping, native
 try:
-    from .wayricad_runtime.layout import bind_viewport_focus
+    from .wayricad_runtime.layout import filter_names, bind_viewport_focus
     from .wayricad_runtime.editor_refresh import SavedBoardRefresh
 except ImportError:
-    from wayricad_runtime.layout import bind_viewport_focus
+    from wayricad_runtime.layout import filter_names, bind_viewport_focus
     from wayricad_runtime.editor_refresh import SavedBoardRefresh
 
 
@@ -41,9 +41,11 @@ class PlacementCanvas(wx.Panel):
 
     def set_models(self, models, external=()):
         self.models=tuple(models);nets={}
-        for f in self.models:
-            for pad in f.pads:
-                if pad.net:nets.setdefault(pad.net,[]).append(engine.transform((pad.x,pad.y),f))
+        self.outlines = tuple(tuple(engine.world_courtyards(f)) for f in self.models)
+        self.pad_points = tuple(tuple(engine.transform((p.x,p.y),f) for p in f.pads) for f in self.models)
+        for f, points in zip(self.models, self.pad_points):
+            for pad, point in zip(f.pads, points):
+                if pad.net:nets.setdefault(pad.net,[]).append(point)
         for pad in external:
             if pad.net:nets.setdefault(pad.net,[]).append((pad.x,pad.y))
         self.net_edges=tuple(edge for points in nets.values() for edge in engine._mst(sorted(set(points))))
@@ -79,7 +81,7 @@ class PlacementCanvas(wx.Panel):
         self.hits = []
         if not self.models:
             dc.SetTextForeground('#e1ebef'); dc.DrawText('Choose a group, confirm its anchor, then Preview.', 20, 20); return
-        polys = [p for f in self.models for p in engine.world_courtyards(f)]
+        polys = [p for outlines in self.outlines for p in outlines]
         points = [p for poly in polys for p in poly]
         if self.area:
             l,t,r,b = self.area; points += [(l,t),(r,b)]
@@ -100,17 +102,19 @@ class PlacementCanvas(wx.Panel):
         dc.SetPen(wx.Pen('#617b88',1))
         for a,z,_ in self.net_edges:dc.DrawLine(pt(a),pt(z))
         palette = ('#47cfb4','#e5aa64','#a89be9','#70badb','#e48fbc')
-        for f in self.models:
+        for f, outlines, pads in zip(self.models, self.outlines, self.pad_points):
             if self.side != 'both' and f.side != self.side: continue
             colour = palette[sum(map(ord,self.groups.get(f.reference,'A')))%len(palette)]
             dc.SetPen(wx.Pen('#ffffff' if f.reference==self.focus else colour,3 if f.reference==self.focus else 1))
             dc.SetBrush(wx.Brush('#1e4d50' if f.side=='top' else '#3b3754'))
-            for poly in engine.world_courtyards(f):
+            for poly in outlines:
                 screen=[pt(p) for p in poly]; dc.DrawPolygon(screen)
                 xs,ys=[p.x for p in screen],[p.y for p in screen]
                 self.hits.append((wx.Rect(min(xs),min(ys),max(3,max(xs)-min(xs)),max(3,max(ys)-min(ys))),f.reference))
-            for pad in f.pads:
-                dc.SetPen(wx.TRANSPARENT_PEN);dc.SetBrush(wx.Brush('#e8cc84'));dc.DrawCircle(pt(engine.transform((pad.x,pad.y),f)),2)
+            dc.SetPen(wx.TRANSPARENT_PEN)
+            dc.SetBrush(wx.Brush('#e8cc84'))
+            for point in pads:
+                dc.DrawCircle(pt(point),2)
             dc.SetTextForeground(colour); dc.DrawText(self.groups.get(f.reference,'')+' '+f.reference+(' [B]' if f.side=='bottom' else ''),pt((f.x,f.y)))
         dc.SetTextForeground('#e1ebef');dc.DrawText('Solid: proposed  |  Dashed: original  |  Shaded: placement area  |  XY ratsnest proxy',12,12)
 
@@ -137,7 +141,7 @@ class ArrangerFrame(wx.Frame):
         self.threshold=wx.Slider(left,value=25,minValue=1,maxValue=200,style=wx.SL_HORIZONTAL|wx.SL_LABELS);controls.Add(self.threshold,0,wx.EXPAND)
         self.labels=wx.CheckBox(left,label='Include local-label linked clusters');self.globals=wx.CheckBox(left,label='Include global-label linked clusters')
         controls.Add(self.labels,0,wx.TOP,4);controls.Add(self.globals,0,wx.TOP,4)
-        self.search=wx.SearchCtrl(left);self.search.SetDescriptiveText('Search references');controls.Add(self.search,0,wx.EXPAND|wx.TOP,8)
+        self.search=wx.SearchCtrl(left);self.search.SetDescriptiveText('References · U*, J?');controls.Add(self.search,0,wx.EXPAND|wx.TOP,8)
         self.parts=wx.CheckListBox(left,choices=self.refs,size=(-1,140),style=wx.LB_HSCROLL);controls.Add(self.parts,0,wx.EXPAND|wx.TOP,4);self.checked=set()
         self.anchor=choice('2. Confirm anchor (kept fixed)',self.refs or ['No footprints'])
         self.infer=wx.Button(left,label='Infer anchor and area');controls.Add(self.infer,0,wx.EXPAND)
@@ -328,7 +332,7 @@ class ArrangerFrame(wx.Frame):
         if not self.board_guard():raise ValueError('Originating PCB changed or closed. Reopen the plugin from that board.')
 
     def filter_parts(self,event=None):
-        text=self.search.GetValue().casefold();shown=[r for r in self.refs if text in r.casefold()]
+        shown = filter_names(self.refs, self.search.GetValue())
         self.parts.Set(shown)
         for i,r in enumerate(shown):self.parts.Check(i,r in self.checked)
 

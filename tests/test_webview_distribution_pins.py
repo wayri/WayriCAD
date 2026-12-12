@@ -9,12 +9,12 @@ ROOT = Path(__file__).resolve().parents[1]
 class WebViewDistributionTests(unittest.TestCase):
     def test_independent_assets_match_declared_release_and_licenses(self):
         for package, filename, entry, version, commit, kind, digest in (
-            ('review_comments_plugin', 'REVIEW-PIN.json', 'kivi-viewer.js', '1.1.1',
-             '498790f9280d284ea44d6f3e75f87a696f20193f', 'release',
-             'c8bd0355cb39a2b22adbe963ed1da2138916438c0993d7aaf4b605f562d23661'),
-            ('portable_web_export_plugin', 'PINNED-DISTRIBUTION.json', 'kicad-webview.min.js', '1.2.6',
-             '48a5ee0da7216f09cd6e38de4129bd8c22554877', 'release',
-             'bba4e433e37218ee6a43fd7ce5c465b7e5e1e97a7e05723c06b565e086fe5780'),
+            ('review_comments_plugin', 'REVIEW-PIN.json', 'kivi-viewer.js', '2.0.3',
+             'bc2c06003c07347ff832fc0e5414deab9b009963', 'release',
+             '869b7e070f0e9199fd22b5834640d63b7d40538fa875d604e67beb444b606b31'),
+            ('portable_web_export_plugin', 'PINNED-DISTRIBUTION.json', 'kicad-webview.min.js', '2.0.3',
+             'bc2c06003c07347ff832fc0e5414deab9b009963', 'release',
+             '869b7e070f0e9199fd22b5834640d63b7d40538fa875d604e67beb444b606b31'),
         ):
             with self.subTest(package=package):
                 base = ROOT / package / 'vendor/kicad-webview'

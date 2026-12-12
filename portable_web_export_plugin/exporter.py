@@ -17,10 +17,10 @@ from typing import Iterable
 MAX_INPUT_BYTES = 64 * 1024 * 1024
 SUPPORTED_MODEL_SUFFIXES = {".wrl", ".glb", ".gltf"}
 UNSUPPORTED_MODEL_SUFFIXES = {".step", ".stp", ".iges", ".igs"}
-VIEWER_VERSION = "1.2.6"
-VIEWER_SOURCE_COMMIT = "48a5ee0da7216f09cd6e38de4129bd8c22554877"
-VIEWER_ARCHIVE_SHA256 = "bba4e433e37218ee6a43fd7ce5c465b7e5e1e97a7e05723c06b565e086fe5780"
-EXPORTER_VERSION = "5.2.1"
+VIEWER_VERSION = "2.0.3"
+VIEWER_SOURCE_COMMIT = "bc2c06003c07347ff832fc0e5414deab9b009963"
+VIEWER_ARCHIVE_SHA256 = "869b7e070f0e9199fd22b5834640d63b7d40538fa875d604e67beb444b606b31"
+EXPORTER_VERSION = "5.3.0"
 
 
 @dataclass(frozen=True)
@@ -508,9 +508,12 @@ def _render_html(viewer_script: str, notices: str, files: list[dict], manifest: 
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; worker-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>{safe_title} · WayriCAD review</title>
 <style>{_SHELL_CSS}</style></head><body>
-<header><div><strong>{safe_title}</strong><span>Revision {manifest['revisionId']} · {manifest['generatedAt']}</span></div><nav id="tabs" aria-label="Views"></nav><button id="toggle-props" title="Toggle component &amp; net properties (i)">ⓘ Properties</button><button id="toggle-sidebar" title="Toggle project sidebar">Sidebar</button><button id="about" title="License, source and storage details">About</button></header>
+<header><div><strong>{safe_title}</strong><span>Revision {manifest['revisionId']} · {manifest['generatedAt']}</span></div><nav id="tabs" aria-label="Views"></nav><button id="results-toggle" aria-expanded="false" aria-controls="saved-results">Results</button><button id="toggle-props" title="Toggle component &amp; net properties (i)">ⓘ Properties</button><button id="toggle-sidebar" title="Toggle project sidebar">Sidebar</button><button id="about" title="License, source and storage details">About</button></header>
 <main class="sidebar-collapsed"><aside><form id="inspect-search"><label>Exact saved identity<select id="inspect-kind" aria-label="Identity type"><option value="part">Part reference / UUID</option><option value="net">Net name / ID</option></select><input id="inspect-query" type="search" aria-label="Exact part reference or net name" autocomplete="off" maxlength="4096"></label><button id="inspect-find" type="submit" disabled>Locate</button><p id="lookup-status" role="status"></p></form><label class="search" id="bom-filter">Filter BoM<input id="search" type="search" placeholder="Reference, value, footprint"></label><section id="hierarchy"><h2>Sheets</h2><div id="sheets"></div></section><section><h2>Selection</h2><div id="selection">Nothing selected</div></section><section><h2>Progress</h2><div id="progress"></div></section></aside>
-<section id="workspace"><div id="viewer" aria-label="Interactive KiCad viewer"></div><section id="bom" hidden><div class="toolbar"><label>Rows <select id="bom-mode"><option value="group">Grouped parts</option><option value="individual">Individual references</option></select></label><button id="backup">Export progress JSON</button><label class="file-button">Import progress JSON<input id="restore" type="file" accept="application/json,.json"></label><label><input id="migrate" type="checkbox"> Allow explicit revision migration</label></div><div class="table-wrap"><table><thead id="bom-head"></thead><tbody id="bom-body"></tbody></table></div><p class="hint">Individual edits save immediately. Group edits are staged until <b>Apply group</b> is pressed and then update every reference in that row.</p></section></section></main>
+<section id="workspace"><section id="saved-results" hidden>
+<div class="toolbar"><label>Quick PI, SI or Therm <input id="result-file" type="file" accept=".json,application/json"></label>
+<button id="result-clear">Clear</button><span role="status" id="result-info">Open a local Pocket KiVi JSON. Data stays in memory.</span></div>
+<div id="result-view"></div></section><div id="viewer" aria-label="Interactive KiCad viewer"></div><section id="bom" hidden><div class="toolbar"><label>Rows <select id="bom-mode"><option value="group">Grouped parts</option><option value="individual">Individual references</option></select></label><button id="backup">Export progress JSON</button><label class="file-button">Import progress JSON<input id="restore" type="file" accept="application/json,.json"></label><label><input id="migrate" type="checkbox"> Allow explicit revision migration</label></div><div class="table-wrap"><table><thead id="bom-head"></thead><tbody id="bom-body"></tbody></table></div><p class="hint">Individual edits save immediately. Group edits are staged until <b>Apply group</b> is pressed and then update every reference in that row.</p></section></section></main>
 <footer><span id="status">Opening bundled design…</span><span>Read-only KiCad data · tracking stays in this browser unless exported</span></footer>
 <dialog id="about-dialog"><form method="dialog"><button class="close">Close</button><h1>Portable Web Export</h1><p>This HTML contains the selected saved design files and the viewer. It makes no network requests. Procurement and assembly progress is stored in browser local storage under this exact project and revision. Editing progress does not rewrite this downloaded HTML file.</p><dl><dt>Document ID</dt><dd>{manifest['documentId']}</dd><dt>Project ID</dt><dd>{manifest['projectId']}</dd><dt>Revision ID</dt><dd>{manifest['revisionId']}</dd><dt>Generated UTC</dt><dd>{manifest['generatedAt']}</dd><dt>Exporter</dt><dd>{manifest['exporter']}</dd><dt>Viewer</dt><dd>{manifest['viewer']}</dd></dl><details><summary>Embedded source hashes</summary><pre>{html.escape(json.dumps(manifest['sourceFiles'], indent=2))}</pre></details><pre>{html.escape(notices)}</pre></form></dialog>
 <script type="application/json" id="wayricad-export-metadata">{_json_script(manifest)}</script>
@@ -528,6 +531,10 @@ _SHELL_CSS = r'''
 
 _SHELL_CSS += r'''
 html,body{height:100vh;overflow:hidden}main.sidebar-collapsed{grid-template-columns:1fr;grid-template-rows:1fr}main.sidebar-collapsed aside{display:none}#workspace{width:100%;height:100%;display:flex;flex-direction:column}#viewer{flex:1 1 auto;min-height:0}@media(max-width:760px){main.sidebar-collapsed{grid-template-columns:1fr;grid-template-rows:1fr}}
+#saved-results{background:var(--panel);overflow:auto;resize:vertical;height:42%;min-height:100px;max-height:80%;border-bottom:2px solid var(--accent)}
+#result-view:not(:empty){height:480px;min-width:280px}
+#result-file{max-width:100%}#result-info{overflow-wrap:anywhere}
+@media(max-width:920px){header{flex-wrap:wrap;gap:5px}header nav{order:2;flex-basis:100%}}
 #inspect-search label,#inspect-search input,#inspect-search select{display:block;width:100%}#inspect-search input,#inspect-search select{margin:5px 0}#inspect-search button{width:100%}#lookup-status{font-size:12px;overflow-wrap:anywhere}#selection{overflow-wrap:anywhere}header>div{overflow-wrap:anywhere;max-width:45%}@media(max-width:760px){aside{display:block;max-height:250px}header>div{max-width:100%}}
 '''
 
@@ -538,6 +545,42 @@ const ASSET_PATHS=[...MODEL_BY_NAME.keys()];const loadModelAsset=async(p)=>{cons
 const files=BUNDLED.filter(f=>!f.path.startsWith('models/')).map(decode),status=document.querySelector('#status'),viewerEl=document.querySelector('#viewer'),bomEl=document.querySelector('#bom');
 const viewer=new KiCadWebView.Viewer('#viewer',{theme:'dark',inspectOnSelect:false,loadAsset:loadModelAsset,assetPaths:ASSET_PATHS});let activeTab='',selectedId='';
 const review=WayriCADPortableReview;let navigation=0,disposed=false;
+const resultsToggle=document.querySelector('#results-toggle');
+const resultsPanel=document.querySelector('#saved-results');
+const resultsFile=document.querySelector('#result-file');
+const resultInfo=document.querySelector('#result-info');
+let resultsViewer=null, resultRequest=0;
+resultsToggle.onclick=()=>{
+  resultsPanel.hidden=!resultsPanel.hidden;
+  resultsToggle.setAttribute('aria-expanded',String(!resultsPanel.hidden));
+  resultsToggle.classList.toggle('active',!resultsPanel.hidden);
+  if(resultsPanel.hidden) resultsViewer?.setBoardOverlay(false);
+  window.dispatchEvent(new Event('resize'));
+};
+document.querySelector('#result-clear').onclick=()=>{
+  resultRequest++;
+  resultsViewer?.clear();
+  resultInfo.textContent='Result cleared.';
+};
+resultsFile.onchange=async()=>{
+  const file=resultsFile.files[0];
+  if(!file)return;
+  resultsFile.value='';
+  const ticket=++resultRequest;
+  resultsViewer?.clear();
+  resultInfo.textContent='Reading local results…';
+  try{
+    if(file.size>64*1024*1024)throw Error('Result exceeds 64 MiB.');
+    const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    if(disposed||ticket!==resultRequest)return;
+    resultsViewer??=new KiCadWebView.WayriCADResultsViewer('#result-view',{theme:'dark',boardViewer:viewer});
+    const ok=await resultsViewer.load(raw,{path:file.name});
+    if(disposed||ticket!==resultRequest)return;
+    resultInfo.textContent=ok?file.name+' · Check the source badge before enabling the overlay.':'Unsupported or invalid result.';
+  }catch(error){
+    if(!disposed&&ticket===resultRequest)resultInfo.textContent=error.message;
+  }
+};
 const componentById=new Map(MANIFEST.components.map(c=>[c.id,c]));
 const emptyState=()=>({schema:1,projectId:MANIFEST.projectId,revisionId:MANIFEST.revisionId,updated:new Date().toISOString(),components:{}});
 let progress=emptyState();try{const saved=localStorage.getItem(MANIFEST.storageKey);if(saved){const parsed=JSON.parse(saved);if(parsed.schema===1&&parsed.projectId===MANIFEST.projectId&&parsed.revisionId===MANIFEST.revisionId)progress={...emptyState(),components:review.trackingRows(parsed.components,MANIFEST.components)};}}catch(error){status.textContent='Browser storage is unavailable or invalid; use progress JSON backup.';}
@@ -567,5 +610,5 @@ function renderBom(){const grouped=document.querySelector('#bom-mode').value==='
 document.querySelector('#search').oninput=()=>{if(activeTab==='bom')renderBom();};document.querySelector('#bom-mode').onchange=renderBom;
 document.querySelector('#backup').onclick=()=>{const blob=new Blob([JSON.stringify(progress,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`${MANIFEST.title}-${MANIFEST.revisionId}-progress.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);};
 document.querySelector('#restore').onchange=async event=>{try{const file=event.target.files[0];if(!file||file.size>8*1024*1024)throw Error('Choose a progress JSON file up to 8 MiB.');const imported=JSON.parse(await file.text());if(imported.schema!==1)throw Error('Unsupported progress schema.');if(imported.projectId!==MANIFEST.projectId)throw Error('This backup belongs to a different project.');const migrating=imported.revisionId!==MANIFEST.revisionId;if(migrating&&!document.querySelector('#migrate').checked)throw Error('Revision differs. Enable explicit revision migration to import matching stable component identities.');const next=emptyState();next.components=review.trackingRows(imported.components,MANIFEST.components);progress=next;save();renderBom();status.textContent=migrating?'Imported matching identities from another revision; review all migrated rows.':'Progress backup restored.';}catch(error){status.textContent='Import rejected: '+error.message;}finally{event.target.value='';}};
-const tpBtn=document.querySelector('#toggle-props');if(tpBtn)tpBtn.onclick=()=>{if(typeof viewer.setInspectorOpen==='function'&&viewer.inspector){const nx=!viewer.inspector.isOpen();viewer.setInspectorOpen(nx);tpBtn.classList.toggle('active',nx);return;}const ib=viewerEl.shadowRoot?.querySelector('button[aria-expanded]');if(ib){ib.click();tpBtn.classList.toggle('active',ib.getAttribute('aria-expanded')==='true');}};const tsBtn=document.querySelector('#toggle-sidebar');if(tsBtn)tsBtn.onclick=()=>{document.querySelector('main').classList.toggle('sidebar-collapsed');window.dispatchEvent(new Event('resize'));};document.querySelector('#about').onclick=()=>document.querySelector('#about-dialog').showModal();renderSummary();window.addEventListener('pagehide',()=>{disposed=true;navigation++;projectTree?.dispose();viewer.dispose();},{once:true});
+const tpBtn=document.querySelector('#toggle-props');if(tpBtn)tpBtn.onclick=()=>{if(typeof viewer.setInspectorOpen==='function'&&viewer.inspector){const nx=!viewer.inspector.isOpen();viewer.setInspectorOpen(nx);tpBtn.classList.toggle('active',nx);return;}const ib=viewerEl.shadowRoot?.querySelector('button[aria-expanded]');if(ib){ib.click();tpBtn.classList.toggle('active',ib.getAttribute('aria-expanded')==='true');}};const tsBtn=document.querySelector('#toggle-sidebar');if(tsBtn)tsBtn.onclick=()=>{document.querySelector('main').classList.toggle('sidebar-collapsed');window.dispatchEvent(new Event('resize'));};document.querySelector('#about').onclick=()=>document.querySelector('#about-dialog').showModal();renderSummary();window.addEventListener('pagehide',()=>{disposed=true;navigation++;resultsViewer?.dispose();projectTree?.dispose();viewer.dispose();},{once:true});
 '''

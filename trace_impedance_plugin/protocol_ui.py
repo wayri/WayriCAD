@@ -40,15 +40,61 @@ def scan_saved(board,request,cancelled,timeout=300):
     return result
 
 
+def review_key(row):
+    priority = {'outside_target': 0, 'unresolved': 1, 'needs_review': 2}
+    worst = row.get('impedance_summary', {}).get('worst')
+    return (priority.get(row['status'], 3), -abs(worst['deviation_pct']) if worst else 1,
+            row['net'].casefold())
+
+
+def review_columns(row):
+    summary = row.get('impedance_summary', {})
+    worst = summary.get('worst')
+    coverage = (f"{summary['evaluated']}/{summary['extracted_tracks']}"
+                if summary.get('extracted_tracks') else '—')
+    if not worst:
+        return '—', '—', coverage, '—'
+    return (f"{worst['deviation_pct']:+.2f}%",
+            f"{worst['measured_ohm']:.4g} / {worst['target_ohm']:.4g}",
+            coverage, worst.get('layer') or '—')
+
+
+def review_details(row):
+    worst = row['impedance_summary']['worst']
+    lines = [f"{row['net']} · {row['profile_id']} · {row['status']}"]
+    if worst:
+        delta, estimates, coverage, layer = review_columns(row)
+        lines.append(f"Worst section {worst['section_id']} on {layer}   {estimates} Ω   {delta}")
+        lines.append(f"{coverage} extracted track/arc sections assessed, "
+                     f"{row['impedance_summary']['outside']} outside target.")
+    for issue in row['issues']:
+        location = ' · '.join(str(x) for x in (issue.get('layer'), issue.get('section_id')) if x)
+        lines.append(f"{location}  {issue['message']}  {issue['suggestion']}".strip())
+    for check in row['checks']:
+        if check['check'] == 'section_impedance':
+            estimate = (f"{check['measured_ohm']:.5g} Ω ({check['deviation_pct']:+.2f}%)"
+                        if 'deviation_pct' in check else 'Unknown')
+            lines.append(f"{check.get('layer') or '—'}   {check['section_id']}   {estimate}")
+    return '\n'.join(lines)
+
+
 def report_html(document):
     from html import escape
     rows=[]
-    for finding in document['result']['findings']:
+    for finding in sorted(document['result']['findings'], key=review_key):
         issues=''.join('<li><b>'+escape(issue['code'])+'</b>: '+escape(issue['message'])+'<br>'+escape(issue['suggestion'])+'</li>' for issue in finding['issues'])
         checks='<details><summary>Section checks, targets and estimates (ohm)</summary><pre>'+escape(json.dumps(finding.get('checks',[]),indent=2))+'</pre></details>'
-        rows.append('<tr><td>'+escape(finding['net'])+'</td><td>'+escape(finding['profile_id'])+'</td><td>'+escape(finding['status'])+'</td><td><ul>'+issues+'</ul>'+checks+'</td></tr>')
+        worst = finding.get('impedance_summary', {}).get('worst')
+        overview = ''.join('<td>'+escape(x)+'</td>' for x in review_columns(finding))
+        if worst:
+            overview += '<td>'+escape(str(worst['section_id']))+'</td>'
+        else:
+            overview += '<td>—</td>'
+        rows.append('<tr><td>'+escape(finding['net'])+'</td><td>'+escape(finding['profile_id'])+'</td><td>'+escape(finding['status'])+'</td>'+overview+'<td><ul>'+issues+'</ul>'+checks+'</td></tr>')
     metadata='<p>Generated UTC: '+escape(document.get('generated_utc','Not recorded'))+'; schema: '+escape(document['result'].get('schema','Not recorded'))+'</p>'
-    return '<!doctype html><meta charset="utf-8"><title>RLC protocol screen</title><style>body{font:15px system-ui;max-width:1400px;margin:24px auto;padding:12px}td,th{border-bottom:1px solid #ccd4da;padding:10px;text-align:left;vertical-align:top}table{border-collapse:collapse;width:100%}</style><h1>RLC protocol discovery and screening</h1><p>Read-only screening, not protocol compliance. Fuzzy matches require review. Differential coupling and device-specific timing remain unresolved where unsupported.</p>'+metadata+'<p>Source SHA-256: '+escape(document['board_sha256'])+'</p><table><thead><tr><th>Net</th><th>Candidate</th><th>Result</th><th>Evidence and corrective suggestions</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table>'
+    if document['result'].get('status') == 'incomplete':
+        metadata += '<p><strong>Incomplete extraction.</strong> Section counts exclude omitted copper.</p>'
+    return '<!doctype html><meta charset="utf-8"><title>RLC protocol screen</title><style>body{font:15px system-ui;max-width:1400px;margin:24px auto;padding:12px}td,th{border-bottom:1px solid #ccd4da;padding:10px;text-align:left;vertical-align:top}table{border-collapse:collapse;width:100%}</style><h1>RLC protocol discovery and screening</h1><p>Read-only screening, not protocol compliance. Fuzzy matches require review. Differential coupling and device-specific timing remain unresolved where unsupported.</p>'+metadata+'<p>Source SHA-256: '+escape(document['board_sha256'])+'</p><table><thead><tr><th>Net</th><th>Candidate</th><th>Result</th><th>Worst Δ</th><th>Z₀ / target (Ω)</th><th>Checked / extracted tracks</th><th>Layer</th><th>Worst section</th><th>Evidence and corrective suggestions</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table>'
 
 
 def export_report(path,document):
@@ -93,7 +139,7 @@ def create_protocol_frame(parent):
             settings.GetPane().SetSizer(inner);settings.Bind(wx.EVT_COLLAPSIBLEPANE_CHANGED,lambda e:panel.Layout());layout.Add(settings,0,wx.EXPAND|wx.ALL,5)
             self.status=wx.StaticText(panel,label='Saved-board scan. Protocol identity and nominal targets are screening assumptions, not compliance.');layout.Add(self.status,0,wx.EXPAND|wx.ALL,6)
             self.table=wx.ListCtrl(panel,style=wx.LC_REPORT|wx.LC_SINGLE_SEL)
-            for i,(name,width) in enumerate([('Net',300),('Protocol',130),('Confidence',95),('Mate',230),('Status',165)]):self.table.InsertColumn(i,name,width=width)
+            for i,(name,width) in enumerate([('Net',190),('Status',165),('Worst Δ',90),('Z₀ / target (Ω)',125),('Checked / tracks',132),('Layer',90),('Protocol',110),('Confidence',95),('Mate',180)]):self.table.InsertColumn(i,name,width=width)
             self.table.Bind(wx.EVT_LIST_ITEM_SELECTED,self.on_select);self.table.Bind(wx.EVT_LIST_ITEM_ACTIVATED,self.on_activate)
             self.table.Bind(wx.EVT_LIST_COL_CLICK,self.on_sort);layout.Add(self.table,1,wx.EXPAND|wx.ALL,5)
             self.details=wx.TextCtrl(panel,style=wx.TE_MULTILINE|wx.TE_READONLY,size=(-1,170));layout.Add(self.details,0,wx.EXPAND|wx.ALL,5)
@@ -116,18 +162,30 @@ def create_protocol_frame(parent):
             except Exception as exc:self.status.SetLabel(str(exc))
         def finished(self,document,error):
             if error:self.status.SetLabel(error);self.buttons();return
-            self.document=document;self.rows=list(document['result']['findings']);self.populate()
-            self.status.SetLabel(f"{len(self.rows)} candidates; {sum(r['status']=='outside_target' for r in self.rows)} outside target; {sum(r['status'] in ('needs_review','unresolved') for r in self.rows)} need review. No protocol compliance pass is implied.");self.buttons()
+            self.document=document;self.rows=sorted(document['result']['findings'], key=review_key);self.populate()
+            notice = 'Incomplete extraction. ' if document['result'].get('status') == 'incomplete' else ''
+            self.status.SetLabel(f"{notice}{len(self.rows)} candidates; {sum(r['status']=='outside_target' for r in self.rows)} outside target; {sum(r['status'] in ('needs_review','unresolved') for r in self.rows)} need review. No protocol compliance pass is implied.");self.buttons()
         def populate(self):
             self.table.DeleteAllItems()
             for row in self.rows:
                 i=self.table.InsertItem(self.table.GetItemCount(),row['net'])
-                for col,value in enumerate((row['profile_id'],f"{row['confidence']:.0%}",row.get('mate') or 'Unknown',row['status']),1):self.table.SetItem(i,col,str(value))
+                for col,value in enumerate((row['status'],*review_columns(row),row['profile_id'],f"{row['confidence']:.0%}",row.get('mate') or 'Unknown'),1):self.table.SetItem(i,col,str(value))
         def on_sort(self,event):
-            key=('net','profile_id','confidence','mate','status')[event.GetColumn()]
-            self.sort_reverse=not self.sort_reverse;self.rows.sort(key=lambda r:r.get(key) or '',reverse=self.sort_reverse);self.populate()
+            column = event.GetColumn()
+            def key(row):
+                summary = row['impedance_summary']
+                worst = summary['worst'] or {}
+                return (row['net'], row['status'], abs(worst.get('deviation_pct', 0)),
+                        worst.get('measured_ohm', 0), summary['evaluated'] / max(1, summary['extracted_tracks']),
+                        worst.get('layer') or '', row['profile_id'], row['confidence'], row.get('mate') or '')[column]
+            self.sort_reverse = not self.sort_reverse
+            self.rows.sort(key=key, reverse=self.sort_reverse)
+            if column in (2, 3, 4, 5):
+                self.rows.sort(key=lambda r: not r['impedance_summary']['worst'])
+            self.details.Clear()
+            self.populate()
         def on_select(self,event):
-            row=self.rows[event.GetIndex()];self.details.SetValue(json.dumps(row,indent=2,ensure_ascii=False))
+            row=self.rows[event.GetIndex()];self.details.SetValue(review_details(row))
         def on_activate(self,event):
             row=self.rows[event.GetIndex()]
             try:verify_sources(self.document['source_files'])

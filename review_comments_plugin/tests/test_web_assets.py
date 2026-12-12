@@ -77,23 +77,24 @@ class WebAssetsTests(unittest.TestCase):
     def test_bundled_release_is_exact_official_distribution_with_notices(self):
         root=Path(__file__).parents[1]/'vendor/kicad-webview'
         pin=json.loads((root/'REVIEW-PIN.json').read_text(encoding='utf-8'))
-        self.assertEqual(pin['version'],'1.1.1')
+        self.assertEqual(pin['version'],'2.0.3')
         self.assertEqual(pin['license'],'MPL-2.0')
-        self.assertEqual(pin['source_commit'],'498790f9280d284ea44d6f3e75f87a696f20193f')
+        self.assertEqual(pin['source_commit'],'bc2c06003c07347ff832fc0e5414deab9b009963')
         self.assertEqual(pin['distribution_kind'],'release')
         for name,record in pin['files'].items():
             data=(root/name).read_bytes()
             self.assertEqual(len(data),record['bytes'])
             self.assertEqual(hashlib.sha256(data).hexdigest(),record['sha256'])
         manifest=asset_manifest(root,linked_models=True)
-        self.assertEqual(len(manifest),9)
+        self.assertEqual(len(manifest),10)
         served=discover_assets(root)
         self.assertEqual(served['web-library/kicad-viewer.mjs'],root/'kivi-viewer.js')
         self.assertNotIn('extension/vendor/spike-board3d.bundle.js',served)
         self.assertNotIn('RELEASE.json',served)
         from review_comments_plugin.web_host import _snapshot
         snapshot=_snapshot(root,Path(__file__).parents[1]/'web')
-        self.assertLess(sum(map(len,snapshot.values())),2*1024*1024)
+        self.assertLess(len(snapshot['vendor/web-library/kicad-viewer.mjs']), 2*1024*1024)
+        self.assertLess(sum(map(len,snapshot.values())), 2300*1024)
         self.assertNotIn(b'extension/repo-models',snapshot['vendor/review-viewer.mjs'])
         self.assertNotIn(b'<script src="vendor/extension/',snapshot['index.html'])
 
@@ -103,8 +104,9 @@ class WebAssetsTests(unittest.TestCase):
         external=self.root/'package'/'dist'
         external.mkdir(parents=True)
         for name in json.loads((bundled/'REVIEW-PIN.json').read_text())['files']:
+            (external/name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(bundled/name,external/name)
-        self.assertEqual(len(asset_manifest(external.parent)),9)
+        self.assertEqual(len(asset_manifest(external.parent)),10)
         (external/'kivi-viewer.js').write_bytes(b'modified')
         with self.assertRaisesRegex(ValueError,'pinned release'):
             asset_manifest(external.parent)
@@ -160,7 +162,7 @@ class WebAssetsTests(unittest.TestCase):
         self.assertEqual(len(discover_assets(root)), len(manifest))
         served = discover_assets(root)
         if served['web-library/kicad-viewer.mjs'].name == 'kivi-viewer.js':
-            self.assertEqual(len(manifest),9)
+            self.assertEqual(len(manifest),10)
             self.assertIn('API-STABILITY.md',served)
         else:
             for name in ('source-loader.mjs','three-runtime.mjs','archive/zip.mjs',

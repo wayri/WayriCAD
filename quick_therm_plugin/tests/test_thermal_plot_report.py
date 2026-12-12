@@ -25,6 +25,15 @@ VIEW={'outline':[{'outer_mm':[[0,0],[10,0],[10,8],[0,8]],'holes_mm':[]}],
 
 
 class ThermalPlotReportTests(unittest.TestCase):
+    def test_chart_preserves_distinct_rows_for_repeated_references(self):
+        first = VIEW['components'][0]
+        cooler = dict(first, id='second', junction_c=29)
+        view = dict(VIEW, components=[*VIEW['components'], cooler])
+        axes = draw_thermal_view(Figure(), view, 'Temperature chart')
+        self.assertEqual([item['id'] for item in axes._wayricad_chart_rows], ['second', 'u1'])
+        self.assertEqual([bar.get_y()+bar.get_height()/2 for bar in axes.patches], [0, 1])
+        self.assertEqual([bar.get_width() for bar in axes.patches], [29, 35])
+
     def test_interactive_data_cannot_close_script_tag(self):
         html = interactive_board_html({**VIEW, 'note': '</script><script>alert(1)</script>'})
         self.assertNotIn('</script><script>alert(1)', html)

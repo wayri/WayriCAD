@@ -6,6 +6,10 @@ Newer saved PCB files use the [shared read-only conversion adapter](../docs/SAVE
 KiCad 10 retains its direct native load path. The KiCad 10 helper is still
 required; unsupported newer-format features are refused without changing sources.
 
+## Compare stored samples
+
+In the saved simulation viewer, click two known samples to mark A and B and read B minus A. The third click starts a new pair. Switching plots or frames clears the markers and retains the probe table. Search for DATA[0..7] to list matching indexed nets, including DATA0 and DATA[0]. The current selection stays pinned.
+
 ## Board viewport
 
 - Use **Analyzed nets** for the solved copper, **Full board** for the saved layout, or **Selected nets → Choose nets** to show several saved nets without changing the simulation. **Dim other nets** adds surrounding copper for context.
@@ -227,6 +231,10 @@ simulation…** opens the chosen complete numerical record read-only without
 solving again. Source evidence and all stored samples remain in the JSON.
 [File workflow, supported setup fields and CLI](../docs/PROJECT_RESULTS.md).
 [AC, transient, electrothermal, batch and PDN setup files](STUDY_SETUP_FILES.md).
+
+Save two runs with **Save simulation**. Open the newer archive with **Load simulation**, then select **Compare runs → Choose baseline**. Compare DC rails with matching source and sink pad groups. Signed changes show the open value minus the baseline. Check the board digest and assumptions before attributing differences to the layout. [Comparison guide](../docs/COMPARE_SAVED_RUNS.md)
+
+The lumped PDN sweep reuses calculated samples and refines up to 32 local impedance peaks. Orange shading marks samples above the ripple/current target. The CSV margin in ohms is target minus magnitude. Negative values exceed the budget. Band endpoints are sampled frequencies, so narrow peaks between samples may still be missed.
 
 **Saved results (updated source):** **Save results** keeps the HTML report and
 complete numerical JSON, plus a portable `.pocket-kivi.json` companion bound to
@@ -1576,3 +1584,7 @@ potential difference, not a transient/AC differential waveform.
 ## Readable copper identifiers
 
 Probe markers, inspector tables and reports use **V1, V2, …** for physical vias, ordered from top to bottom and then left to right in board coordinates. Axial segments of the same extracted via share its V number; the layer span distinguishes their results. Coincident but distinct saved vias remain distinct. **C1, C2, …** identify mesh cells (one-based), not PCB vias or component references. Cell numbers may change when remeshing; V numbers are scoped to the extracted model and may change when the via inventory changes. Full original solver and saved-object identities remain in JSON, with a `display_identifiers` mapping for the short via labels. Selection and cross-probing continue to use the originals.
+
+## Workspace shortcuts
+
+Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.

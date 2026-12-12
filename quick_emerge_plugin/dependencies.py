@@ -27,7 +27,11 @@ MIN_FREE_BYTES = 3 * 1024**3
 # The complete compatibility matrix includes a PML solve and CAD/export readback.
 # Keep an active runtime untouched while a slower candidate finishes this gate.
 QUALIFICATION_TIMEOUT = 1200
-SOLVER_EXTRAS = (f'emsutil>={SUPPORTED_EMSUTIL_VERSION},<1.2', 'ezdxf>=1.4,<2', 'msgpack>=1.1,<2', 'msgpack-numpy>=0.4.8,<0.5')
+# Preferred first-install pair if the metadata API is unavailable. Unlike the
+# legacy manual baseline, this pair must always pass the runtime qualifier.
+PREFERRED_EMERGE_VERSION = '3.0.10'
+PREFERRED_EMSUTIL_VERSION = '1.1.7'
+SOLVER_EXTRAS = ('ezdxf>=1.4,<2', 'msgpack>=1.1,<2', 'msgpack-numpy>=0.4.8,<0.5')
 ENTRY = Path(__file__).with_name('__main__.py')
 _PACKAGE_PROBE = '''
 import importlib.metadata as metadata
@@ -105,7 +109,7 @@ def setup_lock(home):
 
 
 def latest_release():
-    """Include 3.x prereleases while upstream's stable release is still 2.x."""
+    """Prefer a non-yanked stable EMerge release."""
     request = urllib.request.Request('https://pypi.org/pypi/emerge/json',
                                      headers={'User-Agent': 'WayriCAD-Quick-EMerge/0.1'})
     with urllib.request.urlopen(request, timeout=20) as response:
@@ -340,7 +344,11 @@ class DependencyManager:
             try:
                 progress('Checking the latest stable EMerge and compatible emsutil releases…')
                 version = latest_release()
-                emsutil_version=latest_emsutil_release()
+                emsutil_version = latest_emsutil_release()
+                if active:
+                    # A lagging index for one package must not downgrade the other.
+                    version = max(version, active['version'], key=Version)
+                    emsutil_version = max(emsutil_version, active['emsutil_version'], key=Version)
                 if (active and not needs_accelerators and Version(version) <= Version(active['version'])
                         and Version(emsutil_version) <= Version(active['emsutil_version'])):
                     state['checked_at'] = time.time()
@@ -353,10 +361,9 @@ class DependencyManager:
                     state['checked_at'] = time.time()
                     atomic_json(self.home/'active.json', state)
                     return {**active, 'message': f'Update check unavailable; retained {active["version"]}. {exc}'}
-                # Try the tested baseline after a transient metadata lookup failure.
-                version = SUPPORTED_VERSION
-                emsutil_version=SUPPORTED_EMSUTIL_VERSION
-                progress(f'Latest-release lookup failed ({exc}); trying the tested baseline {version}.')
+                version = PREFERRED_EMERGE_VERSION
+                emsutil_version = PREFERRED_EMSUTIL_VERSION
+                progress(f'Latest-release lookup failed ({exc}). Trying EMerge {version} / emsutil {emsutil_version}.')
             if cancel.is_set():
                 raise SetupCancelled('Dependency setup cancelled.')
             if shutil.disk_usage(self.home).free < MIN_FREE_BYTES:
@@ -365,9 +372,7 @@ class DependencyManager:
                 detail = (' Existing runtime requalification failed: '+requalification_error) if requalification_error else ''
                 raise RuntimeError('Solver setup requires at least 3 GiB free for a new environment. Retry requalification or set WAYRICAD_QUICK_EMERGE_HOME to a drive with enough space.'+detail)
             try:
-                candidate = self._install(version, cancel, progress)
-                if Version(candidate['emsutil_version'])<Version(emsutil_version):
-                    raise RuntimeError('Candidate did not install the reviewed latest compatible emsutil release.')
+                candidate = self._install(version, emsutil_version, cancel, progress)
             except Exception as exc:
                 if isinstance(exc, SetupCancelled):
                     raise
@@ -375,10 +380,10 @@ class DependencyManager:
                     state.update(checked_at=time.time(), rejected=[version, emsutil_version, adapter_signature()])
                     atomic_json(self.home/'active.json', state)
                     return {**active, 'message': f'Update rejected; kept EMerge {active["version"]}. {exc}'}
-                if version == SUPPORTED_VERSION:
+                if (version, emsutil_version) == (SUPPORTED_VERSION, SUPPORTED_EMSUTIL_VERSION):
                     raise RuntimeError(f'First-open solver setup failed. Retry setup or select a solver Python manually. {exc}') from exc
                 progress(f'Latest release failed checks ({exc}); installing tested baseline {SUPPORTED_VERSION} instead.')
-                candidate = self._install(SUPPORTED_VERSION, cancel, progress)
+                candidate = self._install(SUPPORTED_VERSION, SUPPORTED_EMSUTIL_VERSION, cancel, progress)
             if cancel.is_set():
                 raise SetupCancelled('Dependency setup cancelled before activation.')
             state = {'schema': 1, 'active': candidate['environment'], 'previous': state.get('active') if active else None,
@@ -386,7 +391,7 @@ class DependencyManager:
             atomic_json(self.home/'active.json', state)
             return {**candidate, 'message': f'EMerge {candidate["version"]} / emsutil {candidate["emsutil_version"]} installed and compatibility checks passed.'}
 
-    def _install(self, version, cancel, progress):
+    def _install(self, version, emsutil_version, cancel, progress):
         if cancel.is_set():
             raise SetupCancelled('Dependency setup cancelled.')
         if shutil.disk_usage(self.home).free < MIN_FREE_BYTES:
@@ -406,7 +411,7 @@ class DependencyManager:
             progress(f'Installing EMerge {version} and its dependencies…')
             run_command([python, '-I', '-X', 'utf8', '-m', 'pip', '--isolated', 'install', '--disable-pip-version-check',
                          '--no-cache-dir', '--only-binary=:all:', '--index-url', 'https://pypi.org/simple',
-                         f'emerge[{extras}]=={version}', *SOLVER_EXTRAS], log=log, cancel=cancel, progress=progress)
+                         f'emerge[{extras}]=={version}', f'emsutil=={emsutil_version}', *SOLVER_EXTRAS], log=log, cancel=cancel, progress=progress)
             run_command([python, '-I', '-X', 'utf8', '-m', 'pip', '--isolated', 'check'], log=log, cancel=cancel,
                         timeout=60, progress=progress)
             progress('Qualifying geometry, solves, fields, radiation and adaptive APIs…')
@@ -415,6 +420,8 @@ class DependencyManager:
             candidate = self._runtime(identifier)
             if candidate is None or candidate['version'] != version:
                 raise RuntimeError('Candidate did not produce a matching compatibility certificate.')
+            if candidate['emsutil_version'] != emsutil_version:
+                raise RuntimeError('Candidate emsutil version differs from the reviewed release.')
             missing = [name for name in expected_solvers if name not in candidate['solver_backends']]
             if missing:
                 certificate = read_certificate(folder/CERTIFICATE_NAME) or {}

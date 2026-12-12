@@ -34,6 +34,35 @@ def message_text(row):
     return IMAGE.sub('Screenshot attached', text).strip() or '(No message text)'
 
 
+def matching_messages(rows, query):
+    """AND search in the current conversation, with explicit design context."""
+    terms = re.findall(r'(?:[^"\s]+|"[^"]*")+', query.casefold())
+    terms = [term.replace('"', '') for term in terms]
+    for row in rows:
+        anchors = row.get('anchors') or []
+        fields = {'from': row['author'].casefold(),
+                  'ref': [str(a.get('reference', '')).casefold() for a in anchors],
+                  'net': [str(a.get('netName', '')).casefold() for a in anchors]}
+        flags = {'context': bool(anchors), 'reply': bool(row.get('parentId')),
+                 'image': bool(IMAGE.search(row['body']))}
+        text = None
+        for term in terms:
+            key, _, value = term.partition(':')
+            if key == 'has' and value in flags:
+                if not flags[value]:
+                    break
+            elif value and key in fields:
+                if value not in fields[key]:
+                    break
+            else:
+                if text is None:
+                    text = ' '.join((row['body'], row['author'], json.dumps(anchors, ensure_ascii=False))).casefold()
+                if term not in text:
+                    break
+        else:
+            yield row
+
+
 def reply_header(row, rows):
     """Describe the immediate parent without guessing after deletion/ambiguity."""
     identifier = row.get('parentId')
@@ -318,7 +347,8 @@ class ConversationPane(ReviewPane):
         from .search_ui import ReviewSearch
         self.search = ReviewSearch(panel)
         self.search.SetDescriptiveText('Search people, references, nets and messages')
-        self.search.Bind(wx.EVT_TEXT, lambda event: self.populate())
+        self.search.Bind(wx.EVT_TEXT, self.search_changed)
+        self.search.SetToolTip('Combine words or quoted phrases with from:alice, ref:J2, net:GND, has:context, has:reply or has:image')
         utility.Add(self.search, 1, wx.RIGHT | wx.EXPAND, 8)
         utility.Add(ActionButton(panel, 'Filters', self.toggle_filters, compact=True), 0)
         main.Add(utility, 0, wx.EXPAND | wx.BOTTOM, 10)
@@ -590,6 +620,10 @@ class ConversationPane(ReviewPane):
             else:event.Skip()
         else:event.Skip()
 
+    def search_changed(self, event=None):
+        self.window_start = None
+        self.populate()
+
     def filters_changed(self, event=None):
         self.window_start, self.render_signature = None, None
         self.populate(force=True)
@@ -796,11 +830,10 @@ class ConversationPane(ReviewPane):
         all_rows = self.session.rows
         from .thread_layout import flat_threads
         rows = flat_threads(self.thread_rows(all_rows))
-        for row in rows:
-            if row.get('parentId'):
-                row['replyLabel'] = reply_header(row, all_rows)
         self.reply_counts = {}
+        by_id = {}
         for row in all_rows:
+            by_id.setdefault(row['id'], []).append(row)
             if row.get('parentId'):self.reply_counts[row['parentId']] = self.reply_counts.get(row['parentId'], 0) + 1
         selected = self.author_filter.GetSelection()
         author = self._author_names[selected-1] if 0 < selected <= len(self._author_names) else None
@@ -814,16 +847,19 @@ class ConversationPane(ReviewPane):
         if self.anchored_filter.GetValue():rows = [row for row in rows if row.get('anchors')]
         query = self.search.GetValue().strip().casefold()
         if query:
-            rows = [r for r in rows if query in (r['body'] + ' ' + r['author'] + ' ' + json.dumps(r.get('anchors', []))).casefold()]
+            rows = list(matching_messages(rows, query))
+        for row in rows:
+            if row.get('parentId'):
+                row['replyLabel'] = reply_header(row, by_id.get(row['parentId'], ()))
         filtering = bool(query or author or self.anchored_filter.GetValue())
         self.clear_filter_button.Enable(filtering)
         root = next((row for row in all_rows if row['id'] == self.thread_root), None)
         self.thread_banner.Show(root is not None)
         self.thread_label.SetLabel(('Thread · ' + root['author'] + ' · ' + message_text(root).replace('\n', ' ')[:90]) if root else '')
-        self.search.SetDescriptiveText('Search this thread' if root else 'Search people, references, nets and messages')
+        self.search.SetDescriptiveText('Search this thread' if root else 'Search messages · ref:J2  net:GND  from:alice')
         self.composer.update_state()
         self.Layout()
-        signature = hashlib.sha256(json.dumps([rows, sorted(self.highlighted_authors), self.window_start, self.thread_root, query, author, self.anchored_filter.GetValue()], sort_keys=True).encode()).hexdigest()
+        signature = hashlib.sha256(json.dumps([rows, self.reply_counts, sorted(self.highlighted_authors), self.window_start, self.thread_root, query, author, self.anchored_filter.GetValue()], sort_keys=True).encode()).hexdigest()
         self.status.SetLabel(self.session.status + '  ·  ' + str(len(rows)) + (' matches' if filtering else ' messages')
                             + (' in this thread' if root else '')
                             + ('  ·  ' + short_time(self.session.synced_at) if self.session.synced_at else ''))

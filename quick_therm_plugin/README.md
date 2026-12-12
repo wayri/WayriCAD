@@ -2,6 +2,14 @@
 
 [Web quick start for KiCad PCB thermal simulation](https://wayri.github.io/wayricad/quicktherm/)
 
+## Compare stored samples
+
+In the saved simulation viewer, click two known samples to mark A and B and read B minus A. The third click starts a new pair. Switching plots or frames clears the markers and retains the probe table.
+
+## Junction headroom in reports
+
+Enter or map minimum and maximum junction limits on Components, then export the report. Mapped junction limits are ranked by the smaller available margin (Tj minus minimum or maximum minus Tj). A negative margin in kelvin means a violation. For transient studies, review the worst stored margin, its time, the first sampled violation and frame coverage per part. A violation at any stored frame flags the report even after cooldown. Missing junction data, body-only estimates and invalid limits cannot establish compliance. Shorter frame intervals may reveal missed excursions. This report check leaves the steady-state checks in the JSON and CLI unchanged.
+
 ## Quick start
 
 1. Open **Components** and enter dissipated watts for the heat-producing parts.
@@ -162,6 +170,8 @@ and folder chooser starting in the saved PCB project directory; **Load
 simulation…** opens the chosen complete numerical record read-only without
 solving again. Source evidence and all stored samples remain in the JSON.
 [File workflow, supported setup fields and CLI](../docs/PROJECT_RESULTS.md).
+
+Save two runs with **Save simulation**. Open the newer archive with **Load simulation**, then select **Compare runs → Choose baseline**. Compare converged thermal networks or completed transients at matching frame times. Signed changes show the open value minus the baseline. Check the board digest and assumptions before attributing differences to the layout. [Comparison guide](../docs/COMPARE_SAVED_RUNS.md)
 
 **Saved results (updated source):** **Save results** writes HTML, complete
 numerical JSON and a portable `.pocket-kivi.json` companion. Available computed
@@ -704,3 +714,7 @@ Drag the divider beside Setup or Details to resize that sidebar. Both sidebars c
 Export report now offers HTML and PDF. PDF saves a printable companion together with HTML and complete numerical JSON; interactive views remain available in HTML. Reports place plots and data under recorded net/path scope, list full source paths, and identify grouped endpoints by reference and pin number. Series stages retain their declared order and models; absent connectivity stays Unknown.
 
 Use [the common report workflow](../wayricad_runtime/REPORTS.md) to save HTML as PDF, or render this tool's saved JSON as readable HTML/PDF tables. The direct PDF exporter retains text, tables and embedded PNG/JPEG figures; interactive-only views are listed explicitly and remain available in HTML. Install the optional `reports` extra only in the interpreter performing PDF export.
+
+## Workspace shortcuts
+
+Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.

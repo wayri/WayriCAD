@@ -24,6 +24,18 @@ class UITests(unittest.TestCase):
         self.frame.Show();wx.Yield()
     def tearDown(self):
         self.warning.stop();self.frame.Destroy();wx.Yield();self.fixture.tearDown()
+    def test_cancel_progress_releases_parent_and_keeps_apply_disabled(self):
+        from trace_refiner_plugin.ui import ReviewProgress
+        dialog = ReviewProgress(self.frame, 'Review', 'Reading routing')
+        try:
+            self.assertFalse(self.frame.IsEnabled())
+            dialog.stop(None)
+            self.assertFalse(dialog.pulse('Next'))
+        finally:
+            dialog.finish()
+        self.assertTrue(self.frame.IsEnabled())
+        self.assertFalse(self.frame.apply_button.IsEnabled())
+
     def test_resize_and_drag_review_panes(self):
         self.frame.SetSize((1024,720));self.frame.Show();wx.Yield()
         for splitter in (self.frame.settings_splitter,self.frame.results_splitter):

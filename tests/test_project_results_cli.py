@@ -120,3 +120,25 @@ def test_named_output_overwrite_needs_explicit_flag_and_never_replaces_input(tmp
     assert status==0 and not error and library.KEY in output.read_text()
     status,_,error=invoke(tmp_path,['save',source,'--plugin','quick-pi','--output',source,'--overwrite'],capsys)
     assert status==2 and 'overwrite' in error and source.read_bytes()==before
+
+
+def test_compare_archives(tmp_path, capsys):
+    board = tmp_path / 'board.kicad_pcb'
+    board.write_bytes(b'example')
+    digest = hashlib.sha256(board.read_bytes()).hexdigest()
+    evidence = dict(board_path=board, source_sha256=digest, source_state='saved',
+                    tool='Quick SI', version='1.2')
+    binding = dict(net_name='CLK', source='U1.1', sink='U2.1')
+    bundle = dict(source_path=board.name, source_sha256=digest, status='SCREENED',
+                  endpoint_bindings=binding, inputs=dict(frequency_mhz=50),
+                  delay_source='line', z0_source='line',
+                  path=dict(net_name='CLK', start_pad='U1.1', end_pad='U2.1'))
+    records = []
+    for delay in (1.25, 1.5):
+        receipt = library.save_result(tmp_path, 'quick-si', dict(bundle, delay_ns=delay),
+                                      pocket_kivi=evidence)
+        records.append(receipt['relative_path'])
+    status, result, error = invoke(tmp_path, ['compare', *records], capsys)
+    assert status == 0, error
+    metric = next(r for r in result['metrics'] if r['metric'] == 'One-way delay')
+    assert metric['unit'] == 'ps' and metric['delta'] == 250

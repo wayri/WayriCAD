@@ -1,8 +1,16 @@
-# Core embed API 1.0
+# API stability and upgrades
 
-KiCad WebView 1.0.0 establishes the documented core embed API as version `1.0`. Use the package entry points and shipped declarations; internal renderer globals, source-module internals and generated chunk filenames are not public contracts.
+KiCad WebView **2.0.0** is the SDK release covered by this guide. Its stable core embed contract is **1.0**, reported by `EMBED_API_VERSION`. For integrations, pin the SDK version and use the [public package entry points and declarations](PUBLIC-API.md). The [website API reference](https://wayri.github.io/kicad-webview/docs/api/) includes browser examples. Renderer internals and generated chunk names can change between releases.
 
-Within 1.x, removing or incompatibly changing a documented stable method, option, event or typed core export requires a new major version. Minor releases can add backward-compatible capabilities; patch releases can correct bugs. Rendering fidelity, diagnostics and bounded input validation can improve without preserving an earlier incorrect picture or accepting malformed files.
+For the stable core API, removing or incompatibly changing a documented stable method, option, event or typed core export requires a new major version. Minor releases can add backward-compatible capabilities; patch releases can correct bugs. Rendering fidelity, diagnostics and bounded input validation can improve without preserving an earlier incorrect picture or accepting malformed files.
+
+## Upgrading to 2.0.0
+
+The workspace and preview command are additive. `EMBED_API_VERSION` still reports `1.0`. Existing `Viewer` and `ProjectViewer` integrations can keep their mounts, options and view-state payloads. Choose `WorkspaceViewer` for the new ribbon, BoM tab, simulation panel and trusted display commands. See the [workspace guide](WORKSPACE.md).
+
+## Upgrading from 1.0 or 1.1
+
+The core contract remains `1.0`. Version 1.2.7 includes project review panels, compact hierarchy navigation, and support for saved worksheet templates and PCB outlines. The full entry exposes `attachReviewPanel` and `parseReview`. Standalone HTML supports read-only review data. A writable host provides its own send adapter. See the [review API](PUBLIC-API.md#review-comments) and [worksheet and outline API](PUBLIC-API.md#worksheets-and-pcb-outlines).
 
 ## Upgrading from 0.8.0
 
@@ -25,7 +33,7 @@ Classic scripts, ES modules, the lightweight entry point, iframes and self-conta
 MPL-2.0 permits free use, including commercially. Paid integration, customization, maintenance and support are optional. Hardware examples and third-party model assets retain separate terms and attribution.
 
 
-## Upgrading from 1.0.0 to the 1.1.0 candidate
+## Layer presets, saved views and expansion
 
 The core API identifier remains `1.0`. Layer preset/state types add `overview` and `preset`; manual edits, focus, restore and source replacement clear explicit preset state. Overview is offered only for 2D PCB.
 
@@ -40,4 +48,4 @@ await restoreViewState(viewers, state, {
 
 `setExpand(amount)` remains animated. The additive `{animate:false}` option immediately restores a pose and cancels pending expansion frames. Read-only memory counters are available through `getRenderStats()`; they are renderer estimates/counters, not total process memory. Input acceptance ceilings are unchanged.
 
-This candidate is not yet available from npm/CDNs. Continue pinning published 1.0.0 until 1.1.0 is published and verified.
+For version-pinned browser URLs and installation examples, see the [quick start](https://wayri.github.io/kicad-webview/docs/quick-start/). Subsequent source changes and site-specific demo controls have their own compatibility boundaries.

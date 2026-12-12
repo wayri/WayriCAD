@@ -85,6 +85,12 @@ ADVANCED_FIELDS = (
     _f('thermal_step_s', 'Transient time step', 1, unit='s', studies=('thermal', 'driven'), group='Thermal'),
     _f('density_kg_m3', 'Substrate density', 1850, unit='kg/m3', studies=('thermal', 'driven'), group='Thermal'),
     _f('specific_heat_j_kgk', 'Substrate specific heat', 1000, unit='J/(kg K)', studies=('thermal', 'driven'), group='Thermal'),
+    _f('optimization_goal', 'Refinement goal', 'worst_band', 'choice', choices=('worst_band', 'target_match', 'coarsen_mesh', 'target_then_coarsen'), studies=('optimization',), group='Optimization'),
+    _f('target_hz', 'Match frequency (0 = middle sample)', 0, unit='Hz', studies=('optimization',), group='Optimization'),
+    _f('target_return_loss_db', 'Minimum return loss', 15, unit='dB', studies=('optimization',), group='Optimization'),
+    _f('mesh_edge_factor', 'Edge size multiplier per trial', 1.35, studies=('optimization',), group='Optimization'),
+    _f('mesh_trials', 'Additional mesh solves', 2, 'integer', studies=('optimization',), group='Optimization'),
+    _f('mesh_delta_s', 'Maximum complex S difference', 0.02, studies=('optimization',), group='Optimization'),
     _f('optimize_parameter', 'Optimized template dimension', 'line_width_mm', 'choice', choices=('line_width_mm', 'line_length_mm', 'patch_width_mm', 'patch_length_mm', 'inset_length_mm'), studies=('optimization',), group='Optimization'),
     _f('optimize_min_mm', 'Dimension lower bound', 1, unit='mm', studies=('optimization',), group='Optimization'),
     _f('optimize_max_mm', 'Dimension upper bound', 4, unit='mm', studies=('optimization',), group='Optimization'),
@@ -123,7 +129,7 @@ def validate_advanced(raw, config):
                 raise ValueError(key+' must be an integer')
             value = int(value)
         a[key] = value
-    zero_ok = ('patch_feed_extension_mm', 'loss_tangent', 'er_stop', 'roughness_um', 'thermal_power_w', 'thermal_time_s')
+    zero_ok = ('target_hz', 'patch_feed_extension_mm', 'loss_tangent', 'er_stop', 'roughness_um', 'thermal_power_w', 'thermal_time_s')
     signed = ('patch_offset_y_mm', 'scan_theta_deg', 'scan_phi_deg', 'polarization_deg', 'array_phase_x_deg', 'array_phase_y_deg', 'field_z_min_mm')
     for f in _ALL_FIELDS:
         key = f['key']
@@ -224,7 +230,12 @@ def validate_advanced(raw, config):
         raise ValueError('Periodic patch must fit inside its unit cell')
     if study == 'optimization':
         allowed = ('line_width_mm', 'line_length_mm') if config['mode'] == 'pcb_line' else ('patch_width_mm', 'patch_length_mm', 'inset_length_mm')
-        if config['mode'] == 'pcb_region' or a['optimize_parameter'] not in allowed:
+        if not (1 < a['mesh_edge_factor'] <= 2 and 1 <= a['mesh_trials'] <= 5 and a['mesh_delta_s'] <= 1):
+            raise ValueError('Use a mesh multiplier above 1 through 2, 1 to 5 trials and an S difference above 0 through 1')
+        if a['optimization_goal'] in ('target_match', 'target_then_coarsen'):
+            from .reverse_refinement import target_index
+            target_index(config, a['target_hz'])
+        if config['mode'] == 'pcb_region' or (a['optimization_goal'] != 'coarsen_mesh' and a['optimize_parameter'] not in allowed):
             raise ValueError('Optimization dimension must belong to the selected parametric template')
     if a['import_kind'] != 'none':
         if study != 'scattering' or a['step_path'] or not a['import_path'] or not a['import_recipe_path']:

@@ -91,27 +91,65 @@ def analyze(model):
             # n1/X1+n2/X2=0 => ω²=(n1/C2+n2/C1)/(n1 L2+n2 L1).
             candidate(row['quantity']/other['capacitance_F']+other['quantity']/row['capacitance_F'],
                       row['quantity']*other['esl_H']+other['quantity']*row['esl_H'])
+    samples = {}
+    def sample(frequency):
+        if frequency not in samples:
+            value = impedance_at(model, frequency)
+            magnitude = abs(value) if value is not None else None
+            samples[frequency] = dict(frequency_Hz=frequency, impedance_ohm=magnitude,
+                                      margin_ohm=None if magnitude is None else target - magnitude,
+                                      phase_deg=None if value is None else math.degrees(math.atan2(value.imag, value.real)))
+        return samples[frequency]
+
     def evaluate(count):
         frequencies={start*math.exp(span*index/(count-1)) for index in range(count)}
         frequencies.update(value for value in resonances if start<=value<=stop)
-        rows=[]
-        for frequency in sorted(frequencies):
-            value=impedance_at(model,frequency)
-            rows.append(dict(frequency_Hz=frequency,impedance_ohm=None if value is None else abs(value),
-                             phase_deg=None if value is None else math.degrees(math.atan2(value.imag,value.real))))
-        return rows
+        return [sample(f) for f in sorted(frequencies)]
     coarse=evaluate(model['points']);rows=evaluate(2*model['points']-1)
     def peak(values):
         finite=[row for row in values if row['impedance_ohm'] is not None]
         if not finite:raise ValueError('No finite impedance samples; revise the R/L/C scales.')
         return max(finite,key=lambda row:row['impedance_ohm'])
+    # Local maximization on log frequency catches damped peaks shifted from LC seeds.
+    brackets = []
+    for left, center, right in zip(rows, rows[1:], rows[2:]):
+        x, y, z = (r['impedance_ohm'] for r in (left, center, right))
+        if None not in (x, y, z) and x < y >= z:
+            brackets.append((y, left['frequency_Hz'], center['frequency_Hz'], right['frequency_Hz']))
+    for _, lo, mid, hi in sorted(brackets, reverse=True)[:32]:
+        for iteration in range(20):
+            a, b = math.sqrt(lo * mid), math.sqrt(mid * hi)
+            if not lo < a < mid < b < hi:
+                break
+            l, m, r = (sample(f)['impedance_ohm'] for f in (a, mid, b))
+            if None in (l, m, r):
+                break
+            if l > m and l >= r:
+                mid, hi = a, mid
+            elif r > m:
+                lo, mid = mid, b
+            else:
+                lo, hi = a, b
+    rows = [samples[f] for f in sorted(samples)]
+    bands = []
+    active = None
+    for row in rows:
+        if row['margin_ohm'] is None or row['margin_ohm'] >= 0:
+            active = None
+            continue
+        if active is None:
+            active = dict(first_Hz=row['frequency_Hz'], peak=row)
+            bands.append(active)
+        active['last_Hz'] = row['frequency_Hz']
+        if row['impedance_ohm'] > active['peak']['impedance_ohm']:
+            active['peak'] = row
     coarse_peak=peak(coarse);worst=peak(rows)
     difference=abs(worst['impedance_ohm']-coarse_peak['impedance_ohm'])/max(worst['impedance_ohm'],1e-30)
     singular=any(row['impedance_ohm'] is None for row in rows)
     exceeds=worst['impedance_ohm']>target
     status='SINGULAR' if singular else 'SAMPLED_TARGET_EXCEEDED' if exceeds else 'REFINE_REQUIRED' if difference>.05 else 'SAMPLED_TARGET_MET'
     return dict(schema='wayricad.pdn-lumped/v1',model=model,status=status,target_ohm=target,
-                peak=worst,rows=rows,refinement_relative_change=difference,
+                peak=worst,rows=rows,exceedance_bands=bands,refinement_relative_change=difference,
                 sample_count=len(rows),effective_capacitance_F=sum(row['quantity']*row['capacitance_F'] for row in model['capacitors']),
                 limitations=['Explicit lumped network; PCB/return/package L, regulator dynamics and capacitor bias/temperature behavior are not inferred.',
                              'Enter effective C after bias/temperature/tolerance derating and mounting-plus-part ESL yourself.',

@@ -55,6 +55,12 @@ def test_native_saved_pi_plot_and_pin_preserve_original_values(owner, app):
                   if point[:2]==[event.xdata,event.ydata] and point[2]==spec['z']]
         assert matching and len(set(matching))==1
         assert viewer.pins[0]['value']==matching[0]
+        viewer.pin(event)
+        assert 'B − A +0' in viewer.measure.GetLabel() and len(viewer.markers)==2
+        viewer.pin(event)
+        assert len(viewer.markers)==1
+        viewer.select_plot(None)
+        assert not viewer.markers and len(viewer.pins)==3
         assert viewer.bundle==original
         assert not hasattr(viewer,'board') and not hasattr(viewer,'_accept_result')
     finally:viewer.Destroy();app.Yield()
@@ -202,3 +208,23 @@ def test_si_project_actions_with_explicit_board_api_fixture(owner,app,tmp_path):
     assert panel.project_results.save.GetLabel()=='Save simulation…'
     assert panel.project_results.load.GetLabel()=='Load simulation…'
     panel._closed=True;panel.Destroy();app.Yield()
+
+
+def test_compare_runs_tab_preserves_plot_and_displays_signed_units(owner, app, tmp_path):
+    from wayricad_runtime.results_comparison import compare_runs
+    data = loaded(state='current')
+    data['project_root'] = tmp_path
+    data['receipt'].update(source_path='board.kicad_pcb', source_sha256='a' * 64)
+    baseline = deepcopy(data)
+    baseline['bundle']['result']['source_voltage_V'] -= 1
+    viewer = create_viewer(owner, data)
+    try:
+        original = viewer.current_spec()
+        viewer.show_comparison(*compare_runs(baseline, data))
+        assert viewer.book.GetPageText(viewer.book.GetPageCount() - 1) == 'Compare runs'
+        assert viewer.comparison.GetItemText(0, 1) == 'V'
+        assert viewer.comparison.GetItemText(0, 4) == '+1'
+        assert viewer.current_spec() == original
+    finally:
+        viewer.Destroy()
+        app.Yield()

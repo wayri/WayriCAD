@@ -20,6 +20,12 @@ class _Combo:
 
 
 class NetFilterTests(unittest.TestCase):
+    def test_vector_queries_only_match_real_members(self):
+        names = ['DATA0', '/cpu/Data[3]', 'DATA12', 'ADATA2', 'DATA1_N', 'DATA[3..0]']
+        self.assertEqual(matching_nets(names, 'DATA[3..0]'), names[:2])
+        self.assertEqual(matching_nets(names, '/cpu/DATA[0..999999999]'), names[1:2])
+        self.assertEqual(matching_nets(names, 'DATA[3..0]', mode='literal'), names[-1:])
+
     def test_literal_substring_casefold_and_wildcards(self):
         names = ['/Top/U1/DATA[0]', '/Top/U1/DATA[1]', '/Top/U1/CLK_P']
         self.assertEqual(matching_nets(names, 'data[0]'), [names[0]])

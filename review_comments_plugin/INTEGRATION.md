@@ -106,7 +106,7 @@ change is outside this saved-file scope.
 
 The WebView host serves an allowlisted in-memory asset snapshot over an
 ephemeral `127.0.0.1` port with a random path. It closes with the pane. The
-default is the independent, unmodified KiCad WebView 1.1.1 full ESM under
+default is the independent, unmodified KiCad WebView 2.0.3 full ESM under
 `vendor/kicad-webview`, with MPL-2.0 and dependency notices. `REVIEW-PIN.json`
 is an integration-owned receipt, not an upstream release manifest: its archive
 URL/SHA-256 and `files[name] = {bytes, sha256}` identify the published artifact.

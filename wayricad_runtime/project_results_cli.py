@@ -40,6 +40,9 @@ def main(argv=None):
     show.add_argument('record', type=Path, help='Chosen JSON result file; relative to the project or absolute, including an external folder.')
     show.add_argument('--plugin', choices=PLUGINS)
     show.add_argument('--full', action='store_true', help='Include the complete bundle plus receipt; no arrays are shortened.')
+    compare = commands.add_parser('compare', help='Compare matched DC, SI or thermal runs. Delta is current minus baseline.')
+    compare.add_argument('baseline', type=Path)
+    compare.add_argument('current', type=Path)
     save = commands.add_parser('save', help='Save a complete JSON bundle; unverified/read-only unless explicit evidence is supplied.')
     save.add_argument('input', type=Path, help='Existing strict JSON producer bundle; never a design file or script.')
     save.add_argument('--plugin', choices=PLUGINS, required=True)
@@ -51,6 +54,16 @@ def main(argv=None):
     try:
         if args.command == 'list':
             result = library.list_results(args.project, plugin=args.plugin)
+        elif args.command == 'compare':
+            from .results_comparison import compare_runs
+            baseline = library.load_result(args.project, args.project / args.baseline, chosen=True)
+            current = library.load_result(args.project, args.project / args.current,
+                                          plugin=baseline['receipt']['plugin'], chosen=True)
+            caption, rows = compare_runs(baseline, current)
+            result = dict(plugin=baseline['receipt']['plugin'], context=caption,
+                          baseline=baseline['receipt'], current=current['receipt'],
+                          metrics=[dict(metric=label, unit=unit, baseline=old, current=new, delta=delta)
+                                   for label, unit, old, new, delta in rows])
         elif args.command == 'show':
             record = args.record if args.record.is_absolute() else args.project / args.record
             loaded = library.load_result(args.project, record, plugin=args.plugin, chosen=True)

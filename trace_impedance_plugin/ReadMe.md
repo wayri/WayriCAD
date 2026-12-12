@@ -51,6 +51,12 @@ unknown parasitics and the integration/validation boundary.
 - Discover protocol-labelled nets with bounded fuzzy/wildcard/regex matching,
   then screen supported saved-copper sections with corrective suggestions.
   Includes RGMII, SGMII, DDR, PCI/PCIe, SerDes and GTH/GTY/GTX/GTP.
+  In **Protocol scan**, the largest out-of-tolerance deviations appear first.
+  **Worst Δ** shows the signed percentage relative to the selected impedance target.
+  Select a row to inspect the layer, section ID and suggested correction.
+  **Checked / tracks** counts supported estimates among extracted track and arc
+  sections. Check extraction completeness separately, especially for partial scans.
+  The HTML report and CLI JSON (`impedance_summary`) retain this information.
   See [Protocol discovery: GUI, CLI, safeguards and limits](PROTOCOL_SCANNING.md).
 
 - Inspect connected trace/via/zone paths or terminal-defined filled-zone/plane corridors, with actual copper previews.
@@ -469,3 +475,7 @@ Drag the horizontal divider under the path settings to give reference/pair optio
 ## HTML and PDF reports
 
 Use [the common report workflow](../wayricad_runtime/REPORTS.md) to save HTML as PDF, or render this tool's saved JSON as readable HTML/PDF tables. The direct PDF exporter retains text, tables and embedded PNG/JPEG figures; interactive-only views are listed explicitly and remain available in HTML. Install the optional `reports` extra only in the interpreter performing PDF export.
+
+## Workspace shortcuts
+
+Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.

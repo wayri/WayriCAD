@@ -2,7 +2,7 @@
   "$schema": "https://go.kicad.org/pcm/schemas/v2",
   "name": "WayriCAD Review",
   "description": "Review saved PCB, schematic and 3D views with anchored GitHub/GitLab comments.",
-  "description_full": "Review saved KiCad designs using bundled KiCad WebView 1.1.1. Rotate PCB and schematic views without moving saved comment anchors; inspect 3D copper and pads. Draft point and region comments for GitHub/GitLab issues and PR/MR conversations or GitHub Discussions. Provider data remains authoritative and drafts are local until sent. KiCad 10 testing package. Native schematic selection and inline diff reviews are not supported.",
+  "description_full": "Review saved KiCad designs using bundled KiCad WebView 2.0.3. Rotate PCB and schematic views without moving saved comment anchors; inspect 3D copper and pads. Draft point and region comments for GitHub/GitLab issues and PR/MR conversations or GitHub Discussions. Provider data remains authoritative and drafts are local until sent. KiCad 10 testing package. Native schematic selection and inline diff reviews are not supported.",
   "identifier": "com.github.wayri.wayricad.review-comments",
   "type": "plugin",
   "author": {
@@ -24,7 +24,7 @@
   },
   "versions": [
     {
-      "version": "5.2.1",
+      "version": "5.3.0",
       "status": "testing",
       "kicad_version": "10.0",
       "runtime": "ipc"

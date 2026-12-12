@@ -133,7 +133,7 @@ class QuickSIPanel(wx.Panel):
         self.setup_button.SetToolTip('Review source/receiver, same-part pads, line assumptions and board RLC eye inputs together. No board changes.')
         self.setup_button.Bind(wx.EVT_BUTTON,self.setup_path);form.Add(self.setup_button,0,wx.EXPAND|wx.TOP,5)
         row('net','Net',choices=nets);self._net_names=nets
-        self.net_search=wx.SearchCtrl(left);self.net_search.SetHint('Find net · * wildcard, ~ fuzzy');form.Add(self.net_search,0,wx.EXPAND|wx.TOP,5);self.net_search.Bind(wx.EVT_TEXT,self.filter_nets)
+        self.net_search=wx.SearchCtrl(left);self.net_search.SetHint('Find net · DATA[0..7], *, ~ fuzzy');form.Add(self.net_search,0,wx.EXPAND|wx.TOP,5);self.net_search.Bind(wx.EVT_TEXT,self.filter_nets)
         pick=wx.Button(left,label='Select net on board');form.Add(pick,0,wx.EXPAND|wx.TOP,5);pick.Bind(wx.EVT_BUTTON,self.select_board_net)
         row('start','Source pad',choices=[]);row('end','Receiver pad',choices=[])
         with read_snapshot(board):
@@ -257,6 +257,8 @@ class QuickSIPanel(wx.Panel):
         root.Add(self.workspace_splitter,1,wx.EXPAND|wx.ALL,8);self.SetSizer(root)
         from wayricad_runtime.layout import install_accessibility
         install_accessibility(self,Path(__file__).with_name('help.html'))
+        from wayricad_runtime.layout import bind_navigation
+        bind_navigation(self, self.workspace.focus)
         for name,control in self.fields.items():
             control.Bind(wx.EVT_COMBOBOX if isinstance(control,wx.ComboBox) else wx.EVT_TEXT,self.changed)
         self.fields['net'].Bind(wx.EVT_COMBOBOX,self.net_changed)
@@ -613,7 +615,8 @@ class QuickSIPanel(wx.Panel):
     def _show_study(self,report):
         self.study_report=report
         self.crosstalk_results.Enable(bool(report.get('crosstalk')))
-        self.study_choice.Set([case['id']+' · '+case.get('net','')+' · '+case['status'] for case in report['cases']])
+        from .study_review import labels
+        self.study_choice.Set(labels(report['cases']))
         self.study_choice.SetSelection(0);self.study_choice.Show();self.GetSizer().Layout()
         self._select_study_case();self.export.Enable()
 
