@@ -1,5 +1,6 @@
 """Install built WayriCAD IPC archives into KiCad's user plugin directory."""
 import argparse
+import hashlib
 from datetime import datetime, timezone
 import json
 import os
@@ -106,6 +107,14 @@ def installation_target(destination, identifier, runtime="ipc"):
     return pcm_target if runtime == "swig" else destination / identifier
 
 
+def verify_bundle(packages, checks):
+    if not checks or {p.name for p in packages} != set(checks):
+        raise ValueError("Incomplete offline bundle")
+    for path in packages:
+        if hashlib.sha256(path.read_bytes()).hexdigest() != checks[path.name]:
+            raise ValueError(f"Checksum mismatch for {path.name}. Download the offline kit again.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", choices=("10.0", "11.0"), default="10.0")
@@ -125,6 +134,9 @@ def main():
     packages = sorted(args.archive_dir.glob("WayriCAD-*-PCM.zip"))
     if not expected or {p.name for p in packages} != expected:
         parser.error("PCM ZIPs differ from the source inventory. Build all current-version packages first.")
+    checks = ROOT / "checksums.json"
+    if checks.is_file():
+        verify_bundle(packages, json.loads(checks.read_bytes()))
     for package in packages:
         with zipfile.ZipFile(package) as archive:
             metadata = json.loads(archive.read("metadata.json"))

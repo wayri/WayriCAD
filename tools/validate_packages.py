@@ -131,7 +131,19 @@ def validate_repository(repo, feed_bytes, schema):
     return feed
 
 
+def check_pcm_limits(repository, packages, resources):
+    # KiCad 10 kicad/pcm/pcm.cpp DownloadToStream, not plugin ZIP limits.
+    for name, size, limit in (("repo.json", repository, 20480),
+                              ("pkgs.json", packages, 10 * 1024**2),
+                              ("resources.zip", resources, 100 * 1024**2)):
+        if size > limit:
+            raise ValueError(f"{name} exceeds KiCad PCM limit of {limit} bytes ({size})")
+
+
 def validate():
+    check_pcm_limits((ROOT / "pcm/repo.json").stat().st_size,
+                     (ROOT / "pcm/pkgs.json").stat().st_size,
+                     (ROOT / "releases/resources.zip").stat().st_size)
     schemas = ROOT / "tools" / "schemas"
     pcm = json.loads((schemas / "pcm-v2.json").read_text())
     ipc = json.loads((schemas / "ipc-v1.json").read_text())

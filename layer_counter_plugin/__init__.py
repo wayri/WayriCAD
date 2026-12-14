@@ -1,5 +1,5 @@
 """Independent native KiCad copper layer counter action."""
-__version__ = '5.3.1'
+__version__ = '5.3.2'
 try:
     import pcbnew
     import wx
