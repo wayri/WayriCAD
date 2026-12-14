@@ -1,0 +1,362 @@
+(kicad_pcb
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(general
+		(thickness 1.07)
+		(legacy_teardrops no)
+	)
+	(paper "A4")
+	(title_block
+		(title "Quick EMerge | dual-feed")
+		(comment 1 "Ideal ports. Geometry study only.")
+	)
+	(layers
+		(0 "F.Cu" signal)
+		(2 "B.Cu" signal)
+		(9 "F.Adhes" user "F.Adhesive")
+		(11 "B.Adhes" user "B.Adhesive")
+		(13 "F.Paste" user)
+		(15 "B.Paste" user)
+		(5 "F.SilkS" user "F.Silkscreen")
+		(7 "B.SilkS" user "B.Silkscreen")
+		(1 "F.Mask" user)
+		(3 "B.Mask" user)
+		(17 "Dwgs.User" user "User.Drawings")
+		(19 "Cmts.User" user "User.Comments")
+		(21 "Eco1.User" user "User.Eco1")
+		(23 "Eco2.User" user "User.Eco2")
+		(25 "Edge.Cuts" user)
+		(27 "Margin" user)
+		(31 "F.CrtYd" user "F.Courtyard")
+		(29 "B.CrtYd" user "B.Courtyard")
+		(35 "F.Fab" user)
+		(33 "B.Fab" user)
+		(39 "User.1" user)
+		(41 "User.2" user)
+		(43 "User.3" user)
+		(45 "User.4" user)
+	)
+	(setup
+		(stackup
+			(layer "F.Cu"
+				(type "copper")
+				(thickness 0.035)
+			)
+			(layer "dielectric 1"
+				(type "core")
+				(thickness 1)
+				(material "EM template")
+				(epsilon_r 4.6)
+				(loss_tangent 0)
+			)
+			(layer "B.Cu"
+				(type "copper")
+				(thickness 0.035)
+			)
+			(copper_finish "None")
+			(dielectric_constraints no)
+		)
+		(pad_to_mask_clearance 0)
+		(allow_soldermask_bridges_in_footprints no)
+		(tenting
+			(front yes)
+			(back yes)
+		)
+		(covering
+			(front no)
+			(back no)
+		)
+		(plugging
+			(front no)
+			(back no)
+		)
+		(capping no)
+		(filling no)
+		(pcbplotparams
+			(layerselection 0x00000000_00000000_55555555_5755f5ff)
+			(plot_on_all_layers_selection 0x00000000_00000000_00000000_00000000)
+			(disableapertmacros no)
+			(usegerberextensions no)
+			(usegerberattributes yes)
+			(usegerberadvancedattributes yes)
+			(creategerberjobfile yes)
+			(dashed_line_dash_ratio 12)
+			(dashed_line_gap_ratio 3)
+			(svgprecision 4)
+			(plotframeref no)
+			(mode 1)
+			(useauxorigin no)
+			(pdf_front_fp_property_popups yes)
+			(pdf_back_fp_property_popups yes)
+			(pdf_metadata yes)
+			(pdf_single_document no)
+			(dxfpolygonmode yes)
+			(dxfimperialunits yes)
+			(dxfusepcbnewfont yes)
+			(psnegative no)
+			(psa4output no)
+			(plot_black_and_white yes)
+			(sketchpadsonfab no)
+			(plotpadnumbers no)
+			(hidednponfab no)
+			(sketchdnponfab yes)
+			(crossoutdnponfab yes)
+			(subtractmaskfromsilk no)
+			(outputformat 1)
+			(mirror no)
+			(drillshape 1)
+			(scaleselection 1)
+			(outputdirectory "")
+		)
+	)
+	(footprint "IdealPort"
+		(layer "F.Cu")
+		(uuid "26bb2e30-5968-5630-ada1-e0cbad577686")
+		(at 140 113.19)
+		(property "Reference" "P2"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a23a667a-d2d2-4a81-9e90-e15bfeb2b827")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.1)
+				)
+			)
+		)
+		(property "Value" "Ideal port marker"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "97d44560-e80d-4e0c-a87a-56c5a668b9b7")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.1)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "63462ef2-1218-4585-b55f-ca663714bf79")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "4ab01591-3695-4bb9-b2fa-4d434b52f52c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 0.6 0.6)
+			(layers "F.Cu")
+			(net "PATCH_1")
+			(uuid "c1890df9-a879-54c9-97db-5d6fbc9b68a9")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "IdealPort"
+		(layer "F.Cu")
+		(uuid "d16c5f3c-61f7-5ca3-9234-c61069a1a551")
+		(at 126.81 100)
+		(property "Reference" "P1"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "836bcc12-7d95-4a5f-a135-6ff5297b6df8")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.1)
+				)
+			)
+		)
+		(property "Value" "Ideal port marker"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "54458b21-eec1-4d5c-8638-96b6a5f13086")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.1)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "317b1453-82ad-4be3-a6fa-c1829a30880b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "7ff59c86-0461-490f-b9bc-e8ad3959d9eb")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 0.6 0.6)
+			(layers "F.Cu")
+			(net "PATCH_1")
+			(uuid "993c2358-9d5d-581d-bd29-053e97428749")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "IdealPort"
+		(layer "B.Cu")
+		(uuid "a6a2a923-3b42-5b80-b4fc-32669d939e7f")
+		(at 140 100)
+		(property "Reference" "REF1"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "546be9ee-f5ba-4cd1-a92e-d50a242775f0")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.1)
+				)
+			)
+		)
+		(property "Value" "Ideal port marker"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "02bb9d19-2e61-41fa-9558-98b8042734ed")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.1)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "4c66e476-99bc-4521-93de-dc1e9a775b78")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "570b2de5-330d-42b7-9dd8-ffc87438166b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 0.6 0.6)
+			(layers "B.Cu")
+			(net "GND")
+			(uuid "04224063-9e34-5b2c-b15d-643f868b31b5")
+		)
+		(embedded_fonts no)
+	)
+	(gr_rect
+		(start 105 65)
+		(end 175 135)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "Edge.Cuts")
+		(uuid "1d1467df-45b7-54c1-890b-8252afddb335")
+	)
+	(zone
+		(net "PATCH_1")
+		(layer "F.Cu")
+		(uuid "b57725ce-48f6-5f28-a0cb-317c21e90f6c")
+		(name "PATCH_1")
+		(hatch edge 0.5)
+		(connect_pads yes
+			(clearance 0)
+		)
+		(min_thickness 0.001)
+		(fill yes
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+			(island_removal_mode 0)
+		)
+		(polygon
+			(pts
+				(xy 126.5 113.5) (xy 126.5 86.5) (xy 153.5 86.5) (xy 153.5 113.5)
+			)
+		)
+		(filled_polygon
+			(layer "F.Cu")
+			(pts
+				(xy 153.5 113.5) (xy 126.5 113.5) (xy 126.5 86.5) (xy 153.5 86.5)
+			)
+		)
+	)
+	(zone
+		(net "GND")
+		(layer "B.Cu")
+		(uuid "a38e07ff-1e24-5726-8230-4f136eae3914")
+		(name "GND")
+		(hatch edge 0.5)
+		(connect_pads yes
+			(clearance 0)
+		)
+		(min_thickness 0.001)
+		(fill yes
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+			(island_removal_mode 0)
+		)
+		(polygon
+			(pts
+				(xy 105.51 134.49) (xy 105.51 65.51) (xy 174.49 65.51) (xy 174.49 134.49)
+			)
+		)
+		(filled_polygon
+			(layer "B.Cu")
+			(pts
+				(xy 174.49 134.49) (xy 105.51 134.49) (xy 105.51 65.51) (xy 174.49 65.51)
+			)
+		)
+	)
+	(embedded_fonts no)
+)

@@ -23,6 +23,12 @@ For example, use a 1–2 GHz line sweep with three points, a 1.5 GHz target, 15 
 
 Coarsening increases the conductor mesh edge request and remeshes. Each comparison takes the maximum absolute complex difference over every S entry and frequency against the same original finer mesh at the selected geometry. A limit breach stops the search. Inspect the **Reverse refinement** report table for all trials. Small absolute differences can still shift deep return-loss nulls substantially. Recheck fields and radiation with finer meshes independently. These template studies never edit PCB copper.
 
+## Try the antenna lab
+
+[Open the interactive boards and video](https://wayri.github.io/wayricad/antenna/) · [KiCad projects and solver setups](../examples/quick_emerge/antenna_lab/README.md)
+
+Probe the dual-feed patch, tune a separate inset-fed element at 3 GHz and compare two coupled array scans. The lab explains where the ideal feeds and board models differ.
+
 ## Capabilities at a glance
 
 **Added in 4.8.1: [coupled FEM phased arrays / AESA](FEM_AESA.md).** Choose
