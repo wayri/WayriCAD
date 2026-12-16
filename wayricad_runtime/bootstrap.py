@@ -37,8 +37,10 @@ def relaunch(root, entrypoint, *, profile='ipc', loading=None):
             requirements.pop('kipy', None)
     if profile == 'quick-emerge':
         requirements.update(REQUIREMENTS_QUICK_EMERGE)
-    if profile == 'magnetics':
+    if profile in {'magnetics', 'quick-magnetics'}:
         requirements.update(REQUIREMENTS_MAGNETICS)
+    if profile in {'quick-magnetics','quick-therm','quick-therm-board'}:
+        requirements['numba'] = 'numba>=0.60,<1'
     if profile == 'mechanical':
         requirements.update(REQUIREMENTS_MECHANICAL)
     if loading is not None and loading.window is not None:

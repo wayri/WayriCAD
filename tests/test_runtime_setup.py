@@ -68,14 +68,14 @@ class RuntimeSetupTests(unittest.TestCase):
                              {**runtime.REQUIREMENTS_IPC, **runtime.REQUIREMENTS_BOM})
             bootstrap.relaunch(Path('plugin'), 'desktop_entrypoint.py', profile='quick-therm')
             self.assertEqual(ensure.call_args.args[0],
-                             {**runtime.REQUIREMENTS_IPC, **runtime.REQUIREMENTS_QUICK_THERM})
+                             {**runtime.REQUIREMENTS_IPC, **runtime.REQUIREMENTS_QUICK_THERM, 'numba':'numba>=0.60,<1'})
             bootstrap.relaunch(Path('plugin'), 'desktop_entrypoint.py', profile='quick-pi-board')
             self.assertEqual(ensure.call_args.args[0],
                              {key: value for key, value in runtime.REQUIREMENTS_QUICK_PI.items()
                               if key != 'kipy'})
             bootstrap.relaunch(Path('plugin'), 'desktop_entrypoint.py', profile='quick-therm-board')
             self.assertEqual(ensure.call_args.args[0],
-                             {key: value for key, value in runtime.REQUIREMENTS_QUICK_THERM.items()
+                             {key: value for key, value in {**runtime.REQUIREMENTS_QUICK_THERM, 'numba':'numba>=0.60,<1'}.items()
                               if key != 'kipy'})
 
         with tempfile.TemporaryDirectory() as directory:
@@ -94,8 +94,10 @@ class RuntimeSetupTests(unittest.TestCase):
             (root/'wayricad-tool.json').write_text(json.dumps(dict(tool='planar_magnetics_plugin', module='plugin', **{'class':'Plugin'}, name='Magnetics')))
             with patch.object(bootstrap, 'relaunch', return_value=0) as launch:
                 self.assertEqual(launcher.main(root), 0)
-                self.assertEqual(launch.call_args.kwargs['profile'], 'magnetics')
+                self.assertEqual(launch.call_args.kwargs['profile'], 'quick-magnetics')
         with patch.object(runtime, 'ensure_runtime', return_value=Path('fake-python')) as ensure, patch.object(bootstrap.subprocess, 'call', return_value=0):
+            bootstrap.relaunch(Path('plugin'), 'ipc_entrypoint.py', profile='quick-magnetics')
+            self.assertEqual(ensure.call_args.args[0], {**runtime.REQUIREMENTS_IPC, **runtime.REQUIREMENTS_MAGNETICS, 'numba':'numba>=0.60,<1'})
             bootstrap.relaunch(Path('plugin'), 'ipc_entrypoint.py', profile='magnetics')
         self.assertEqual(ensure.call_args.args[0], {**runtime.REQUIREMENTS_IPC, **runtime.REQUIREMENTS_MAGNETICS})
 

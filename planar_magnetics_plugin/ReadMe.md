@@ -1,5 +1,7 @@
 # WayriCAD Quick Magnetics
 
+For the local cooling preview, open **Design → Stack designer**, select preset 20, run the study and choose **Simulation → Cooling and vacuum**. See the [model limits](advanced/ReadMe.md) before interpreting the estimated solder, ferrite or board temperatures. The airflow model uses Numba. A saved host contributes its outline, holes and thickness with assumed equivalent copper. Existing parts, routing and mechanical fit are outside this model.
+
 Use **Design → Stack designer** (Ctrl+Shift+M) or **Stack** on the ribbon for [multilayer coupons and field studies](advanced/ReadMe.md). Choose a preset, review the winding and click **Inspect 3D**. Orbit with drag, pan with Shift-drag and click to pin a winding probe. Use **3D field section** for a numerical cut. The stack is detached from PCB placement. The optional console entry point is `wayricad-magnetics`.
 
 Use **Design** for the core, motor, sensors and speaker tools. **Simulation** opens field, saturation, thermal and motion studies. Review winding geometry in **PCB** before applying it. The previous Planar Magnetics package updates in place.

@@ -50,8 +50,13 @@ def channel(d,used,windings,frequency,temp,thickness_scale=1.,gap_scale=1.):
     length=np.array([used[k]["length"] for k in layers])*.001
     rho=1.724e-8*(1+.00393*(temp-20))
     R=rho*length/(t*width)
-    barrel=math.pi*d["plating_mm"]*(d["drill_mm"]+d["plating_mm"])*1e-6
+    barrel=d.get("via_count",1)*math.pi*d["plating_mm"]*(d["drill_mm"]+d["plating_mm"])*1e-6
     rv=np.array([rho*abs(depths[a]-depths[b])/barrel for _,_,(a,b) in vias])
+    if d.get("rod_mm"):
+        from .transfers import joint
+        rods=np.array([joint(dict(d,temperature_C=temp),abs(depths[a]-depths[b])*1000)
+                       for _,_,(a,b) in vias])/d.get("via_count",1)
+        rv=1/(1/rv+1/rods)
     V=np.eye(branches)[[j for _,j,_ in vias]]
     # Inner products give the terminal impedance via complex power.
     space=MU0*gap*length.sum()/turns.sum()/(max(turns)*(width+d["space_mm"]*.001))

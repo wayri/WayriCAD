@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 from .design import layout, check
 from .study import study
-from .routing import routed, connections, frame
+from .routing import routed, connections, frame, edge_allowance
 
 
 def text(data):
@@ -30,13 +30,17 @@ def coupon(d, used, r, index):
         lines.append(f'(layer "{name}" (type "copper") (thickness {b["copper_um"]/1000:.6f}))')
     lines.append('))')
     center = 100+dia/2
+    if "link" in r:
+        from .coupler import metal
+        lines.append(f'(gr_rect (start 97 97) (end {103+dia} {103+dia}) (stroke (width 0.05) (type default)) (fill none) (layer "Edge.Cuts"))')
+        return "\n".join(lines+metal(d,used,names)+[")"])
     if routed(d):
         x,y,_=frame(d)
         x+=w/2+.7
-        y+=4.5
+        y+=edge_allowance(d)
         edge=f'gr_rect (start {center-x} {center-y}) (end {center+x} {center+y})'
     else:
-        edge=f'gr_rect (start 98 98) (end {102+dia} {102+dia})'
+        edge=f'gr_rect (start 98 98) (end {102+dia+(3 if d.get("stack_pins") else 0)} {102+dia})'
     hole=f'gr_circle (center {center} {center}) (end {center+d["hole_mm"]/2} {center})'
     if d.get("slot_height_mm"):
         x,y=d["hole_mm"]/2,d["slot_height_mm"]/2
@@ -64,10 +68,26 @@ def coupon(d, used, r, index):
                                 f'(drill {d["drill_mm"]}) (layers "F.Cu" "B.Cu") (net {nets[i]}))')
         for key in sorted(set(nets.values())):
             lines.append(f'(net {key} "Section_{key-1}")')
+    if d.get("stack_pins"):
+        point=f"(at {102.5+dia} {100+dia/2})"
+        ends=[k for k in used if "stack_pin" in used[k]]
+        zs=[used[k]["z"] for k in ends]
+        if not any(k in local for k in ends) and min(zs)<b["z"]<max(zs):
+            size=d["pin_mm"]+1.2
+            lines.append(f'(footprint "RodClearance" (layer "F.Cu") {point} (attr exclude_from_bom exclude_from_pos_files) '
+                         f'(pad "" np_thru_hole circle (at 0 0) (size {size} {size}) (drill {size}) (layers "*.Cu" "*.Mask")))')
     for i,a in local.items():
         side = names[a["layer"]]
         if not routed(d) and side in ("F.Cu", "B.Cu"):
             for end, (x,y) in enumerate([a["points"][0],a["points"][-1]]):
+                if a.get("stack_pin")==-end:
+                    drill=d["pin_mm"]+.15
+                    size=drill+.6
+                    lines.append(f'(footprint "StackRod" (layer "F.Cu") (at {100+x:.6f} {100+y:.6f}) '
+                                 f'(property "Reference" "JP1" (at 0 0) (layer "F.Fab") (hide yes)) (attr through_hole) '
+                                 f'(pad "1" thru_hole circle (at 0 0) (size {size} {size}) (drill {drill}) '
+                                 f'(layers "*.Cu" "*.Mask") (net {nets[i]} "Section_{nets[i]-1}")))')
+                    continue
                 if (i,end) in joined:
                     continue
                 lines.append(f'(footprint "SpiralContact" (layer "{side}") (at {100+x:.6f} {100+y:.6f}) '
@@ -91,6 +111,14 @@ def export(d, directory, expected=None):
                         endpoints_mm=[[100+x,100+y] for x,y in (a["points"][0],a["points"][-1])])
                  for k,a in used.items()}
     files.update({"study.json":text(d), "results.json":text(r), "terminals.json":text(terminals)})
+    if "link" in r:
+        from .coupler import exports
+        files.update(exports(d,r["link"]))
+    if "pulse" in r:
+        from .pulse import waveform_svg
+        trace=r["pulse"]["trace"]
+        files["pulse.csv"]=",".join(trace)+"\n"+"".join(",".join(f"{v:.12g}" for v in row)+"\n" for row in zip(*trace.values()))
+        files["pulse.svg"]=waveform_svg(r["pulse"])
     directory = Path(directory)
     check(not directory.exists(), "Choose a new output directory")
     with tempfile.TemporaryDirectory(dir=directory.parent) as temp:

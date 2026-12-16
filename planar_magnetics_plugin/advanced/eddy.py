@@ -8,6 +8,7 @@ from .design import check,layout,preset
 def mesh(d,nw,nt,step):
     used=layout(d)[0]
     ref=preset(11)
+    check(not d.get("rod_mm"),"Eddy model does not resolve soldered rods")
     check(all(d[k]==ref[k] for k in ("windings","width_mm","diameter_mm","hole_mm","slot_height_mm","shape","space_mm","drill_mm","boards")),
           "Use the paired 175 µm E32 geometry")
     xsection=d["width_mm"]/nw
@@ -54,7 +55,7 @@ def mesh(d,nw,nt,step):
     for i in range(4,12,2):
         a,b=connections[i],connections[i+1]
         check(np.linalg.norm(a[:2]-b[:2])<1e-6,"Via endpoint mismatch")
-        area=np.pi*(d["drill_mm"]+d["plating_mm"])*d["plating_mm"]
+        area=d.get("via_count",1)*np.pi*(d["drill_mm"]+d["plating_mm"])*d["plating_mm"]
         links.append(([i],[i+1],[(a+b)/2],[b-a],[np.linalg.norm(a-b)/area],[-1]))
     u,v,centres,vec,ratio,layers=[np.concatenate(a) for a in zip(*links)]
     rho=1.724e-8*(1+.00393*(d["temperature_C"]-20))

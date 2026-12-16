@@ -26,8 +26,15 @@ def dc(d, used, paths, current):
             dz = abs(a["z"]-b["z"])
             aligned = math.hypot(dx, dy) < 1e-6
             if aligned and a["board"] == b["board"]:
-                mesh["vias"].append(dict(**terminals, length_mm=dz, drill_mm=d["drill_mm"],
+                for barrel in range(d.get("via_count",1)):
+                    entry=dict(terminals)
+                    if barrel:
+                        entry["id"]+=f"#{barrel+1}"
+                    mesh["vias"].append(dict(**entry, length_mm=dz, drill_mm=d["drill_mm"],
                                          plating_mm=d["plating_mm"]))
+                    if d.get("rod_mm"):
+                        from .transfers import joint
+                        mesh["lumped_branches"].append(dict(entry,id="rod:"+entry["id"],resistance_ohm=joint(d,dz)))
                 kind = "via"
             else:
                 kind = "pin" if aligned else "jumper"
@@ -43,6 +50,12 @@ def dc(d, used, paths, current):
         amps = v["current_A"]
         link.update(A=amps, W=amps**2*v["resistance_ohm"],
                     J_A_mm2=v.get("current_density_A_mm2", abs(amps)*4/(math.pi*d["pin_mm"]**2)))
+        if link["kind"]=="via":
+            barrels=[t for t in r["vias"] if t["id"].split("#")[0]==link["id"]]
+            rods=[t for t in r["components"] if t["id"].split("#")[0]=="rod:"+link["id"]]
+            link.update(rod_A=[t["current_A"] for t in rods],via_count=len(barrels),barrel_A=[t["current_A"] for t in barrels],
+                        A=sum(t["current_A"] for t in barrels+rods),
+                        W=sum(t["current_A"]**2*t["resistance_ohm"] for t in barrels+rods))
     currents = []
     offset = 0
     for path in paths:
@@ -102,6 +115,12 @@ def study(d):
 
 
 def _evaluate(d,geometry, *, screening=False):
+    if d.get("drive")=="coupler":
+        from .coupler import evaluate
+        return evaluate(d,geometry)
+    if d.get("drive")=="pulse":
+        from .pulse import evaluate
+        return evaluate(d,geometry)
     used, paths, layers = geometry
     from .loss import copper, select, ferrite
     from .routing import routed

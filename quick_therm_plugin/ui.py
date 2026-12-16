@@ -74,7 +74,7 @@ class QuickThermFrame(wx.Frame):
             self._calculix_executable = self._solver_config.Read('calculix_executable', '')
         self.main_panel = wx.Panel(self)
         root = wx.BoxSizer(wx.VERTICAL)
-        title = wx.BoxSizer(wx.HORIZONTAL)
+        title = wx.WrapSizer(wx.HORIZONTAL,flags=wx.REMOVE_LEADING_SPACES)
         heading = wx.StaticText(self.main_panel, label="QuickTherm · Saved-board thermal screening")
         font = heading.GetFont()
         font.SetWeight(wx.FONTWEIGHT_BOLD)
@@ -87,6 +87,7 @@ class QuickThermFrame(wx.Frame):
                 ('Components',self.on_manual_setup,'Review included parts, power and temperature limits',wx.ART_LIST_VIEW),
                 ('Use PCB parts',self._setup_from_pcb,'Use the exact selected footprints or pads from the originating PCB Editor as the component scope',wx.ART_FIND),
                 ('Run',self.on_quick_therm,'Run the current thermal setup; missing inputs are explained before solving',wx.ART_GO_FORWARD),
+                ('Enclosure',self._open_enclosure,'Compare still air and vacuum cooling from the last saved-board run',wx.ART_TIP),
                 ('Files',self._thermal_files,'Save or load setup and complete simulation data',wx.ART_FILE_SAVE)):
             button=wx.Button(self.main_panel,label=label,style=wx.BU_EXACTFIT)
             button.SetBitmap(wx.ArtProvider.GetBitmap(art,wx.ART_BUTTON,self.FromDIP((16,16))))
@@ -186,6 +187,13 @@ class QuickThermFrame(wx.Frame):
             if self.therm_setup_splitter.IsSplit() and self.therm_result_splitter.IsSplit() and self.therm_setup_splitter.GetClientSize().width<self.FromDIP(1200):
                 self._toggle_thermal_pane(self.therm_result_splitter,self.therm_visual_host,self.therm_inspector,False,-340,True)
         wx.CallAfter(adjust)
+
+    def _open_enclosure(self,event=None):
+        try:
+            from .enclosure_ui import launch
+            launch(self,parse_temperature(self.therm_ambient.GetValue()))
+        except (ValueError,TypeError,KeyError,OSError,ImportError,RuntimeError) as exc:
+            wx.MessageBox(str(exc),"QuickTherm · Enclosure",parent=self)
 
     def _open_coupled_mesh(self, event=None):
         from .coupled_mesh_ui import CoupledMeshFrame

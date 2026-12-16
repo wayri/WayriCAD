@@ -13,13 +13,18 @@ def cooling(d,area=0,h=5,ambient=25,contact=2.5,pitch=1.6,save=None):
         local=dict(d,temperature_C=temperature)
         r=study(local)
         check("coupled" in r,"Requires coupled foil model")
-        result=solve(local,r,pitch,h,ambient,area,contact,save)
+        transfer=None
+        if d.get("harmonic_contacts"):
+            from .transfers import resolve
+            transfer=resolve(local,r,.055,harmonic=True)
+        result=solve(local,r,pitch,h,ambient,area,contact,save,transfer)
         peak=result["peak_C"]
         history.append(dict(assumed_C=temperature,peak_C=peak,loss_W=result["balance"]["input_w"]))
-        if abs(peak-temperature)<.15 or peak>150:
+        residual=peak-temperature
+        if abs(residual)<.15 or peak>150:
             break
         temperature=peak
-    return dict(result,steps=history,converged=peak<=150 and abs(peak-temperature)<.15 and len(history)<12,
+    return dict(result,steps=history,residual_C=residual,converged=peak<=150 and abs(residual)<.15,
                 limit_exceeded=peak>150,source=study(d)["input_sha256"],
                 scope="Peak drives uniform copper resistivity. Core at 100 °C. Assumed air film, no radiation. External area is effective exposed area.")
 

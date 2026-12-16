@@ -74,6 +74,18 @@ def routed(d):
     return len(d["boards"])==1 and (d["boards"][0]["layers"]>2 or d.get("shape","Circle")!="Circle")
 
 
+def outer_lead(d):
+    w=d["width_mm"]
+    return max(2.5,w+.3)+(.3 if d.get("via_count")==2 and w>=1.8 else 0)
+
+
+def edge_allowance(d):
+    radius=(d["drill_mm"]+.5)/2
+    if d.get("via_count") in (4,6) or d.get("bank_axis") in ("y","transverse"):
+        radius+=(d["drill_mm"]+.55+d.get("bank_extra_mm",0))/2
+    return max(4.5,outer_lead(d)+max(d["width_mm"]/2,radius)+.7)
+
+
 def route(d, used, paths):
     if not routed(d):
         if d.get("shape","Circle")!="Circle":
@@ -87,6 +99,8 @@ def route(d, used, paths):
     inward = count*(width+gap+(.55 if e==-5 else .24))
     outline_pts=polygon(d["polygon"]) if d.get("shape")=="Polygon" else None
     pitch=max(2.3,1.33*width)
+    if d.get("via_count",1)>1:
+        pitch+= (d["drill_mm"]+.55)*(.58 if d["via_count"]==2 else 2.15 if d["via_count"]==6 else 1.45)
     lead=max(2.5,width+.3)
     hole_y = d.get("slot_height_mm") or d["hole_mm"]
     if (not 0<hole_y<ry*2 or rx-inward < d["hole_mm"]/2+width/2+gap or
@@ -106,7 +120,7 @@ def route(d, used, paths):
         def terminal(s,j):
             group = stations[j%2]
             dx = (group.index(links[s,j])-(len(group)-1)/2)*pitch
-            y = ry-inward-lead if j%2 else ry+lead
+            y = ry-inward-lead if j%2 else ry+outer_lead(d)
             return center+sign*dx, center-sign*y
         for s,path in enumerate(branches):
             for j,k in enumerate(path):
@@ -137,12 +151,72 @@ def distances(p, v, w):
     return np.linalg.norm(p-v-delta*f[...,None],axis=-1)
 
 
+def bank_sites(d,p):
+    count=d.get("via_count",1)
+    if count==1:
+        return [tuple(p)]
+    half=(d["drill_mm"]+.55+d.get("bank_extra_mm",0))/2
+    if count==2 and d.get("bank_axis")=="transverse":
+        center=d["diameter_mm"]/2
+        outer=abs(p[1]-center)>frame(d)[1]
+        dy=math.copysign(outer_lead(d) if outer else max(2.5,d["width_mm"]+.3),center-p[1])
+        if not outer:
+            dy=-dy
+        dx=center-p[0]
+        scale=half/math.hypot(dx,dy)
+        return [(p[0]+t*dy*scale,p[1]-t*dx*scale) for t in (-1,1)]
+    if count==6:
+        return [(p[0]+x*half,p[1]+y*half) for x in (-2,0,2) for y in (-1,1)]
+    if count==2 and d.get("bank_axis","x")=="y":
+        return [(p[0],p[1]+dy) for dy in (-half,half)]
+    return [(p[0]+dx,p[1]+dy) for dy in ([0] if count==2 else [-half,half])
+            for dx in [-half,half]]
+
+
+def check_banks(d,used,nodes,radius):
+    ports={tuple(a["points"][e]) for a in used.values()
+           for e,external in zip((0,-1),a["ports"]) if external}
+    center=d["diameter_mm"]/2
+    opening=np.array([d["hole_mm"],d.get("slot_height_mm") or d["hole_mm"]])/2
+    gap=d["space_mm"]
+    w=d["width_mm"]
+    # Enclose each entire fan, including both layers of joining copper.
+    envelopes=[]
+    for p in nodes:
+        sites=[p] if p in ports else bank_sites(d,p)
+        half=np.max(abs(np.array(sites)-p),axis=0)
+        for q,h in envelopes:
+            if np.linalg.norm(np.maximum(abs(np.subtract(p,q))-h-half,0))<2*radius+gap:
+                raise ValueError("Via banks overlap. Increase spacing or reduce the bank size.")
+        envelopes.append((p,half))
+        if p in ports:
+            continue
+        corner=np.maximum(abs(np.array(p)-center)-half,0)
+        dist=np.linalg.norm(np.maximum(corner-opening,0)) if d.get("slot_height_mm") else np.linalg.norm(corner)-opening[0]
+        if dist<radius+gap:
+            raise ValueError("Via bank enters the core clearance. Enlarge the window margin.")
+        for k,a in used.items():
+            pts=np.array(a["points"])
+            sub=pts[int(tuple(pts[0])==p):-1 if tuple(pts[-1])==p else None]
+            # Distance from each segment to the bank rectangle via a bounded
+            # set of samples with a Lipschitz margin covering the gaps.
+            span=np.linalg.norm(half)
+            nearby=distances(p,sub[:-1],sub[1:])<span+w/2+radius+gap
+            for x,y in zip(sub[:-1][nearby],sub[1:][nearby]):
+                n=max(1,math.ceil(math.dist(x,y)/.025))
+                delta=np.maximum(abs(np.linspace(x,y,n+1)-p)-half,0)
+                if np.linalg.norm(delta,axis=1).min()<w/2+radius+gap+math.dist(x,y)/(2*n):
+                    raise ValueError(f"Via bank near section {k}. Increase the terminal spacing.")
+
+
 def verify(d, used):
     """Guard nonlocal same-net contacts that native clearance DRC may omit."""
     w = d["width_mm"]
     margin = d["space_mm"]
     radius = (d["drill_mm"]+.5)/2
     nodes = sorted(set(p for a in used.values() for p in [a["points"][0],a["points"][-1]]))
+    if d.get('via_count',1)>1:
+        check_banks(d,used,nodes,radius)
     for i,p in enumerate(nodes):
         if any(math.dist(p,q)<2*radius+margin for q in nodes[:i]):
             raise ValueError("Terminal bank is too crowded")
@@ -150,7 +224,7 @@ def verify(d, used):
     for k,a in used.items():
         pts=np.array(a["points"])
         delta=abs(pts-d["diameter_mm"]/2)
-        if delta[:,0].max()>rx+.00001 or delta[:,1].max()>ry+max(2.5,w+.3)+.01:
+        if delta[:,0].max()>rx+.00001 or delta[:,1].max()>ry+outer_lead(d)+.01:
             raise ValueError("Terminal bank or polygon exceeds outline. Enlarge the board.")
         center=d["diameter_mm"]/2
         slot=d.get("slot_height_mm")
@@ -201,9 +275,16 @@ def connections(d, local):
     nets={a["name"]:i+1 for i,a in enumerate(d["windings"])}
     lines=[f'(net {n} "Winding_{n}")' for n in nets.values()]
     seen=set()
+    rods=0
     for k,a in local.items():
         n=nets[a["name"]]
         for end, (x,y) in enumerate((a["points"][0],a["points"][-1])):
+            if not a["ports"][end] and d.get("via_count",1)>1:
+                layer=a["layer"]
+                layer_name="F.Cu" if layer==0 else ("B.Cu" if layer==d["boards"][0]["layers"]-1 else f"In{layer}.Cu")
+                for u,v in bank_sites(d,(x,y)):
+                    lines.append(f'(segment (start {100+x:.6f} {100+y:.6f}) (end {100+u:.6f} {100+v:.6f}) '
+                                 f'(width {d["drill_mm"]+.5}) (layer "{layer_name}") (net {n}))')
             if (x,y) in seen:
                 continue
             seen.add((x,y))
@@ -216,6 +297,14 @@ def connections(d, local):
                              f'(pad "1" thru_hole circle (at 0 0) (size {size} {size}) (drill {d["drill_mm"]}) '
                              f'(layers "*.Cu" "*.Mask") (net {n} "Winding_{n}")))')
             else:
-                lines.append(f'(via {at} (size {size}) (drill {d["drill_mm"]}) '
+                for u,v in bank_sites(d,(x,y)):
+                    if d.get("rod_mm"):
+                        rods+=1
+                        lines.append(f'(footprint "ThroughRod" (layer "F.Cu") (at {100+u:.6f} {100+v:.6f}) '
+                                     f'(property "Reference" "JP{rods}" (at 0 0) (layer "F.Fab") (hide yes)) '
+                                     f'(attr through_hole) (pad "1" thru_hole circle (at 0 0) (size {size} {size}) '
+                                     f'(drill {d["drill_mm"]}) (layers "*.Cu" "*.Mask") (net {n} "Winding_{n}")))')
+                        continue
+                    lines.append(f'(via (at {100+u:.6f} {100+v:.6f}) (size {size}) (drill {d["drill_mm"]}) '
                              f'(layers "F.Cu" "B.Cu") (net {n}))')
     return lines,{k:nets[a["name"]] for k,a in local.items()}

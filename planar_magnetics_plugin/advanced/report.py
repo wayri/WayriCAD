@@ -1,5 +1,17 @@
 def summary(r):
+    if "link" in r:
+        from .coupler import describe
+        return describe(r["link"])
     lines = ["QUICK PI    ·    DC resistance at winding RMS current"]
+    if "transfer" in r:
+        t=r["transfer"]
+        lines.insert(0,f'Meshed transitions · {t["local_W"]*1000:.2f} mW · barrel max {t["peak_barrel_J"]:.2f} A/mm² · sheet P99 {t["p99_J"]:.2f} A/mm²')
+        if t.get("target_A_mm2") and max(t["peak_barrel_J"],t.get("harmonic_J",0),t["p99_J"])>t["target_A_mm2"]:
+            lines.insert(0,"Above the selected density target · review cooling and plating")
+        if "harmonic_W" in t:
+            lines.insert(0,f'Harmonic contacts · {t["harmonic_W"]*1000:.2f} mW · barrel max {t["harmonic_J"]:.2f} A/mm² · peak deviation {100*t["harmonic_imbalance"]:.2f}%')
+        for c in t["banks"]:
+            lines.append(c["id"]+" · site A   "+" / ".join(f"{a:.3f}" for a in c.get("hf",{}).get("site_rms_A",c["site_A"])))
     for name, w in r["windings"].items():
         currents = " / ".join(f"{v:.3g}" for v in w["path_A"])
         lines.append(f'{name}    {w["turns"]} turns    {w["ohm"]*1000:.3f} mΩ    {w["watts"]:.4g} W    {currents} A')
@@ -8,7 +20,14 @@ def summary(r):
             if k in w:
                 lines.append(f"    {label}    {w[k]:.5g}")
         for c in w["contacts"]:
+            if c.get("via_count",1)>1 and "transfer" not in r:
+                lines.append(f'    {c["via_count"]} parallel barrels · ideal sharing {abs(c["barrel_A"][0]):.3g} A each')
+            if "transfer" in r:
+                continue
             lines.append(f'    {c["kind"]} {c["id"]}    {c["A"]:.4g} A    {1000*c["W"]:.3g} mW    {c["J_A_mm2"]:.4g} A/mm²')
+    if "pulse" in r:
+        from .pulse import describe
+        return "\n".join(describe(r["pulse"])+lines)
     if "coupled" in r:
         c=r["coupled"]
         lines[:0]=["COUPLED FOILS    ·    transformer screen",

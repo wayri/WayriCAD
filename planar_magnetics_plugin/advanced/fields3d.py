@@ -9,7 +9,7 @@ from scipy import sparse
 from scipy.sparse.linalg import cg
 from scipy.ndimage import convolve1d
 from .design import check,layout
-from .routing import frame
+from .routing import frame, bank_sites
 
 
 def gradient_system(shape,weights,impressed,fixed,values):
@@ -125,7 +125,8 @@ def solve3d(d,pitch=.65,sub=1,margin=8.,mur=1800.,save=None,mode="balanced",capt
             dist,idx=tree.query(np.stack(np.meshgrid(x,y,indexing="ij"),axis=-1))
             metal=np.zeros(shape,bool)
             metal[:,:,start:start+sub]=(dist[:,:,None]<=d["width_mm"]/2)
-            for u,v in path[[0,-1]]:
+            banks=[[p] if port else bank_sites(d,p) for p,port in zip(path[[0,-1]],a["ports"])]
+            for u,v in (p for sites in banks for p in sites):
                 metal|=((X-u)**2+(Y-v)**2<=((d["drill_mm"]+.5)/2)**2)&(abs(Z)<thick/2)
             check(not np.any(metal&fixed&(identity!=float(a["name"]=="P"))),"Electrode intersection")
             if terminal is None:
@@ -135,7 +136,7 @@ def solve3d(d,pitch=.65,sub=1,margin=8.,mur=1800.,save=None,mode="balanced",capt
                 v0,v1=terminal[first:first+2]
                 trace=v0+(v1-v0)*along[idx]/arc[-1]
                 values[metal]=np.broadcast_to(trace[:,:,None],shape)[metal]
-                for (u,v),potential in zip(path[[0,-1]],(v0,v1)):
+                for (u,v),potential in ((p,t) for sites,t in zip(banks,(v0,v1)) for p in sites):
                     barrel=((X-u)**2+(Y-v)**2<=((d["drill_mm"]+.5)/2)**2)&(abs(Z)<thick/2)
                     values[barrel]=potential
             identity[metal]=a["name"]=="P"

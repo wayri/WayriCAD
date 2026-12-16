@@ -2,6 +2,16 @@
 
 [Web quick start for KiCad PCB thermal simulation](https://wayri.github.io/wayricad/quicktherm/)
 
+## Enclosure cooling
+
+Run a saved-board thermal study, then choose **Enclosure**. Compare a horizontal board in an isothermal still-air enclosure with vacuum cooling through two candidate chassis contacts. Toggle projected radiation and inspect the reported energy balance. Use the 3D window to switch materials, focus on parts or contacts and display the air slice. File → Save study and report writes local JSON and HTML.
+
+This independent steady estimate uses the last run’s component powers, isothermal footprint envelopes and a sheet with equivalent copper. It excludes detailed pad, via, STEP, heatsink and trace-loss geometry. Check grid sensitivity, convergence and contact clearances. The existing detailed thermal workflows remain separate.
+
+Enter the grid pitch in mm, wall temperature in °C and equivalent number of continuous 35 µm planes. The default 10 K/W package-to-board resistance applies only where a board-path resistance is unavailable. Each source is one isothermal block one grid cell tall. The board is one cell thick for air exchange. In-plane sheet conductance uses 390 W/(m K) for copper and 0.3 W/(m K) for laminate. Projected emissivity is 0.9. Keep component bounds separate at the selected pitch. Each vacuum trial shares the total W/K equally across two clipped 5 mm squares. Contacts are candidates only. The report lists PCB coordinates.
+
+To replay the exported study with default settings run `wayricad-enclosure study.json new-folder`. Use `--vacuum --budget 0.5` for a chassis sweep. Match `--pitch`, `--planes`, `--ambient`, `--resistance` and `--no-radiation` to cooling.json for other settings. Native and CLI runs need Numba for airflow. Inspect cooling.json for the convergence flag, residual and individual package temperatures. The CLI also writes field.npz. A return code of 2 indicates incomplete convergence or invalid arguments.
+
 ## Compare stored samples
 
 In the saved simulation viewer, click two known samples to mark A and B and read B minus A. The third click starts a new pair. Switching plots or frames clears the markers and retains the probe table.

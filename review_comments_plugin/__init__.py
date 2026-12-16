@@ -1,2 +1,2 @@
 """Provider-backed KiCad review comments; importing never registers an editor action."""
-__version__ = '5.4.0'
+__version__ = '5.5.0'

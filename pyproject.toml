@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wayricad"
-version = "5.4.0"
+version = "5.5.0"
 description = "WayriCAD: KiCad plugins and CLI tools for PCB design, routing, electrical analysis, BOMs and portable libraries"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,10 +21,11 @@ Issues = "https://github.com/wayri/WayriCAD/issues"
 Changelog = "https://github.com/wayri/WayriCAD/releases"
 
 [project.optional-dependencies]
+magnetics = ["numpy>=1.26,<3", "scipy>=1.11,<2", "matplotlib>=3.8,<4", "numba>=0.60,<1"]
 reports = ["reportlab>=4,<5"]
 mcp = ["mcp>=2,<3; python_version >= '3.11'"]
 si = ["matplotlib>=3.7,<4", "numpy>=1.24,<3", "scipy>=1.10,<2"]
-electrothermal = ["numpy>=1.24,<3", "scipy>=1.10,<2"]
+electrothermal = ["numba>=0.60,<1", "numpy>=1.24,<3", "scipy>=1.10,<2"]
 test = ["shapely>=2,<3", "numpy>=1.24,<3", "scipy>=1.10,<2", "matplotlib>=3.7,<4", "Pillow>=9.0", "pytest>=8", "jsonschema>=4", "kicad-python>=0.8.0,<0.9", "zstandard>=0.25.0,<1", "reportlab>=4,<5", "pypdf>=5,<7"]
 
 [project.scripts]
@@ -41,6 +42,7 @@ wayricad-mechanical = "mechanical_check_plugin.cli:main"
 wayricad-copper = "copper_balancer_plugin.cli:main"
 wayricad-library = "embed_3d_plugin.__main__:main"
 wayricad-pi = "quick_pi_plugin.cli:main"
+wayricad-enclosure = "quick_therm_plugin.enclosure:main"
 wayricad-therm = "quick_therm_plugin.cli:main"
 wayricad-therm-transient = "quick_therm_plugin.transient_cli:main"
 wayricad-si = "signal_integrity_advisor_plugin.cli:main"
@@ -56,7 +58,7 @@ wayricad-portable-export = "portable_web_export_plugin.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["*_plugin", "*_plugin.*", "wayricad_runtime"]
+include = ["*_plugin", "*_plugin.*", "wayricad_runtime", "wayricad_runtime.enclosure"]
 exclude = ["build*", "dist*", "tests*", "tools*", ".validation*", "*.tests", "*.tests.*"]
 
 [tool.setuptools.package-data]

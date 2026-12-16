@@ -19,8 +19,14 @@ def spectrum(matrix,hz,delta_V,duty=.25,rise_ns=10,delay_ns=None,receiver_ohm=50
     n=np.arange(1,harmonics+1)
     f=n*hz
     omega=2*np.pi*f
-    pulse=np.sqrt(2)*duty*np.sinc(n*duty)*np.sinc(f*rise_ns*1e-9)
+    def sinc(x):
+        # Exact nulls at positive integer multiples, within roundoff.
+        i=np.rint(x)
+        return np.where((i>0)&(abs(x-i)<=4*np.spacing(x)),0.,np.sinc(x))
+    pulse=np.sqrt(2)*duty*sinc(n*duty)*sinc(f*rise_ns*1e-9)
     drive=pulse[:,None]*delta*np.exp(-1j*omega[:,None]*delay*1e-9)
+    # Work in relative potentials to reject a common shift exactly.
+    drive=drive-drive[:,:1]
     # Receiver and return inductance between secondary common node and primary ground.
     s=np.array([0,0,0,1,1,1])
     current=-1j*omega*(drive@C@s)/(1+1j*omega*(s@C@s)*(receiver_ohm+1j*omega*return_nH*1e-9))

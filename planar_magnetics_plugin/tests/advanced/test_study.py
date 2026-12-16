@@ -15,8 +15,11 @@ class Screens(unittest.TestCase):
                 r = study(d)
                 for coil in d["windings"]:
                     w = r["windings"][coil["name"]]
-                    self.assertAlmostEqual(sum(w["path_A"]),coil["rms_A"],places=8)
-                    self.assertAlmostEqual(w["watts"],w["ohm"]*coil["rms_A"]**2,places=9)
+                    amps=coil["rms_A"]
+                    if d.get("drive")=="pulse":
+                        amps=r["pulse"]["primary_rms_A" if coil["name"]=="P" else "secondary_rms_A"]
+                    self.assertAlmostEqual(sum(w["path_A"]),amps,places=8)
+                    self.assertAlmostEqual(w["watts"],w["ohm"]*amps**2,places=9)
                     self.assertLess(w["energy_error"],1e-8)
                     self.assertLess(w["balance_A"],1e-8)
                 if i==5:
@@ -34,6 +37,7 @@ class Screens(unittest.TestCase):
         self.assertAlmostEqual(w["ohm"],1.724e-8*length*.001/(1.2e-3*70e-6),places=10)
         self.assertAlmostEqual(w["swing_mT"],48*.3125/(200000*2*130e-6)*1000)
         d["windings"][0].update(rows=[[0],[1]],turns=[2,2])
+        d["via_count"]=1  # single-barrel analytical reference
         v = study(d)["windings"]["P"]["contacts"][0]
         self.assertAlmostEqual(v["J_A_mm2"],1/(math.pi*.025*(.35+.025)),places=6)
 

@@ -74,7 +74,7 @@ def main(root, action_class=None):
         ready = os.environ.get('WAYRICAD_SPLASH_READY')
         if not ready:
             loading = LoadingWindow(config['name'])
-        profile={'planar_magnetics_plugin': 'magnetics',
+        profile={'planar_magnetics_plugin': 'quick-magnetics',
                  'heater_designer_plugin': 'heater',
                  'signal_integrity_advisor_plugin': 'quick-si',
                  'extract_pins_plugin': 'extract'}.get(config['tool'], 'ipc')

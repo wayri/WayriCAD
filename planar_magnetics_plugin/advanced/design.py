@@ -35,10 +35,28 @@ PRESETS = ("200 W forward · 5:4", "Stacked transformer", "Transposed inductor",
            "Flex actuator", "Side-by-side coils", "Coupled air coils",
            "200 W · split primary 5:4", "200 W · parallel 4:4 · 175 µm",
            "200 W · parallel 4:4 · 200 µm", "Programmable octagon", "200 W · paired 4:4 · 200 µm",
-           "200 W · paired 4:4 · 175 µm")
+           "200 W · paired 4:4 · 175 µm", "Pulse · 1:1", "Pulse · 2:1", "Pulse · 1:2", "Coreless · magnetic", "Coreless · capacitive",
+           "Magnetic · 3 receivers", "Capacitive · 3 receivers", "200 W · passive 2:2 · PTH rods","200 W · E32 air cooling · plated pair")
 
 
 def preset(index=0):
+    if index==20:
+        d=preset(19)
+        d.pop("rod_mm")
+        return d
+    if index==19:
+        d=dict(preset(11),frequency_kHz=375,width_mm=3.,plating_mm=.05,drill_mm=.7,rod_mm=.55,
+               joint_mohm=.1,via_count=2,bank_axis="transverse",harmonic_contacts=True)
+        for coil in d["windings"]:
+            coil["turns"]=[1,1]
+            coil["rms_A"]=d["output_W"]/d["output_V"]*math.sqrt(d["core"]["duty"]-d["current_ramp_ns"]*d["frequency_kHz"]*1e-6/3)
+        return d
+    if 15<=index<=18:
+        from .coupler import template
+        return template(index in (15,17),index>=17)
+    if index in (12,13,14):
+        from .pulse import template
+        return template(index)
     if index==11:
         from .optimize import candidate
         return candidate("paired",2.,175)
@@ -63,7 +81,7 @@ def preset(index=0):
              core=dict(area_mm2=130, duty=.3125, AL_nH=None, k=None),
              si_reference_mm=None, field_T=None)
     if index == 0:
-        d.update(shape="Tall rectangle",diameter_mm=22.8,hole_mm=7.4,slot_height_mm=21.6,
+        d.update(via_count=2,shape="Tall rectangle",diameter_mm=22.8,hole_mm=7.4,slot_height_mm=21.6,
                  drive="forward",current_ramp_ns=12.5,harmonics=512,output_W=200,output_V=12,auto_core=True, flux_limit_mT=160)
         pulse_rms=math.sqrt(.3125-d["current_ramp_ns"]*d["frequency_kHz"]*1e-6/3)
         d["windings"][0]["rms_A"]=200/48/.3125*pulse_rms
@@ -92,6 +110,18 @@ def preset(index=0):
 
 
 def layout(d):
+    if d.get("drive")=="coupler":
+        from .coupler import geometry
+        return geometry(d)
+    from .routing import routed
+    count=d.get("via_count",1)
+    check(type(count) is int and count in (1,2,4,6),"Use 1, 2, 4 or 6 vias per transition")
+    check(count==1 or routed(d),"Via banks require a single routed board with shaped or multilayer windings")
+    check(d.get("bank_axis","x") in ("x","y","transverse") and 0<=d.get("bank_extra_mm",0)<=.4,"Invalid bank spacing or axis")
+    if d.get("rod_mm"):
+        check(routed(d) and "joint_mohm" in d,"Specify a routed board and solder joint mΩ per face")
+        from .transfers import joint
+        joint(d,0)
     check(d["schema"] == 1, "Unknown design format")
     dia, w, gap = d["diameter_mm"], d["width_mm"], d["space_mm"]
     check(dia <= 1000 and w>=.001 and gap>=.001, 'Use a diameter up to 1000 mm and width and gap of at least 1 µm')
@@ -146,6 +176,23 @@ def layout(d):
                                  points=pts, length=sum(s.length_mm for s in segments))
     from .routing import route
     route(d,used,paths)
+    if d.get("stack_pins"):
+        # Dedicated tab outside the winding envelope. Only one axial transfer
+        # on aligned, two-sided spiral segments is supported.
+        pairs=[(i,j) for branches in paths.values() for path in branches for i,j in zip(path,path[1:])
+               if used[i]["board"]!=used[j]["board"]]
+        check(len(pairs)==1 and all(b["layers"]==2 and b["x"]==b["y"]==0 for b in d["boards"]),
+              "Stack pin requires one axial transfer on aligned two-sided boards")
+        i,j=pairs[0]
+        check(0<d["pin_mm"]<=1 and w<=2 and gap<=.8,"Stack tab supports rods up to 1 mm and traces up to 2 mm")
+        for k,end in ((i,-1),(j,0)):
+            a=used[k]
+            p=a["points"][end]
+            check(math.dist(p,(dia-w/2,dia/2))<1e-6,"Stack pin requires matching outer terminals")
+            a["stack_pin"]=end
+            a["length"]+=dia+2.5-p[0]
+            a["points"]=list(a["points"])
+            a["points"].insert(len(a["points"]) if end==-1 else 0,(dia+2.5,dia/2))
     return used, paths, layers
 
 def allocate(kind, layers, strands, turns, flex, transpose, amps, secondary_A):

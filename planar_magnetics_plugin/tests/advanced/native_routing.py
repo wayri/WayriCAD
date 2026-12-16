@@ -28,15 +28,15 @@ def verify(folder, index):
     pairs=[]
     for v in board.GetTracks():
         if v.GetClass()=="PCB_VIA":
-            pairs.append(sorted(layer[t.GetLayer()] for t in graph.GetConnectedTracks(v)))
+            pairs.append(sorted({layer[t.GetLayer()] for t in graph.GetConnectedTracks(v)}))
     expected=([[1,2],[2,7],[7,8],[3,4],[5,6]] if index==0 else [[1,4],[2,3]])
     if index==6:
         expected=[[1,3],[3,4],[5,7],[7,8],[2,6]]
     if index in (7,8):
         expected=[[1,3],[5,7],[2,4],[6,8]]
-    if index in (10,11):
+    if index in (10,11,12,13,14):
         expected=[[1,4],[5,8],[2,3],[6,7]]
-    assert sorted(pairs)==sorted(expected),pairs
+    assert sorted(pairs)==sorted(expected*d.get('via_count',1)),pairs
     pins=[]
     for p in board.GetPads():
         seen=list(graph.GetConnectedItems(p))
@@ -50,7 +50,8 @@ def verify(folder, index):
               7:[[[1,5],[3,7]],[[2,6],[4,8]]],
               8:[[[1,5],[3,7]],[[2,6],[4,8]]]}
     contacts[10]=[[[1,5],[4,8]],[[2,6],[3,7]]]
-    contacts[11]=contacts[10]
+    for key in (11,12,13,14):
+        contacts[key]=contacts[10]
     assert sorted(pins)==sorted([[f"Winding_{i+1}",v] for i,pair in enumerate(contacts[index]) for v in pair]),pins
     assert digest()==initial
     evidence=dict(kicad=pcbnew.GetBuildVersion(),sha256=initial,via_pairs=pairs,ports=pins,
@@ -62,5 +63,5 @@ def verify(folder, index):
 if __name__=="__main__":
     if not __debug__:
         raise RuntimeError("Native assertions require standard Python mode")
-    for index,label in [(0,"forward"),(2,"transposed"),(6,"split"),(7,"parallel175"),(8,"parallel200"),(10,"paired"),(11,"paired175")]:
+    for index,label in [(0,"forward"),(2,"transposed"),(6,"split"),(7,"parallel175"),(8,"parallel200"),(10,"paired"),(11,"paired175"),(12,"pulse11"),(13,"pulse21"),(14,"pulse12")]:
         verify(Path(sys.argv[1])/label,index)
