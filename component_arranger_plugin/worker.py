@@ -26,13 +26,20 @@ def main():
                 raise ValueError('Matching KiCad CLI required for validation.')
             cli = Path(found)
         board = api.LoadBoard(str(source))
+        if board is None:
+            raise ValueError('KiCad could not read the detached board snapshot.')
         manager = api.SETTINGS_MANAGER()
         manager.LoadProject(str(source.with_suffix('.kicad_pro')), False)
         board.SetProject(manager.GetProject(str(source.with_suffix('.kicad_pro'))))
         if json.loads(json.dumps(rule_state(board))) != request['rules']:
             raise ValueError('Live Board Setup differs from saved project. Save Board Setup and preview again.')
         before_pads = sorted((uid(fp), uid(p), p.GetNumber(), p.GetNetname()) for fp in board.GetFootprints() for p in fp.Pads())
-        before_tracks = sorted((uid(t), str(t.GetStart()), str(t.GetEnd()), t.GetLayer(), t.GetWidth()) for t in board.GetTracks())
+        def widths(t):
+            if isinstance(t,api.PCB_VIA):
+                return tuple((layer,t.GetWidth(layer)) for layer in board.GetEnabledLayers().CuStack()
+                             if t.IsOnLayer(layer)), t.GetDrillValue()
+            return t.GetWidth()
+        before_tracks = sorted((uid(t), str(t.GetStart()), str(t.GetEnd()), t.GetLayer(), widths(t)) for t in board.GetTracks())
         reports = {}
         partitions = {}
         def connectivity():
@@ -78,7 +85,7 @@ def main():
             output = folder / 'drc.json'
             process = subprocess.run([str(cli), 'pcb', 'drc', '--format', 'json', '--severity-all',
                        '--all-track-errors', '--refill-zones', '-o', str(output), str(staged)],
-                       capture_output=True, text=True, timeout=170,
+                       capture_output=True, text=True, timeout=420,
                        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
             if process.returncode or not output.is_file():
                 raise ValueError('Native DRC failed: ' + (process.stderr or process.stdout)[-400:])
@@ -89,19 +96,27 @@ def main():
                     raise ValueError('Excessive baseline DRC findings prevent reliable comparison; resolve them first.')
         def signature(finding):
             return finding.get('type'), finding.get('severity'), tuple(sorted(i.get('uuid', '') for i in finding.get('items', [])))
-        baseline = {signature(v) for v in reports['baseline'].get('violations', [])}
+        baseline = Counter(signature(v) for v in reports['baseline'].get('violations', []))
         candidate = reports['candidate'].get('violations', [])
-        new = {signature(v) for v in candidate} - baseline
+        new = Counter(signature(v) for v in candidate) - baseline
         moved = set(request['placements'])
         moved_pads = {uid(p) for fp in board.GetFootprints() if uid(fp) in moved for p in fp.Pads()}
         affected = [v for v in candidate if any(i.get('uuid') in moved | moved_pads for i in v.get('items', []))]
         if new or affected:
-            raise ValueError(f'Candidate has {len(new)} new findings or {len(affected)} findings involving the group. Inspect placement/footprint geometry.')
+            details = []
+            for finding in candidate:
+                if signature(finding) in new or finding in affected:
+                    items = ', '.join(f"{i.get('description','')} ({i.get('uuid','')})"
+                                      for i in finding.get('items', []))
+                    details.append(f"{finding.get('type')}: {finding.get('description','')} {items}")
+                    if len(details) == 5:
+                        break
+            raise ValueError(f'Candidate has {sum(new.values())} new findings or {len(affected)} findings involving moved parts.\n' + '\n'.join(details))
         if before_pads != sorted((uid(fp), uid(p), p.GetNumber(), p.GetNetname()) for fp in board.GetFootprints() for p in fp.Pads()):
             raise ValueError('Pad identity or net assignment changed.')
-        if before_tracks != sorted((uid(t), str(t.GetStart()), str(t.GetEnd()), t.GetLayer(), t.GetWidth()) for t in board.GetTracks()):
+        if before_tracks != sorted((uid(t), str(t.GetStart()), str(t.GetEnd()), t.GetLayer(), widths(t)) for t in board.GetTracks()):
             raise ValueError('Existing routing changed.')
-        result.write_text(json.dumps(dict(validated=True, baseline=len(baseline), candidate=len(candidate),
+        result.write_text(json.dumps(dict(validated=True, baseline=sum(baseline.values()), candidate=len(candidate),
                           new_findings=0, pad_net_identity='unchanged', connectivity='unchanged', routing='unchanged')), encoding='utf-8')
         return 0
     except Exception as error:

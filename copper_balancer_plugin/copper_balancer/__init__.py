@@ -1,6 +1,6 @@
 """KiCad discovers this package in its scripting/plugins directory."""
 
-__version__ = "5.3.3"
+__version__ = "5.3.4"
 
 try:
     import pcbnew

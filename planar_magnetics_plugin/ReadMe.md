@@ -18,6 +18,42 @@ CLI scope: JSON winding analysis; copper placement remains in the GUI. The unifi
 3. Use **Analyze** to inspect geometry and electrical estimates. Field, core, motor and coupled-motion workbenches have their own inputs and limits below.
 4. Review before applying a winding group. Connect its terminals and run KiCad DRC. Export model evidence separately; estimates do not establish physical performance.
 
+## Three-axis sensors and speaker coils
+
+Open **Winding and Core → Sensors / speaker**. Choose a device, enter dimensions
+and the three signed RMS excitations, then select **Review response**. The plot
+shows the same per-axis gain across two decades either side of the study
+frequency. The table gives the three individual RMS responses at the marker,
+including coil current, copper loss and phase relative to a positive input.
+A negative excitation reverses phase. Zero output has undefined phase.
+
+| Device | Excitation | Model and output |
+|---|---|---|
+| Rogowski current sensor | Enclosed current, A | A centered primary links a two-sided air toroid. For via-ring radii a and b, M = μ₀Nh ln(b/a)/(2π) and L ≈ NM. Open EMF is −jωMI. Enter copper separation h and via plating. Review loaded voltage before any integrator. |
+| Inductive pickup | Uniform normal field, µT | A single-layer spiral with straight radial return links the signed area of the generated path. Open EMF is −jωBA. Both sensing modes include the entered resistive load in series with winding R and jωL. |
+| Speaker driver | Drive voltage, V | Supply a measured or assumed BL in T·m, moving mass, stiffness and damping. Mechanical impedance is Zm = damping + jωmass + stiffness/(jω). The electrical input includes BL²/Zm from back EMF. Inspect force, stroke and free mechanical resonance. |
+
+**Try it.** Keep the default Rogowski winding at 1 kHz and enter X = 1, Y = −2,
+Z = 0 A. The open outputs are about 31 and 63 µV RMS in opposite phase and
+zero on Z. **Export JSON** saves local geometry in mm, declared inputs and
+81 response samples. These are three identical independent channels in three
+mounting orientations. No inter-axis coupling or automatic upright assembly
+is synthesized. A Rogowski input is enclosed current through each aperture.
+
+**Apply one winding** creates one flat copper group at the specified PCB
+origin. Use one physical coil per axis. Route A and B separately afterwards.
+Provide any board cutout, compensated Rogowski return or spiral center escape
+yourself. Verify the actual stackup, via fabrication, clearances and final DRC.
+The Rogowski geometry uses front and back copper with through vias.
+
+The low-frequency model uses DC copper resistance, ideal field linkage and
+linear mechanics. The sweep does not detect self resonance, eddy currents,
+external pickup, acoustic SPL, enclosure effects, thermal limits or stroke
+clipping. The default BL is illustrative, not calculated from a magnet.
+Calibrate the completed device. See [NPL on Rogowski calibration](https://projects.npl.co.uk/power_energy/docs/7%20Design%20and%20Calibration%20of%20Rogowski%20Coils.pdf)
+and [COMSOL on loudspeaker back EMF](https://doc.comsol.com/6.4/doc/com.comsol.help.models.aco.loudspeaker_driver/loudspeaker_driver.html)
+for background.
+
 ## Capabilities
 
 **Introduced in 4.8.3:** the explicit primary-winding

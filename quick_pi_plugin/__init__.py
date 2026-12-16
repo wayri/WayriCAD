@@ -1,2 +1,2 @@
 """WayriCAD Quick PI: saved-board DC and explicit AC copper analysis."""
-__version__ = '5.3.3'
+__version__ = '5.3.4'

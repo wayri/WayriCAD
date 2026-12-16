@@ -65,6 +65,8 @@ class Settings:
     external_pads: tuple[Pad, ...] = ()
     pin_springs: tuple[Mapping, ...] = ()
     attraction_strength: float = 1.0
+    block_target: Point | None = None
+    copper_screen: object | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -216,6 +218,9 @@ def placement_conflict(footprint, others, settings, obstacles, board_outline, bo
             if any(polygons_conflict(poly, op, margin + other.routing_margin)
                    for op in world_courtyards(other)):
                 return f"{other.reference} ({other.key})", "courtyard separation plus routing margins"
+    if settings.copper_screen is not None and (settings.block_target is not None or
+            (footprint.key != settings.anchor and not footprint.locked)):
+        return settings.copper_screen.conflict(footprint, others, board_outline, board_holes)
     return None
 
 
@@ -303,6 +308,15 @@ def infer_anchor(footprints: tuple[Footprint, ...]) -> str:
 
 def _area(poly: Polygon) -> float:
     return sum(a[0]*b[1]-a[1]*b[0] for a, b in _edges(poly))/2
+
+
+def block_area(parts, anchor):
+    """Allow 2 mm of search travel beyond the rigid envelope on each axis."""
+    origin = next(f for f in parts if f.key == anchor)
+    bounds = [(abs(x-origin.x)+f.routing_margin, abs(y-origin.y)+f.routing_margin)
+              for f in parts for poly in world_courtyards(f) for x,y in poly]
+    w,h = (max(axis)+2 for axis in zip(*bounds))
+    return origin.x-w, origin.y-h, origin.x+w, origin.y+h
 
 
 def suggested_area(footprints: tuple[Footprint, ...], anchor: str, density: float = 0.5,
@@ -483,6 +497,47 @@ def _validate(footprints, settings, obstacles, board_outline, board_holes):
         raise ValueError("Invalid obstacle or board polygon")
 
 
+def _place_block(parts, settings, obstacles, outline, holes):
+    """Translate one existing layout, preserving every relative pad position."""
+    origin = next(fp for fp in parts if fp.key == settings.anchor)
+    x, y = settings.block_target
+    if not math.isfinite(x) or not math.isfinite(y):
+        raise ValueError("Block destination must be finite board coordinates")
+    blocked = [fp.reference for fp in parts if fp.locked]
+    if blocked:
+        raise ValueError("Rigid block contains locked, held or contacted parts: " + ", ".join(blocked))
+    settings = replace(settings, allowed_sides=('top', 'bottom'))
+    before = metrics(parts, settings)
+    left, top, right, bottom = settings.area
+    # Bound sampling even for a very large board. Always try the exact request first.
+    step = max(settings.grid_mm, math.sqrt((right-left)*(bottom-top)/settings.max_candidates))
+    nx = min(512, int((right-left)/step))
+    ny = min(512, int((bottom-top)/step))
+    points = ((left+i*step,top+j*step) for i in range(nx+1) for j in range(ny+1))
+    ordered = sorted(points, key=lambda p: (math.dist(p,(x,y)),p))
+    attempts = 0
+    notes = []
+    for px,py in dict.fromkeys([(x,y),*ordered]):
+        if attempts >= settings.max_candidates:
+            break
+        attempts += 1
+        dx,dy = px-origin.x,py-origin.y
+        moved = tuple(replace(f,x=f.x+dx,y=f.y+dy) for f in parts)
+        for fp in moved:
+            conflict = placement_conflict(fp,moved,settings,obstacles,outline,holes)
+            if conflict:
+                if attempts == 1:
+                    notes.append(f"Requested target blocked at {fp.reference} by {conflict[0]} ({conflict[1]}).")
+                break
+        else:
+            notes.append(f"Rigid block of {len(parts)} parts. {origin.reference} at ({px:.3f}, {py:.3f}) mm. "
+                         f"Target offset {math.dist((x,y),(px,py)):.3f} mm. Validate native clearances.")
+            return Result(moved,before,metrics(moved,settings),_density(moved,settings),
+                          settings.density,True,tuple(notes),attempts)
+    return Result(parts,before,before,_density(parts,settings),settings.density,False,
+                  tuple(notes+["No legal block translation sampled. Original retained."]),attempts)
+
+
 def arrange(footprints: tuple[Footprint, ...], settings: Settings, *,
             obstacles: tuple[Obstacle, ...] = (), board_outline: Polygon | None = None,
             board_holes: tuple[Polygon, ...] = ()) -> Result:
@@ -502,6 +557,8 @@ def arrange(footprints: tuple[Footprint, ...], settings: Settings, *,
     """
     footprints = tuple(footprints)
     _validate(footprints,settings,obstacles,board_outline,board_holes)
+    if settings.block_target is not None:
+        return _place_block(footprints, settings, obstacles, board_outline, board_holes)
     targets = _cap_targets(footprints,settings)
     before = metrics(footprints,settings)
     warnings = []
@@ -516,9 +573,14 @@ def arrange(footprints: tuple[Footprint, ...], settings: Settings, *,
         fp.key not in targets, targets[fp.key][3] if fp.key in targets and targets[fp.key][3] is not None else math.inf,
         -_reserved_area(fp),fp.reference,fp.key))
     def is_legal(fp,others):
+        if fp.locked and fp.key != settings.anchor:
+            return True  # Immutable context can lie outside the search area.
         return legal(fp,tuple(others),settings,obstacles,board_outline,board_holes)
     conflicts = []
     for fp in fixed:
+        if fp.key != settings.anchor:
+            warnings.append(f"Held in place: {fp.reference}")
+            continue
         conflict = placement_conflict(fp, fixed, settings, obstacles, board_outline, board_holes)
         if conflict:
             obstacle, rule = conflict

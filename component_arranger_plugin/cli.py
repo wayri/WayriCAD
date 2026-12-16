@@ -23,7 +23,9 @@ def parser():
                    help='Schematic pin attraction strength 0..10; 0 disables it (default 1)')
     p.add_argument('--include-local-labels', action='store_true', help='Explicitly authorize local-label cluster merging')
     p.add_argument('--include-global-labels', action='store_true', help='Explicitly authorize global-label cluster merging')
-    p.add_argument('--anchor', help='Anchor reference; inferred if omitted, reported in JSON')
+    p.add_argument('--anchor', help='Fixed anchor or block origin; inferred if omitted')
+    p.add_argument('--hold', action='append', default=[], help='Keep checked reference fixed; repeat as needed')
+    p.add_argument('--block-at', type=float, nargs=2, metavar=('X','Y'), help='Place selected rigid block near anchor destination in board mm')
     p.add_argument('--sides', choices=['top', 'bottom', 'both'], default='top')
     p.add_argument('--angles', default='0,90')
     p.add_argument('--density', type=float, default=.5)
@@ -75,15 +77,21 @@ def run_native(options):
         anchor = selected.key
     else: anchor = engine.infer_anchor(models)
     sides = ('top', 'bottom') if options['sides'] == 'both' else (options['sides'],)
-    area = engine.suggested_area(models, anchor, options['density'], sides)
+    area = (engine.block_area(models, anchor) if options.get('block_at') is not None
+            else engine.suggested_area(models, anchor, options['density'], sides))
     if bool(options.get('width_mm')) != bool(options.get('height_mm')): raise ValueError('Provide both area dimensions.')
     if options.get('width_mm') is not None:
         w,h = options['width_mm'],options['height_mm']
         if not 0 < w <= 1000 or not 0 < h <= 1000: raise ValueError('Area must be (0,1000] mm.')
         f = next(f for f in models if f.key == anchor)
         area = f.x-w/2,f.y-h/2,f.x+w/2,f.y+h/2
+    target = options.get('block_at')
+    if target is not None:
+        x,y = target
+        w,h = area[2]-area[0],area[3]-area[1]
+        area = x-w/2,y-h/2,x+w/2,y+h/2
     targets = dict(row.split('=',1) for row in options['capacitor'])
-    plan = native.propose(board, api, refs, anchor=anchor, area=area, density=options['density'], allowed_sides=sides,
+    plan = native.propose(board, api, refs, anchor=anchor, area=area, hold=options.get('hold', ()), block_target=target, density=options['density'], allowed_sides=sides,
                           allowed_angles=tuple(float(a) for a in options['angles'].split(',')), capacitor_targets=targets,
                           schematic_wire_mm=options['wire_mm'],attraction_strength=options.get('attraction_strength',1.0))
     if options['validate'] or options.get('output'): native.validate(board, api, plan)
@@ -96,7 +104,9 @@ def run_native(options):
                   source_sha256=custody[source], anchor=next(f.reference for f in models if f.key==anchor),
                   area_mm=area, result=asdict(plan.result), evidence=plan.evidence, groups=groups,
                   external_pads=[asdict(p) for p in plan.external_pads])
-    report['pin_attraction']=dict(strength=options.get('attraction_strength',1.0),
+    report['block_target_mm']=target
+    report['held_references']=plan.options['hold']
+    report['pin_attraction']=dict(strength=plan.options['attraction_strength'],
         springs=plan.options['pin_springs'],source_fingerprints=plan.schematic_sources,
         wire_threshold_mm=options['wire_mm'])
     if options.get('output'):
@@ -109,7 +119,7 @@ def run_native(options):
         try:
             native.materialize(board, api, native.placements(plan))
             with output.open('x', encoding='utf-8') as stream:
-                created.append(output); stream.write(native.serialize(board, api))
+                created.append(output); stream.write(native.snapshot(board, api))
             for ext in ('.kicad_pro', '.kicad_dru'):
                 context = source.with_suffix(ext)
                 if context.is_file():

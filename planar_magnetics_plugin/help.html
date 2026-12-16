@@ -5,6 +5,12 @@ html{scroll-padding-top:20px;scroll-behavior:auto}html body{box-sizing:border-bo
 </style></head><body><h1>Planar Magnetics & Actuator Workbench 3.1.1</h1>
 <div id="wc-start" class="wc-kicker">WayriCAD · Offline handbook</div>
 <div class="wc-bar"><a href="help.html#wc-start">First task</a><a href="help.html#wc-fix">Troubleshooting</a><a href="#wc-index">Topics</a><a href="help-reference.html">Feature reference</a></div>
+<h2>Three-axis sensing and speaker response</h2>
+<p>Open <b>Winding and Core → Sensors / speaker</b>. Set the dimensions, study frequency and signed RMS inputs. Choose <b>Review response</b> for the coil path, log gain sweep and X/Y/Z table at the highlighted frequency. <b>Export JSON</b> records winding geometry and 81 samples.</p>
+<ul><li><b>Rogowski</b> uses a centered enclosed current per aperture, via plating and front-to-back copper separation. At 1 kHz try 1, −2 and 0 A. Y produces twice the X voltage in opposite phase. The result is before any integrator.</li>
+<li><b>Pickup</b> uses uniform field normal to each coil in µT, a radial return and a resistive load.</li>
+<li><b>Speaker</b> accepts RMS drive voltage, an explicit BL force factor and linear mechanics. Inspect displacement, force and back EMF loading. It does not predict sound level.</li></ul>
+<p><b>Apply one winding</b> places one flat group. Assemble independent coils in the required orientations. Provide any bore, compensating return and connections to A and B separately. Check the real stackup and run DRC. Low-frequency estimates omit inter-axis coupling, AC resistance, resonance from parasitic capacitance and thermal limits.</p>
 <div class="wc-lead"><h2>Compare winding options</h2>
 <ol><li><strong>Set up</strong> — Choose winding dimensions, layers, copper thickness, excitation and material assumptions. Define the intended core and gap where applicable.</li>
 <li><strong>Run</strong> — Compute a baseline. Vary one input at a time and compare winding geometry, losses and the applicable field or thermal result.</li>

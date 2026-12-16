@@ -10,7 +10,7 @@ and generating documentation from KiCAD PCB designs.
 @license - GPL-3.0
 """
 
-__version__ = "5.3.3"
+__version__ = "5.3.4"
 __author__ = "Wayri (Yawar)"
 
 try:

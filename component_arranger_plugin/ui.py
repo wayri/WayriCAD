@@ -95,6 +95,11 @@ class PlacementCanvas(wx.Panel):
             al,at,ar,ab = self.area; a,z = pt((al,at)),pt((ar,ab))
             dc.SetPen(wx.Pen('#5d9fa2',2,wx.PENSTYLE_SHORT_DASH));dc.SetBrush(wx.Brush('#203e49'))
             dc.DrawRectangle(a.x,a.y,max(1,z.x-a.x),max(1,z.y-a.y))
+        dc.SetPen(wx.Pen('#8d989e',1))
+        dc.SetBrush(wx.Brush('#34434b'))
+        for obstacle in getattr(self, 'context', ()):
+            if self.side=='both' or self.side in obstacle.sides:
+                dc.DrawPolygon([pt(p) for p in obstacle.polygon])
         for f in self.before:
             if self.side != 'both' and f.side != self.side: continue
             dc.SetPen(wx.Pen('#ac9568',1,wx.PENSTYLE_SHORT_DASH));dc.SetBrush(wx.TRANSPARENT_BRUSH)
@@ -115,8 +120,8 @@ class PlacementCanvas(wx.Panel):
             dc.SetBrush(wx.Brush('#e8cc84'))
             for point in pads:
                 dc.DrawCircle(pt(point),2)
-            dc.SetTextForeground(colour); dc.DrawText(self.groups.get(f.reference,'')+' '+f.reference+(' [B]' if f.side=='bottom' else ''),pt((f.x,f.y)))
-        dc.SetTextForeground('#e1ebef');dc.DrawText('Solid: proposed  |  Dashed: original  |  Shaded: placement area  |  XY ratsnest proxy',12,12)
+            dc.SetTextForeground(colour); dc.DrawText(self.groups.get(f.reference,'')+' '+f.reference+(' [fixed]' if f.locked else '')+(' [B]' if f.side=='bottom' else ''),pt((f.x,f.y)))
+        dc.SetTextForeground('#e1ebef');dc.DrawText('Solid: proposed  |  Dashed: original  |  Shaded: placement area  |  Grey: obstacles',12,12)
 
 
 class ArrangerFrame(wx.Frame):
@@ -143,7 +148,17 @@ class ArrangerFrame(wx.Frame):
         controls.Add(self.labels,0,wx.TOP,4);controls.Add(self.globals,0,wx.TOP,4)
         self.search=wx.SearchCtrl(left);self.search.SetDescriptiveText('References · U*, J?');controls.Add(self.search,0,wx.EXPAND|wx.TOP,8)
         self.parts=wx.CheckListBox(left,choices=self.refs,size=(-1,140),style=wx.LB_HSCROLL);controls.Add(self.parts,0,wx.EXPAND|wx.TOP,4);self.checked=set()
-        self.anchor=choice('2. Confirm anchor (kept fixed)',self.refs or ['No footprints'])
+        self.hold=wx.TextCtrl(left)
+        self.hold.SetHint('Hold in place, e.g. J1, U2')
+        label('Keep checked parts fixed (optional)')
+        controls.Add(self.hold,0,wx.EXPAND)
+        self.block=wx.CheckBox(left,label='Move checked parts as one rigid block')
+        controls.Add(self.block,0,wx.TOP,6)
+        self.destination=wx.TextCtrl(left)
+        self.destination.SetHint('Target X, Y in board mm')
+        self.destination.Disable()
+        controls.Add(self.destination,0,wx.EXPAND)
+        self.anchor=choice('2. Anchor / block origin',self.refs or ['No footprints'])
         self.infer=wx.Button(left,label='Infer anchor and area');controls.Add(self.infer,0,wx.EXPAND)
         locate=wx.Button(left,label='Locate anchor in PCB');controls.Add(locate,0,wx.EXPAND)
         locate.Bind(wx.EVT_BUTTON,self.locate_anchor)
@@ -154,7 +169,7 @@ class ArrangerFrame(wx.Frame):
         label('Schematic pin attraction (0 disables)')
         self.attraction=wx.SpinCtrlDouble(left,min=0,max=10,initial=1,inc=.25);controls.Add(self.attraction,0,wx.EXPAND)
         self.attraction.SetToolTip('Shorter saved drawn-wire paths pull their matching PCB pins closer. Uses the wire threshold above. Label jumps do not create springs; clearance, locks and native validation still apply.')
-        label('Area width × height (mm), centred on anchor')
+        label('Area width × height (mm) around anchor or target')
         dims=wx.BoxSizer(wx.HORIZONTAL);self.area_w=wx.TextCtrl(left,value='20');self.area_h=wx.TextCtrl(left,value='20');dims.Add(self.area_w,1);dims.Add(self.area_h,1,wx.LEFT,5);controls.Add(dims,0,wx.EXPAND)
         label('4. Decoupling capacitor overrides')
         self.caps=wx.TextCtrl(left,value='',style=wx.TE_MULTILINE,size=(-1,55));controls.Add(self.caps,0,wx.EXPAND)
@@ -205,6 +220,9 @@ class ArrangerFrame(wx.Frame):
         self.threshold.Bind(wx.EVT_SLIDER,self.schedule_groups)
         self.attraction.Bind(wx.EVT_SPINCTRLDOUBLE,self.invalidate)
         self.attraction.Bind(wx.EVT_TEXT,self.invalidate)
+        self.hold.Bind(wx.EVT_TEXT,self.invalidate)
+        self.destination.Bind(wx.EVT_TEXT,self.invalidate)
+        self.block.Bind(wx.EVT_CHECKBOX,self.on_block)
         self.labels.Bind(wx.EVT_CHECKBOX,self.confirm_links);self.globals.Bind(wx.EVT_CHECKBOX,self.confirm_links)
         self.Bind(wx.EVT_CLOSE,self.close)
         self.update_buttons();wx.CallAfter(self.find_groups,None)
@@ -247,6 +265,10 @@ class ArrangerFrame(wx.Frame):
         anchor_id=previous.get(self.anchor.GetStringSelection())
         checked_ids={previous[ref] for ref in self.checked if ref in previous}
         by_id={native.uid(fp):fp.GetReference() for fp in self.board.GetFootprints()}
+        held=self.hold.GetValue().replace(',', ' ').split()
+        if held:
+            self.hold.ChangeValue(', '.join(by_id.get(previous.get(ref), 'missing:'+ref)
+                                          if ref in previous else ref for ref in held))
         overrides=self.caps.GetValue()
         rows=[];missing=False;changed=False
         for row in overrides.replace('\n',',').split(',') if overrides!=self._missing_capacitor_override else ():
@@ -319,7 +341,7 @@ class ArrangerFrame(wx.Frame):
 
     def invalidate(self,event=None):
         if not self.loading:
-            self.plan=None;self.canvas.before=();self.update_buttons()
+            self.plan=None;self.canvas.before=();self.canvas.context=();self.update_buttons()
             try:
                 self.canvas.area=self.options()['area'];self.canvas.focus=self.anchor.GetStringSelection();self.canvas.Refresh()
             except (ValueError, TypeError):pass
@@ -398,7 +420,7 @@ class ArrangerFrame(wx.Frame):
             key=engine.infer_anchor(models);anchor=next(f for f in models if f.key==key)
             self.loading=True;self.anchor.SetStringSelection(anchor.reference)
             sides=('top','bottom') if self.sides.GetSelection()==2 else (('bottom',) if self.sides.GetSelection()==1 else ('top',))
-            area=engine.suggested_area(models,key,self.density.GetValue()/100,sides)
+            area=engine.block_area(models,key) if self.block.GetValue() else engine.suggested_area(models,key,self.density.GetValue()/100,sides)
             self.area_w.SetValue(f'{area[2]-area[0]:.3f}');self.area_h.SetValue(f'{area[3]-area[1]:.3f}')
             self.loading=False;self.invalidate();self.canvas.area=area;self.canvas.focus=anchor.reference;self.show_selection()
         except Exception as error:self.loading=False;self.error(error)
@@ -406,20 +428,40 @@ class ArrangerFrame(wx.Frame):
     def change_view(self,event):
         self.canvas.side=('both','top','bottom')[self.view_side.GetSelection()];self.canvas.Refresh()
 
+    def on_block(self,event):
+        rigid=self.block.GetValue()
+        self.destination.Enable(rigid)
+        if rigid and self.anchor.GetStringSelection() in self.checked:
+            models=tuple(native.model(fp,api) for fp in self.board.GetFootprints() if fp.GetReference() in self.checked)
+            key=next(f.key for f in models if f.reference==self.anchor.GetStringSelection())
+            area=engine.block_area(models,key)
+            self.area_w.ChangeValue(f'{area[2]-area[0]:.3f}')
+            self.area_h.ChangeValue(f'{area[3]-area[1]:.3f}')
+        for control in (self.sides,self.angles,self.caps,self.density,self.attraction):
+            control.Enable(not rigid)
+        self.invalidate(event)
+
     def options(self):
         anchor=self.anchor.GetStringSelection()
         fp=next((f for f in self.board.GetFootprints() if f.GetReference()==anchor),None)
         if fp is None or anchor not in self.checked:raise ValueError('Choose an anchor from the checked components.')
         x,y,_,_=native.pose(fp,api);w,h=float(self.area_w.GetValue()),float(self.area_h.GetValue())
         if not 0<w<=1000 or not 0<h<=1000:raise ValueError('Area dimensions must be in (0,1000] mm.')
-        if self.caps.GetValue()==self._missing_capacitor_override:
+        if not self.block.GetValue() and self.caps.GetValue()==self._missing_capacitor_override:
             raise ValueError('Review capacitor overrides for removed footprints before previewing.')
         targets={}
-        for row in self.caps.GetValue().replace('\n',',').split(','):
+        for row in ("" if self.block.GetValue() else self.caps.GetValue()).replace('\n',',').split(','):
             if row.strip():
                 key,value=row.split('=',1);targets[key.strip()]=value.strip()
-        return dict(anchor=anchor,area=(x-w/2,y-h/2,x+w/2,y+h/2),allowed_angles=tuple(float(a.strip()) for a in self.angles.GetValue().split(',')),
-                    allowed_sides=('top','bottom') if self.sides.GetSelection()==2 else (('bottom',) if self.sides.GetSelection()==1 else ('top',)),
+        target=None
+        if self.block.GetValue():
+            if len(self.destination.GetValue().split(','))!=2:
+                raise ValueError('Enter the block target as X, Y in board mm.')
+            x,y=map(float,self.destination.GetValue().split(','))
+            target=(x,y)
+        held=tuple(self.hold.GetValue().replace(',', ' ').split())
+        return dict(anchor=anchor,hold=held,block_target=target,area=(x-w/2,y-h/2,x+w/2,y+h/2),allowed_angles=(0,) if target else tuple(float(a.strip()) for a in self.angles.GetValue().split(',')),
+                    allowed_sides=('top','bottom') if target or self.sides.GetSelection()==2 else (('bottom',) if self.sides.GetSelection()==1 else ('top',)),
                     density=self.density.GetValue()/100,capacitor_targets=targets,
                     attraction_strength=self.attraction.GetValue(),schematic_wire_mm=self.threshold.GetValue())
 
@@ -429,13 +471,24 @@ class ArrangerFrame(wx.Frame):
             while not future.done():
                 wx.YieldIfNeeded();time.sleep(.015)
             self.guard()
-            return future.result()
+            result=future.result()
+            left,top,right,bottom=args[1].area
+            def nearby(obstacle):
+                x0,y0,x1,y1=engine._bounds(obstacle.polygon)
+                return x0<=right+2 and x1>=left-2 and y0<=bottom+2 and y1>=top-2
+            self.canvas.context=tuple(o for o in kwargs['obstacles'] if nearby(o))
+            return result
 
     def preview(self,event):
         try:
             self.guard();options=self.options();self.busy=True;self.update_buttons()
             self.summary.SetValue('Searching bounded legal placements…');self.summary.Update()
-            self.plan=native.propose(self.board,api,sorted(self.checked),solve=self.solve,**options)
+            refs=sorted(self.checked)
+            candidate=native.propose(self.board,api,refs,solve=self.solve,**options)
+            if sorted(self.checked)!=refs or self.options()!=options:
+                self.canvas.context=()
+                raise ValueError('Placement inputs changed during search. Preview again.')
+            self.plan=candidate
             result=self.plan.result
             self.canvas.before=tuple(native.model(fp,api) for fp in self.board.GetFootprints() if fp.GetReference() in self.checked)
             self.canvas.set_models(result.footprints,self.plan.external_pads);self.canvas.area=options['area'];self.canvas.focus=self.anchor.GetStringSelection();self.canvas.fit()

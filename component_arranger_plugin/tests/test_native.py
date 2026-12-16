@@ -63,6 +63,89 @@ class NativeTests(unittest.TestCase):
                                    area=(10, 10, 30, 20), max_candidates=300,
                                    passes=1, **options)
 
+    def test_placeholder_duplicates_only_block_ambiguous_selection(self):
+        self.make_part('REF**',5,5)
+        self.make_part('REF**',35,5)
+        self.assertTrue(self.plan(block_target=(16,16)).result.complete)
+        with self.assertRaisesRegex(ValueError,'Duplicate footprint'):
+            self.native.propose(self.board,api,['U1','REF**'],area=(0,0,40,30))
+
+    def test_long_snapshot_preserves_quoted_boundaries(self):
+        value = r'(property "Text" "literal )(\" escape")'
+        source = '(kicad_pcb '+value*20000+')'
+        with patch.object(self.native,'serialize',return_value=source):
+            saved=self.native.snapshot(self.board,api)
+        self.assertEqual(saved.replace('\n',''),source)
+        self.assertEqual(saved.count(value),20000)
+        self.assertLess(max(map(len,saved.splitlines())),66000)
+
+    def test_block_copper_reserve_layer_and_local_override(self):
+        track = api.PCB_TRACK(self.board)
+        track.SetStart(self.v(17.65,15)); track.SetEnd(self.v(17.65,17))
+        track.SetWidth(api.FromMM(.2)); track.SetNet(self.nets[1])
+        track.SetLayer(api.F_Cu); self.board.Add(track)
+        settings = self.board.GetDesignSettings()
+        settings.m_NetSettings.GetDefaultNetclass().SetClearance(api.FromMM(.2))
+        settings.m_MinClearance=api.FromMM(.2)
+        def target():
+            return self.plan(block_target=(16,16)).result
+        self.assertEqual(target().evaluations,1)
+        for pad in self.parts[0].Pads():
+            pad.SetLocalClearance(api.FromMM(.9))
+        result=target()
+        self.assertTrue(result.complete)
+        self.assertGreater(result.evaluations,1)
+        self.assertIn(self.native.uid(track),result.warnings[0])
+        self.assertIn('0.9 mm',result.warnings[0])
+        track.SetLayer(api.B_Cu)
+        self.assertEqual(target().evaluations,1)
+
+    def test_via_blocks_rigid_and_individual_pad_even_with_clear_courtyard(self):
+        via = api.PCB_VIA(self.board)
+        via.SetPosition(self.v(26.6,16.3))
+        via.SetWidth(api.FromMM(.6)); via.SetDrill(api.FromMM(.3))
+        via.SetLayerPair(api.F_Cu,api.B_Cu); via.SetNet(self.nets[1])
+        self.board.Add(via)
+        plan=self.plan(block_target=(16,16))
+        result=plan.result
+        self.native.validate(self.board,api,plan)
+        self.assertTrue(plan.validated_digest)
+        self.assertTrue(result.complete)
+        self.assertIn('via',result.warnings[0])
+        self.assertGreater(result.evaluations,1)
+        from component_arranger_plugin import engine
+        def check(parts,settings,**kwargs):
+            part=next(p for p in parts if p.reference=='R1')
+            for side in ('top','bottom'):
+                pose=replace(part,x=26 if side=='top' else 27.2,y=16,side=side)
+                self.assertFalse(engine.legal(pose,parts,settings,(),None,()))
+            return engine.arrange(parts,settings,**kwargs)
+        self.assertTrue(self.plan(solve=check).result.complete)
+
+    def test_custom_project_rule_blocks_candidate_and_names_rule(self):
+        self.path.with_suffix('.kicad_dru').write_text(
+            '(version 1)\n(rule "Fixture separation" (constraint clearance (min 2mm)))\n',
+            encoding='utf8')
+        plan=self.plan(block_target=(16,16))
+        with self.assertRaisesRegex(ValueError,'Fixture separation'):
+            self.native.validate(self.board,api,plan)
+        self.assertFalse(plan.validated_digest)
+
+    def test_block_and_held_write_set(self):
+        self.assertEqual(self.native.placements(self.plan(hold=["R1"])), {})
+        with self.assertRaisesRegex(ValueError,"R1"):
+            self.plan(hold=["R1"],block_target=(16,16))
+        plan=self.plan(block_target=(16,16))
+        self.assertTrue(plan.result.complete)
+        self.assertEqual(len(self.native.placements(plan)),2)
+        self.assertEqual({(f.x,f.y) for f in plan.result.footprints},{(16,16),(26,16)})
+        self.native.validate(self.board,api,plan)
+        change=self.native.Transaction(self.board,api,plan)
+        change.exchange(True)
+        self.assertEqual(self.native.pose(self.parts[0],api)[:2],(16,16))
+        change.exchange(False)
+        self.assertEqual(self.native.pose(self.parts[0],api)[:2],(15,15))
+
     def test_pose_transforms_all_eight_angles_and_both_sides(self):
         from component_arranger_plugin import engine
         fp = self.parts[1]
@@ -157,6 +240,18 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(report['pin_attraction']['strength'],2)
         self.assertIn(str(source.resolve()),report['pin_attraction']['source_fingerprints'])
         json.dumps(report,allow_nan=False)
+        self.assertEqual(self.path.read_bytes(),before)
+
+    def test_cli_block_origin_and_hold(self):
+        from component_arranger_plugin import cli
+        args=[str(self.path),'--refs','U1,R1','--anchor','U1']
+        before=self.path.read_bytes()
+        report=cli.run_native(vars(cli.parser().parse_args(args+['--block-at','16','16'])))
+        self.assertEqual(report['block_target_mm'],[16,16])
+        self.assertTrue(report['result']['complete'])
+        self.assertEqual(report['pin_attraction']['strength'],0)
+        held=cli.run_native(vars(cli.parser().parse_args(args+['--hold','R1'])))
+        self.assertEqual(held['held_references'],['R1'])
         self.assertEqual(self.path.read_bytes(),before)
 
     def test_full_native_snapshot_restores_custom_children_metadata_and_group(self):
@@ -396,9 +491,11 @@ class NativeTests(unittest.TestCase):
             anchor=next(part for part in self.parts if part.GetReference()==old)
             frame.area_w.ChangeValue('23')
             frame.area_h.ChangeValue('12')
+            frame.hold.ChangeValue(old)
             anchor.SetReference('U904')
             frame._invalidate_saved()
             frame._refresh_saved()
+            self.assertEqual(frame.hold.GetValue(),'U904')
             self.assertEqual(frame.anchor.GetStringSelection(),'U904')
             self.assertIn('U904',frame.checked)
             self.assertNotIn(old,frame.checked)
@@ -438,6 +535,16 @@ class NativeTests(unittest.TestCase):
             self.assertEqual(before, self.native.fingerprint(self.board, api))
             self.assertFalse(frame.apply_button.IsEnabled())
             self.assertTrue(frame.validate_button.IsEnabled())
+            frame.block.SetValue(True)
+            frame.on_block(None)
+            self.assertTrue(frame.destination.IsEnabled())
+            frame.destination.SetValue('16, 16')
+            frame.preview(None)
+            self.assertEqual(errors, [])
+            self.assertTrue(frame.plan.result.complete)
+            self.assertEqual(frame.plan.options['block_target'], (16,16))
+            frame.destination.SetValue('17, 16')
+            self.assertIsNone(frame.plan)
         finally:
             frame.Destroy(); wx.YieldIfNeeded()
 

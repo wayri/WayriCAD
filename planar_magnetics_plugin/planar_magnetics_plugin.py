@@ -200,7 +200,7 @@ class MagneticsFrame(ReviewedGeometry, wx.Frame):
         right_panel=wx.Panel(root)
         right=wx.BoxSizer(wx.VERTICAL);self.preview=MagneticPreview(right_panel);right.Add(self.preview,1,wx.EXPAND)
         actions=wx.BoxSizer(wx.HORIZONTAL)
-        for label,handler in (("Preview",self.analyze),("Apply to PCB",self.commit)):
+        for label,handler in (("Preview",self.analyze),("Apply to PCB",self.commit),("Sensors / speaker",self.transducers)):
             button=wx.Button(right_panel,label=label);button.Bind(wx.EVT_BUTTON,handler)
             if label=="Preview":button.SetDefault()
             actions.Add(button,0,wx.RIGHT,6)
@@ -329,20 +329,24 @@ class MagneticsFrame(ReviewedGeometry, wx.Frame):
         if self.net.GetValue()!="<no net>":
             try:net=self.board.GetNetsByName()[self.net.GetValue()]
             except Exception:pass
-        if self.secondary_net.GetValue()!="<no net>":
+        if hasattr(self,"secondary_net") and self.secondary_net.GetValue()!="<no net>":
             try:secondary_net=self.board.GetNetsByName()[self.secondary_net.GetValue()]
             except Exception:pass
         copper=max(1,int(getattr(self.board,"GetCopperLayerCount",lambda:2)()))
         required=self.result.spec.layers+(self.result.spec.secondary_layers if self.result.spec.secondary_turns else 0)
         if required>copper:raise ValueError(f"The windings require {required} copper layers, but this PCB exposes {copper}.")
+        def layer(index):
+            if index==1 and getattr(self.result,"outer_pair",False):
+                return int(pcbnew.B_Cu)
+            return copper_layer(index,copper)
         for s in self.result.segments:
-            track=pcbnew.PCB_TRACK(self.board);track.SetStart(point(ox+s.x1_mm,oy+s.y1_mm));track.SetEnd(point(ox+s.x2_mm,oy+s.y2_mm));track.SetWidth(pcbnew.FromMM(s.width_mm));track.SetLayer(copper_layer(s.layer,copper));selected_net=secondary_net if s.winding=="Secondary" else net
+            track=pcbnew.PCB_TRACK(self.board);track.SetStart(point(ox+s.x1_mm,oy+s.y1_mm));track.SetEnd(point(ox+s.x2_mm,oy+s.y2_mm));track.SetWidth(pcbnew.FromMM(s.width_mm));track.SetLayer(layer(s.layer));selected_net=secondary_net if s.winding=="Secondary" else net
             if selected_net is not None:track.SetNet(selected_net)
             items.append(track)
         for v in self.result.vias:
             via=pcbnew.PCB_VIA(self.board);via.SetPosition(point(ox+v.x_mm,oy+v.y_mm));via.SetWidth(pcbnew.FromMM(max(.6,self.result.spec.trace_width_mm*1.8)));via.SetDrill(pcbnew.FromMM(max(.3,self.result.spec.trace_width_mm*.7)))
-            via.SetViaType(pcbnew.VIATYPE_THROUGH if {v.from_layer,v.to_layer} == {0,copper-1} else (pcbnew.VIATYPE_BLIND if {v.from_layer,v.to_layer} & {0,copper-1} else pcbnew.VIATYPE_BURIED))
-            via.SetLayerPair(copper_layer(v.from_layer,copper),copper_layer(v.to_layer,copper))
+            via.SetViaType(pcbnew.VIATYPE_THROUGH if {layer(v.from_layer),layer(v.to_layer)} == {int(pcbnew.F_Cu),int(pcbnew.B_Cu)} else (pcbnew.VIATYPE_BLIND if {v.from_layer,v.to_layer} & {0,copper-1} else pcbnew.VIATYPE_BURIED))
+            via.SetLayerPair(layer(v.from_layer),layer(v.to_layer))
             selected_net=secondary_net if v.winding=="Secondary" else net
             if selected_net is not None:via.SetNet(selected_net)
             items.append(via)
@@ -369,6 +373,9 @@ class MagneticsFrame(ReviewedGeometry, wx.Frame):
         if not self.result:return
         from .equivalent_ui import EquivalentDialog
         with EquivalentDialog(self,self.result,self.board.GetFileName()) as dialog:dialog.ShowModal()
+    def transducers(self,_e):
+        from .transducer_ui import TransducerDialog
+        with TransducerDialog(self) as dialog:dialog.ShowModal()
     def motor_workbench(self,_e):
         from .motor_ui import MotorDialog
         with MotorDialog(self,self.board.GetFileName()) as dialog:dialog.ShowModal()

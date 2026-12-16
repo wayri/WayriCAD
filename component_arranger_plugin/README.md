@@ -43,6 +43,15 @@ pads, and native groups. Saved changes discard old proposals and retain
 matching member and anchor UUIDs with the existing dimensions and placement
 settings. Preview and validate the updated board before applying.
 
+## Work around placed parts and move a finished block
+
+1. Leave unrelated parts unchecked. They remain obstacles. To include a preplaced part in the study without moving it, enter its checked reference under **Keep checked parts fixed**, for example `J1, U2`. This leaves KiCad locks unchanged. Locked and copper-contacted parts stay fixed automatically. Fixed neighbours may extend beyond the search rectangle.
+2. Arrange, validate and apply the local placement first. Select only the members of the finished block, then enable **Move checked parts as one rigid block**. Choose the anchor as the moving origin. Enter its requested absolute board coordinates in mm, for example `42, 31`. Increase the search dimensions for more travel.
+3. Preview the translation. Grey outlines show nearby obstacles. The search tries the requested position first, then nearby samples in distance order. Check the actual anchor and offset in the summary. Each member keeps its side, rotation and relative position. An immovable member blocks the entire translation. A failed search keeps the original layout.
+4. Run native validation before applying. Repeat for the next block. This moves footprints only, one block at a time. It does not move tracks, zones or group artwork. Route after block placement.
+
+For CLI previews add `--hold J1 --hold U2` to an arrangement, or `--anchor U1 --block-at 42 31` to translate a completed selection. Use `--width-mm` and `--height-mm` together to set the search rectangle.
+
 ## What the controls mean
 
 | Control | Behaviour |
@@ -106,6 +115,12 @@ Each value is an **anchor pad number**, not a capacitor pin number. Only electri
 | Missing, contradictory or ambiguous values | Reported as unknown; ordering cannot be established for them |
 
 Recognized capacitance/value fields are inspected using explicit-unit patterns and normalized aliases such as Cap Value and Nominal Capacitance. This does not infer a reliable capacitance from an arbitrary part number. Unknown values remain warnings. Value ordering is a requested placement policy, not a universal PDN design rule: package inductance, return vias, stackup and device guidance still determine the real bypass loop. Capacitor distance is a pad-distance proxy, not a loop-inductance calculation.
+
+## Clearance and rule checks
+
+**Preview** checks movable pads against the board outline, cutouts, neighbouring pads, tracks and vias for both individual placements and rigid blocks. It uses the larger applicable board minimum, net-class clearance and local pad or footprint reserve. It also reserves hole and drill spacing. Same-net copper is protected against new contacts. The search uses conservative pad and arc bounding boxes, combines inner layers and uses the largest via diameter across its span. It can reject a location that exact native geometry would allow.
+
+**Validate** compares the original and proposed board with saved project rules, including the matching `.kicad_dru`, and refills zones in disposable copies. Save Board Setup first. Conditional rules and filled-zone clearance are checked here. A rejected proposal lists up to five native findings with rule details and item IDs when available. Adjust the target, group or search area and preview again. Apply stays unavailable until validation succeeds.
 
 ## Package handling and limits
 

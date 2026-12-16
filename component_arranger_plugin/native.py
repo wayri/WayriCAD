@@ -38,6 +38,27 @@ def serialize(board, api):
     return formatter.GetString()
 
 
+def snapshot(board, api):
+    """Keep large native snapshots within KiCad's input line limit."""
+    import re
+    text = serialize(board, api)
+    if len(text) < 500000:
+        return text
+    # Only split between forms outside quoted data, including escaped quotes.
+    start = 0
+    lines = []
+    quoted = False
+    for match in re.finditer(r'\\.|"|\)\(', text):
+        if match.group() == '"':
+            quoted = not quoted
+        elif not quoted and match.start()-start >= 65536 and match.group() == ')(':
+            end = match.start()+1
+            lines.append(text[start:end])
+            start = end
+    lines.append(text[start:])
+    return '\n'.join(lines)
+
+
 def context(board):
     path = Path(board.GetFileName())
     return {str(path.with_suffix(ext)): hashlib.sha256(path.with_suffix(ext).read_bytes()).hexdigest()
@@ -57,7 +78,9 @@ def rule_state(board):
     scalars = {name: getattr(settings, name) for name in ('m_MinClearance', 'm_TrackMinWidth',
                'm_CopperEdgeClearance', 'm_HoleClearance', 'm_HoleToHoleMin') if hasattr(settings, name)}
     classes = {}
-    for name in sorted({pad.GetNetname() for fp in board.GetFootprints() for pad in fp.Pads()}):
+    nets = {pad.GetNetname() for fp in board.GetFootprints() for pad in fp.Pads()}
+    nets.update(t.GetNetname() for t in board.GetTracks())
+    for name in sorted(nets):
         nc = settings.m_NetSettings.GetEffectiveNetClass(name)
         classes[name] = (nc.GetClearance(), nc.GetTrackWidth(), nc.GetViaDiameter(), nc.GetViaDrill())
     return dict(scalars=scalars, classes=classes)
@@ -153,11 +176,20 @@ def digest(plan):
 def propose(board, api, references, solve=None, **options):
     """Plan unrouted placement only; never detach a footprint from existing copper."""
     source = fingerprint(board, api)
-    by_ref = {fp.GetReference(): fp for fp in board.GetFootprints()}
-    if len(by_ref) != len(list(board.GetFootprints())):
-        raise ValueError('Duplicate footprint references must be resolved first.')
+    # Unselected logos and mounting marks often share placeholder references.
+    # They remain distinct obstacles by UUID. Never resolve ambiguous members.
+    from collections import Counter
+    requested = set(references)
+    members = [f for f in board.GetFootprints() if f.GetReference() in requested]
+    ambiguous = sorted(r for r,n in Counter(f.GetReference() for f in members).items() if n > 1)
+    if ambiguous:
+        raise ValueError('Duplicate footprint references in selection: ' + ', '.join(ambiguous))
+    by_ref = {fp.GetReference(): fp for fp in members}
     if len(set(references)) < 2 or set(references) - by_ref.keys():
         raise ValueError('Choose at least two existing footprints.')
+    held = set(options.pop('hold', ()))
+    if held - set(references):
+        raise ValueError('Held references must be checked: ' + ', '.join(sorted(held - set(references))))
     selected = [by_ref[r] for r in sorted(set(references))]
     board.BuildConnectivity()
     models, fixed = [], []
@@ -171,11 +203,13 @@ def propose(board, api, references, solve=None, **options):
                 contacts.append(f"{pad.GetNumber()} ({pad.GetNetname()}, {uid(contact)})")
                 if len(contacts) == 3:
                     break
-        models.append(model(fp, api, locked=bool(contacts)))
+        models.append(model(fp, api, locked=bool(contacts) or fp.GetReference() in held))
         if contacts:
             fixed.append(f"{fp.GetReference()}: "+", ".join(contacts))
     from . import attraction, grouping
     wire_mm=options.pop('schematic_wire_mm',25.0)
+    if options.get('block_target') is not None:
+        options.update(attraction_strength=0, allowed_sides=('top','bottom'))
     strength=options.get('attraction_strength',1.0)
     schematic_sources={}
     hints=[]
@@ -210,7 +244,9 @@ def propose(board, api, references, solve=None, **options):
         if fp.GetReference() not in references:
             external.extend(engine.Pad(p.GetNumber(), p.GetNetname(), api.ToMM(p.GetPosition().x), api.ToMM(p.GetPosition().y))
                             for p in fp.Pads() if p.GetNetname() in nets)
+    from .clearance import capture
     settings = engine.Settings(anchor=anchor, external_pads=tuple(external),
+                    copper_screen=capture(board,api,allowed),
                     **{k: v for k, v in options.items() if k != 'anchor'})
     obstacles = []
     for fp in board.GetFootprints():
@@ -237,7 +273,7 @@ def propose(board, api, references, solve=None, **options):
     if fingerprint(board, api) != source:
         raise ValueError('Board changed during planning; preview again.')
     result = replace(result, warnings=result.warnings + tuple(hints) + tuple('Existing routed/contacted footprint held fixed: ' + r for r in fixed))
-    return Preview(source, identity(board), dict(options, anchor=anchor,schematic_wire_mm=wire_mm),
+    return Preview(source, identity(board), dict(options, anchor=anchor,hold=sorted(held),schematic_wire_mm=wire_mm),
                    {uid(fp): pose(fp, api) for fp in selected}, result, external_pads=tuple(external),
                    schematic_sources=schematic_sources)
 
@@ -250,7 +286,8 @@ def materialize(board, api, placements):
 
 
 def placements(plan):
-    return {f.key: (f.x, f.y, f.angle, f.side) for f in plan.result.footprints}
+    return {f.key: (f.x, f.y, f.angle, f.side) for f in plan.result.footprints
+            if tuple(plan.before[f.key]) != (f.x, f.y, f.angle, f.side)}
 
 
 def check(board, api, plan):
@@ -280,7 +317,7 @@ def validate(board, api, plan, progress=None):
     with tempfile.TemporaryDirectory(prefix='wayricad-arrange-') as raw:
         folder = Path(raw)
         staged = folder / source.name
-        staged.write_text(serialize(board, api), encoding='utf-8')
+        staged.write_text(snapshot(board, api), encoding='utf-8')
         for path, value in context(board).items():
             if value is not None:
                 shutil.copy2(path, folder / Path(path).name)
@@ -289,7 +326,7 @@ def validate(board, api, plan, progress=None):
         process = subprocess.Popen([sys.executable, str(Path(__file__).with_name('worker.py')), str(request), str(response)],
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                     creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-        deadline = time.monotonic() + 360
+        deadline = time.monotonic() + 960
         try:
             while True:
                 if time.monotonic() > deadline or (progress and progress() is False):

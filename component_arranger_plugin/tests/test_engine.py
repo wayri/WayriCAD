@@ -14,6 +14,39 @@ def part(key,x=0,y=0,w=1,h=1,**kwargs):
     return e.Footprint(key,key,x,y,courtyards=(rectangle(w,h),),**kwargs)
 
 
+class BlockTests(unittest.TestCase):
+    def test_nearest_legal_translation_preserves_relative_poses(self):
+        parts=(part("U1",angle=45),part("R1",3,2,side="bottom",angle=270))
+        settings=e.Settings("U1",(0,0,20,20),block_target=(10,10))
+        clear=e.arrange(parts,settings)
+        self.assertEqual(clear.footprints[0],replace(parts[0],x=10,y=10))
+        obstruction=e.Obstacle(tuple((13+x,12+y) for x,y in rectangle()),("bottom",),"J2")
+        result=e.arrange(parts,settings,obstacles=(obstruction,))
+        self.assertTrue(result.complete)
+        a,b=result.footprints
+        self.assertNotEqual(a,clear.footprints[0])
+        self.assertEqual(b,replace(parts[1],x=a.x+3,y=a.y+2))
+        self.assertIn("J2",result.warnings[0])
+        self.assertTrue(all(e.legal(f,result.footprints,settings,(obstruction,),None,()) for f in result.footprints))
+
+    def test_never_split_locked_or_infeasible_block(self):
+        parts=(part("U1"),part("C1",3))
+        settings=e.Settings("U1",(0,0,2,2),block_target=(1,1),max_candidates=10)
+        result=e.arrange(parts,settings)
+        self.assertFalse(result.complete)
+        self.assertEqual(result.footprints,parts)
+        self.assertLessEqual(result.evaluations,10)
+        with self.assertRaisesRegex(ValueError,"C1"):
+            e.arrange((parts[0],replace(parts[1],locked=True)),settings)
+
+    def test_fixed_context_can_extend_outside_search(self):
+        parts=(part("U1"),part("R1",10,0,locked=True),part("C1",12,0))
+        result=e.arrange(parts,e.Settings("U1",(-5,-5,5,5),max_candidates=80))
+        self.assertTrue(result.complete)
+        self.assertEqual(result.footprints[:2],parts[:2])
+        self.assertLess(abs(result.footprints[2].x),5)
+
+
 class GeometryTests(unittest.TestCase):
     def test_bottom_and_rotation_transform(self):
         fp=part('U1',10,20,angle=90,side='bottom')
