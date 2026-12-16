@@ -69,6 +69,18 @@ def workspace(frame, panel, root):
                   ("Stack designer guide", "help", help_page("advanced/help.html"))]
     menu_bar(frame, [("&File", files), ("&Edit", edit), ("&View", views), ("&Design", design),
                      ("&Simulation", solve), ("&PCB", pcb), ("&Help", help_items)])
+    ribbon = wx.WrapSizer(wx.HORIZONTAL, flags=wx.REMOVE_LEADING_SPACES)
+    for caption, (label, role, handler) in [
+        ("Import", files[0]), ("Winding", views[0]), ("Stack designer", design[2]),
+        ("Preview", solve[0]), ("Field", solve[2]), ("Thermal", solve[5]),
+        ("Report", solve[4]), ("PCB review", pcb[1]), ("Export", files[2]),
+    ]:
+        button = wx.Button(panel, label=caption, style=wx.BU_EXACTFIT)
+        decorate_button(button, role)
+        button.SetToolTip(label)
+        button.Bind(wx.EVT_BUTTON, handler)
+        ribbon.Add(button, 0, wx.RIGHT | wx.BOTTOM, panel.FromDIP(4))
+    root.Add(ribbon, 0, wx.EXPAND | wx.LEFT, panel.FromDIP(6))
     row = wx.BoxSizer(wx.HORIZONTAL)
     rail = wx.ScrolledWindow(panel, style=wx.VSCROLL)
     rail.SetScrollRate(0, rail.FromDIP(12))

@@ -168,7 +168,10 @@ except ImportError:
 class MagneticsFrame(ReviewedGeometry, wx.Frame):
     group_prefix = 'WayriCAD Planar Magnetics Commit'
     def __init__(self,parent,board):
-        super().__init__(parent,title="WayriCAD Quick Magnetics",size=(1320,880));self.SetIcon(wx.Icon(str(Path(__file__).with_name("resources") / "icon-48.png"), wx.BITMAP_TYPE_PNG));self.SetMinSize((760,520));self.board=board;self.catalog=dict(CORE_CATALOG);self.result=None;self.preview_items=[];self.undo_stack=[];self.redo_stack=[];self._build();self.undo_stack=self._persistent_groups();self.Bind(wx.EVT_CLOSE,self.on_close);self.Centre()
+        super().__init__(parent,title="WayriCAD Quick Magnetics",size=(1320,880));self.SetIcon(wx.Icon(str(Path(__file__).with_name("resources") / "icon-48.png"), wx.BITMAP_TYPE_PNG));self.SetMinSize((760,520));self.board=board;self.catalog=dict(CORE_CATALOG);self.result=None;self.preview_items=[];self.undo_stack=[];self.redo_stack=[]
+        width, height = wx.GetClientDisplayRect().GetSize()
+        self.SetSize((min(self.FromDIP(1320),int(width*.94)),min(self.FromDIP(880),int(height*.92))))
+        self._build();self.undo_stack=self._persistent_groups();self.Bind(wx.EVT_CLOSE,self.on_close);self.Centre()
     def _build(self):
         p=wx.Panel(self);root=wx.BoxSizer(wx.VERTICAL);self.guide=add_workflow(p,root,"Quick Magnetics","Preview PCB windings here. Open Stack for detached transformer, inductor and voice-coil studies.",("Winding","Model","Field and motion","PCB commit"),lambda e:open_native_help(self,Path(__file__).with_name("help.html")));self.tabs=wx.Notebook(p);self.tabs.AddPage(self.design_page(self.tabs),"Winding and Core");self.tabs.AddPage(self.model_page(self.tabs),"LCR / Parasitics");self.tabs.AddPage(self.actuator_page(self.tabs),"Field and Actuator")
         from .workstation import workspace
@@ -228,7 +231,7 @@ class MagneticsFrame(ReviewedGeometry, wx.Frame):
                                       ("Export JSON…",self.export_json),("Export geometry CSV…",self.export_csv)]))
         right.Add(actions,0,wx.TOP,10)
         self.status=wx.StaticText(right_panel,label="Configure the winding, then preview.");right.Add(self.status,0,wx.TOP,8)
-        right_panel.SetSizer(right);root.SplitVertically(controls,right_panel,350);outer.Add(root,1,wx.EXPAND|wx.ALL,10);panel.SetSizer(outer);return panel
+        right_panel.SetSizer(right);root.SplitVertically(controls,right_panel,self.FromDIP(350));outer.Add(root,1,wx.EXPAND|wx.ALL,10);panel.SetSizer(outer);return panel
     def model_page(self,parent):
         p=wx.Panel(parent);root=wx.BoxSizer(wx.VERTICAL);self.results=wx.ListCtrl(p,style=wx.LC_REPORT);self.results.InsertColumn(0,"Metric",width=270);self.results.InsertColumn(1,"Result",width=250);self.results.InsertColumn(2,"Model / review note",width=680);root.Add(self.results,1,wx.EXPAND|wx.ALL,10);p.SetSizer(root);return p
     def actuator_page(self,parent):
@@ -244,7 +247,7 @@ class MagneticsFrame(ReviewedGeometry, wx.Frame):
         mechanics.Add(g,1,wx.EXPAND|wx.ALL,8);preset=wx.BoxSizer(wx.HORIZONTAL);macro=wx.Button(mp,label="Macro Preset");macro.Bind(wx.EVT_BUTTON,lambda e:self._motion_preset(False));nano=wx.Button(mp,label="Nano Screening Preset");nano.Bind(wx.EVT_BUTTON,lambda e:self._motion_preset(True));preset.Add(macro,1,wx.RIGHT,6);preset.Add(nano,1);mechanics.Add(preset,0,wx.EXPAND|wx.ALL,8);rs.Add(mechanics,0,wx.EXPAND|wx.LEFT|wx.RIGHT,8)
         run=wx.Button(rail,label="Run Coupled Motion Simulation");run.SetDefault();run.Bind(wx.EVT_BUTTON,self.run_dynamics);rs.Add(run,0,wx.EXPAND|wx.ALL,8);rail.SetSizer(rs);rail.FitInside();right_panel=wx.Panel(root)
         right=wx.BoxSizer(wx.VERTICAL);toolbar=wx.BoxSizer(wx.HORIZONTAL);self.animate=wx.ToggleButton(right_panel,label="Animate Simulated Motion");self.animate.Bind(wx.EVT_TOGGLEBUTTON,lambda e:self.preview.set_animation(self.animate.GetValue()));toolbar.Add(self.animate,0,wx.RIGHT,8);export=wx.Button(right_panel,label="Export Motion CSV...");export.Bind(wx.EVT_BUTTON,self.export_motion);toolbar.Add(export);right.Add(toolbar,0,wx.BOTTOM,8)
-        plot_split=wx.SplitterWindow(right_panel,style=wx.SP_LIVE_UPDATE|wx.SP_3D);plot_split.SetMinimumPaneSize(80);plot_split.SetSashGravity(.6);self.motion_results_splitter=plot_split;self.motion_plot=MotionPlot(plot_split);self.motion_plot.SetMinSize((1,80));self.actuator_results=wx.ListCtrl(plot_split,style=wx.LC_REPORT|wx.LC_HRULES|wx.LC_VRULES);self.actuator_results.InsertColumn(0,"Quantity",width=250);self.actuator_results.InsertColumn(1,"Estimate",width=220);self.actuator_results.InsertColumn(2,"Interpretation",width=520);self.actuator_results.SetMinSize((1,80));plot_split.SplitHorizontally(self.motion_plot,self.actuator_results,300);right.Add(plot_split,1,wx.EXPAND);right_panel.SetSizer(right);root.SplitVertically(rail,right_panel,390);outer.Add(root,1,wx.EXPAND|wx.ALL,8);p.SetSizer(outer);return p
+        plot_split=wx.SplitterWindow(right_panel,style=wx.SP_LIVE_UPDATE|wx.SP_3D);plot_split.SetMinimumPaneSize(80);plot_split.SetSashGravity(.6);self.motion_results_splitter=plot_split;self.motion_plot=MotionPlot(plot_split);self.motion_plot.SetMinSize((1,80));self.actuator_results=wx.ListCtrl(plot_split,style=wx.LC_REPORT|wx.LC_HRULES|wx.LC_VRULES);self.actuator_results.InsertColumn(0,"Quantity",width=250);self.actuator_results.InsertColumn(1,"Estimate",width=220);self.actuator_results.InsertColumn(2,"Interpretation",width=520);self.actuator_results.SetMinSize((1,80));plot_split.SplitHorizontally(self.motion_plot,self.actuator_results,300);right.Add(plot_split,1,wx.EXPAND);right_panel.SetSizer(right);root.SplitVertically(rail,right_panel,self.FromDIP(390));outer.Add(root,1,wx.EXPAND|wx.ALL,8);p.SetSizer(outer);return p
     def _nets(self):
         try:return sorted(str(n) for n in self.board.GetNetsByName().keys() if str(n))
         except Exception:return []

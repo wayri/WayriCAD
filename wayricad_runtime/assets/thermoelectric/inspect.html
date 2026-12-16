@@ -12,6 +12,7 @@ main{flex:1;position:relative;min-height:0;overflow:hidden}canvas{display:block;
 #readout{bottom:auto;top:10px;color:#8ef1dc;font-variant-numeric:tabular-nums}
 #ramp{height:7px;margin:5px 0;border-radius:3px;background:linear-gradient(90deg,#46327e,#2567ae,#18b0a3,#e9dc59,#ff7747)}
 #note{color:#b8cadd;font-size:12px}#legend{min-width:195px}#high{float:right}
+@media(max-width:1000px){header{gap:5px;padding:7px}button,select{padding:4px 6px}input{width:72px}}
 </style>
 <header><strong id="name">3D inspection</strong>
 <button id="fit">Fit</button><button id="iso">Iso</button><button id="top">Top</button><button id="back">Bottom</button><button id="side">Side</button>
@@ -68,8 +69,16 @@ if(routes){
     if(!delta.length())continue;
     const r=Math.max(span.x,span.y,.01)*.0025;
     const stroke=new T.Mesh(new T.CylinderGeometry(r,r,delta.length(),10),new T.MeshBasicMaterial({color:line.material.color}));
-    stroke.position.lerpVectors(points[i-1],points[i],.5);
-    stroke.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());
+    stroke.userData.reproject=()=>{
+     // Exaggerate the stack depth without stretching the width of the stroke.
+     const a=points[i-1].clone().multiply(group.scale), b=points[i].clone().multiply(group.scale);
+     const axis=b.clone().sub(a);
+     stroke.matrixAutoUpdate=false;
+     stroke.matrix.compose(a.lerp(b,.5),new T.Quaternion().setFromUnitVectors(
+      new T.Vector3(0,1,0),axis.clone().normalize()),new T.Vector3(1,axis.length()/delta.length(),1));
+     stroke.matrix.premultiply(new T.Matrix4().makeScale(1,1,1/group.scale.z));
+     stroke.matrixWorldNeedsUpdate=true;
+    };
     stroke.raycast=()=>{};add(stroke);
    }
   }
@@ -157,7 +166,7 @@ function extreme(maximum){
 el('peak').onclick=()=>extreme(true);
 el('minimum').onclick=()=>extreme(false);
 el('fit').onclick=fit;el('iso').click();
-el('depth').onchange=()=>{group.scale.z=depth*Number(el('depth').value);clip();fit()};
+el('depth').onchange=()=>{group.scale.z=depth*Number(el('depth').value);for(const obj of objects)obj.userData.reproject?.();clip();fit()};
 el('depth').onchange();
 el('cut').onchange=clip;el('amount').oninput=clip;
 new ResizeObserver(()=>{renderer.setSize(main.clientWidth,main.clientHeight);cameraUpdate()}).observe(main);
