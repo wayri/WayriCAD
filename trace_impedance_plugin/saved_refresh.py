@@ -1,4 +1,4 @@
-"""Replace a saved Trace RLC snapshot while retaining physical endpoint identity."""
+"""Replace a saved QuickRLCG snapshot while retaining physical endpoint identity."""
 import wx
 
 from wayricad_runtime.editor_refresh import SavedBoardRefresh, source_stamp

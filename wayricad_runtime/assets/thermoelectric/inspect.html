@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'">
+<title>Study snapshot</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 42%,#22364c,#08111f);color:#e8f0fa;font:14px system-ui;display:flex;flex-direction:column;height:100vh}
+header,footer{background:#0a1524e8;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px}
+header{border-bottom:1px solid #36506b}strong{margin-right:auto}button,select{background:#1d3047;color:inherit;border:1px solid #3d5872;border-radius:6px;font:inherit;padding:5px 10px}
+button:hover,button:focus,select:hover{background:#195764}input{accent-color:#54dccb;width:100px}
+main{flex:1;position:relative;min-height:0;overflow:hidden}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#readout,#legend{position:absolute;left:14px;bottom:12px;padding:10px;background:#07101de6;border:1px solid #35536e;border-radius:8px;pointer-events:none;max-width:92%}
+#readout{bottom:auto;top:10px;color:#8ef1dc;font-variant-numeric:tabular-nums}
+#ramp{height:7px;margin:5px 0;border-radius:3px;background:linear-gradient(90deg,#46327e,#2567ae,#18b0a3,#e9dc59,#ff7747)}
+#note{color:#b8cadd;font-size:12px}#legend{min-width:195px}#high{float:right}
+</style>
+<header><strong id="name">3D inspection</strong>
+<button id="fit">Fit</button><button id="iso">Iso</button><button id="top">Top</button><button id="back">Bottom</button><button id="side">Side</button>
+<label>Depth <select id="depth"><option value="1">1×</option><option value="3">3×</option><option value="10">10×</option><option value="30">30×</option></select></label>
+<select id="cut" aria-label="Clip axis"><option>Whole</option><option>X</option><option>Y</option><option>Z</option></select>
+<input type="range" id="amount" aria-label="Visible fraction" min="0" max="100" value="70" disabled>
+<button id="peak">Peak</button><button id="minimum">Min</button><button id="reset">Clear pin</button></header>
+<main><div id="readout">Loading local graphics… If WebGL 2 is unavailable, close this window to use native results.</div>
+<div id="legend"><div id="metric"></div><div id="ramp"></div><span id="low"></span><span id="high"></span></div></main>
+<footer><span id="note"></span></footer>
+<script type="application/json" id="data">__SCENE__</script>
+<script type="module">
+import * as T from '__THREE_MODULE__';
+const el=id=>document.getElementById(id), main=document.querySelector('main');
+const d=JSON.parse(el('data').textContent), routes=!!d.paths;
+const scene=new T.Scene(), camera=new T.OrthographicCamera(), renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+renderer.localClippingEnabled=true;
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const canvas=renderer.domElement;
+main.append(canvas);
+const fmt=x=>Number(x.toPrecision(5)).toString();
+const position=x=>Number(x.toFixed(4)).toString();
+const valueText=x=>d.label.replace(/^(.*) \((.*)\)$/,'$1  '+fmt(x)+' $2');
+el('name').textContent=d.label;
+el('note').textContent=d.note;
+const raw=routes?d.paths.flatMap(p=>p.points).flat():d.xyz;
+const box=new T.Box3().setFromArray(raw), center=box.getCenter(new T.Vector3()), span=box.getSize(new T.Vector3());
+const objects=[], group=new T.Group(), plane=new T.Plane();
+scene.add(group);
+const coords=(x,y,z)=>[x-center.x,(y-center.y)*(d.flip_y?-1:1),z-center.z];
+const xyz=(arr,i)=>coords(arr[3*i],arr[3*i+1],arr[3*i+2]);
+const depth=routes&&!d.physicalDepth?Math.max(span.x,span.y,1)*.08:1;
+function add(obj){objects.push(obj);group.add(obj)}
+if(routes){
+ el('peak').hidden=el('minimum').hidden=true;
+ const colors=['#63ddd4','#f4ba5b','#95a7ff','#ff9296'];
+ el('legend').replaceChildren();
+ el('legend').style.maxHeight='24%';
+ el('legend').style.overflow='auto';
+ el('legend').style.pointerEvents='auto';
+ d.layers.forEach((name,i)=>{
+  const entry=document.createElement('div');
+  entry.textContent='●  '+name;entry.style.color=colors[i%colors.length];el('legend').append(entry);
+ });
+ for(const path of d.paths){
+  const geo=new T.BufferGeometry().setFromPoints(path.points.map(p=>new T.Vector3(...coords(...p))));
+  const line=new T.Line(geo,new T.LineBasicMaterial({color:colors[d.layers.indexOf(path.layer)%4]}));
+  line.userData.label=path.label;add(line);
+  // Give sparse centerlines a visible stroke. Only the centerline participates in probes.
+  if(!d.physicalDepth && raw.length<3000){
+   const points=path.points.map(p=>new T.Vector3(...coords(...p)));
+   for(let i=1;i<points.length;i++){
+    const delta=points[i].clone().sub(points[i-1]);
+    if(!delta.length())continue;
+    const r=Math.max(span.x,span.y,.01)*.0025;
+    const stroke=new T.Mesh(new T.CylinderGeometry(r,r,delta.length(),10),new T.MeshBasicMaterial({color:line.material.color}));
+    stroke.position.lerpVectors(points[i-1],points[i],.5);
+    stroke.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());
+    stroke.raycast=()=>{};add(stroke);
+   }
+  }
+ }
+}else{
+ const palette=['#46327e','#2567ae','#18b0a3','#e9dc59','#ff7747'].map(x=>new T.Color(x));
+ let lo=Infinity,hi=-Infinity;
+ for(const v of d.values){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+ el('metric').textContent=d.label;
+ el('low').textContent=fmt(lo);el('high').textContent=fmt(hi);
+ const positions=new Float32Array(raw.length), colors=new Float32Array(raw.length);
+ const color=new T.Color();
+ d.values.forEach((v,i)=>{
+  const f=hi===lo?2:4*(v-lo)/(hi-lo), k=Math.min(3,Math.floor(f));
+  color.copy(palette[k]).lerp(palette[k+1],f-k).toArray(colors,i*3);
+  positions.set(xyz(raw,i),3*i);
+ });
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.setAttribute('color',new T.BufferAttribute(colors,3));
+ if(d.faces){
+  geo.setIndex(d.faces);add(new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})));
+ }else add(new T.Points(geo,new T.PointsMaterial({vertexColors:true,size:4,sizeAttenuation:false})));
+}
+let yaw,pitch,scale=1,drag,pinned=false,frame=0;
+const pan=new T.Vector3(), ray=new T.Raycaster();
+const tip='Drag to orbit · Shift-drag to pan · Wheel to zoom · Click to pin';
+el('readout').textContent=tip;
+function draw(){
+ if(!frame)frame=requestAnimationFrame(()=>{frame=0;renderer.render(scene,camera)});
+}
+function clip(){
+ const axis=el('cut').selectedIndex-1;
+ el('amount').disabled=axis<0;
+ if(axis>=0){
+  const dir=axis===1&&d.flip_y?-1:1;
+  plane.normal.set(0,0,0).setComponent(axis,-dir);
+  plane.constant=(el('amount').value/100-.5)*span.getComponent(axis)*group.scale.getComponent(axis);
+ }
+ for(const obj of objects)obj.material.clippingPlanes=axis<0?[]:[plane];
+ clear();draw();
+}
+function cameraUpdate(){
+ const w=main.clientWidth,h=main.clientHeight;
+ if(!w||!h)return;
+ const radius=Math.max(span.x,span.y,span.z*group.scale.z,1);
+ camera.up.set(0,0,1);
+ camera.position.set(Math.sin(yaw)*Math.cos(pitch),-Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(3*radius);
+ camera.lookAt(0,0,0);camera.updateMatrixWorld();
+ const bounds=new T.Box3(new T.Vector3(-span.x,-span.y,-span.z*group.scale.z).multiplyScalar(.5),
+  new T.Vector3(span.x,span.y,span.z*group.scale.z).multiplyScalar(.5)).applyMatrix4(camera.matrixWorldInverse);
+ const size=bounds.getSize(new T.Vector3());
+ const unit=1.09*Math.max(size.x/w,size.y/h,radius*.03/h)/scale;
+ Object.assign(camera,{left:-w*unit/2,right:w*unit/2,top:h*unit/2,bottom:-h*unit/2,near:radius*.01,far:radius*8});
+ camera.translateX(pan.x*unit);camera.translateY(pan.y*unit);
+ ray.params.Points.threshold=unit*4;ray.params.Line.threshold=unit*5;
+ marker.scale.setScalar(5*unit);camera.updateProjectionMatrix();camera.updateMatrixWorld();draw();
+}
+function fit(){pan.set(0,0,0);scale=1;cameraUpdate()}
+for(const [id,a,b] of [['iso',.46,1.02],['top',0,1.570795],['back',0,-1.570795],['side',0,0]]){
+ el(id).onclick=()=>{yaw=a;pitch=b;fit()};
+}
+const marker=new T.Mesh(new T.SphereGeometry(1,16,12),new T.MeshBasicMaterial({color:0xffffff,depthTest:true}));
+marker.renderOrder=5;marker.visible=false;scene.add(marker);
+function extreme(maximum){
+ let index=0;
+ d.values.forEach((v,i)=>{if(maximum?v>d.values[index]:v<d.values[index])index=i});
+ el('cut').selectedIndex=0;clip();
+ const rawPoint=d.xyz.slice(3*index,3*index+3);
+ marker.position.set(...coords(...rawPoint)).multiply(group.scale);
+ marker.visible=pinned=true;
+ const description=d.groups?.find(([limit],i)=>{
+  const start=i===0?0:d.groups[i-1][0];
+  for(let j=start*3;j<limit*3;j++)if(d.faces[j]===index)return true;
+  return false;
+ });
+ pitch=(marker.position.z<0?-1:1)*Math.max(Math.abs(pitch),.75);
+ fit();
+ const projected=marker.position.clone().project(camera);
+ pan.set(projected.x*main.clientWidth/2,projected.y*main.clientHeight/2,0);
+ scale=2.35;pan.multiplyScalar(scale);
+ cameraUpdate();
+ el('readout').textContent=(maximum?'Displayed maximum':'Displayed minimum')+' · '+(description?description[1]+' · ':'')+
+   valueText(d.values[index])+' · '+rawPoint.map(position).join(', ')+' mm';
+}
+el('peak').onclick=()=>extreme(true);
+el('minimum').onclick=()=>extreme(false);
+el('fit').onclick=fit;el('iso').click();
+el('depth').onchange=()=>{group.scale.z=depth*Number(el('depth').value);clip();fit()};
+el('depth').onchange();
+el('cut').onchange=clip;el('amount').oninput=clip;
+new ResizeObserver(()=>{renderer.setSize(main.clientWidth,main.clientHeight);cameraUpdate()}).observe(main);
+function clear(){pinned=false;el('readout').textContent=tip;marker.visible=false;draw()}
+el('reset').onclick=clear;
+function pick(e,pin){
+ if(pinned&&!pin)return;
+ const rect=canvas.getBoundingClientRect();
+ ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera);
+ const hit=ray.intersectObjects(objects,false).find(h=>{
+  const point=h.object.isPoints?new T.Vector3(...xyz(raw,h.index)).multiply(group.scale):h.point;
+  return el('cut').selectedIndex===0||plane.distanceToPoint(point)>=0;
+ });
+ if(!hit){clear();return}
+ const pt=hit.point.clone();
+ let label=hit.object.userData.label;
+ if(!routes){
+  let value;
+  if(d.faces){
+   const {a,b,c}=hit.face,w=hit.barycoord;
+   value=w.x*d.values[a]+w.y*d.values[b]+w.z*d.values[c];
+  }else{
+   value=d.values[hit.index];pt.set(...xyz(raw,hit.index)).multiply(group.scale);
+  }
+  const groupName=d.groups?.find(g=>hit.faceIndex<g[0])?.[1];
+  label=(groupName?groupName+' · ':d.faces?'Surface interpolation · ':'Sample · ')+valueText(value);
+ }
+ const x=pt.x+center.x,y=pt.y*(d.flip_y?-1:1)+center.y,z=pt.z/group.scale.z+center.z;
+ el('readout').textContent=(pin?'Pinned · ':'')+label+' · '+[x,y,...(routes&&!d.physicalDepth?[]:[z])].map(position).join(', ')+' mm';
+ marker.position.copy(pt);marker.scale.setScalar(5*camera.top*2/rect.height);marker.visible=true;pinned=pin;draw();
+}
+let pending;
+canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,a:yaw,b:pitch,p:pan.clone(),move:false};canvas.setPointerCapture(e.pointerId)};
+canvas.onpointermove=e=>{
+ if(!drag){if(!pending)pending=requestAnimationFrame(()=>{pending=0;if(!drag&&canvas.matches(':hover'))pick(e,false)});return}
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(Math.hypot(dx,dy)>3)drag.move=true;
+ if(e.shiftKey||e.buttons===4)pan.set(drag.p.x-dx,drag.p.y+dy,0);
+ else{yaw=drag.a-dx*.008;pitch=T.MathUtils.clamp(drag.b+dy*.008,-1.570795,1.570795)}
+ cameraUpdate();
+};
+canvas.onpointerup=e=>{if(drag&&!drag.move)pick(e,true);drag=null};
+canvas.onpointercancel=()=>drag=null;
+canvas.onpointerleave=()=>{if(!pinned&&!drag)clear()};
+canvas.ondblclick=fit;
+canvas.onwheel=e=>{e.preventDefault();scale=T.MathUtils.clamp(scale*Math.exp(-e.deltaY*.001),.15,80);cameraUpdate()};
+</script></html>

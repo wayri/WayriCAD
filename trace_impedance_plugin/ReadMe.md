@@ -1,8 +1,8 @@
-# WayriCAD Trace, Via and Plane RLC
+# WayriCAD QuickRLCG
 
 [Web quick start for PCB trace impedance and RLC extraction](https://wayri.github.io/wayricad/trace-rlc/)
 
-<img src="resources/icon-96.png" width="96" height="96" alt="WayriCAD Trace RLC / Impedance Analyzer icon">
+<img src="resources/icon-96.png" width="96" height="96" alt="WayriCAD QuickRLCG icon">
 
 | Start here | Link |
 |---|---|
@@ -33,7 +33,7 @@ profile for an individual review.
 
 Reports keep the impedance target, preferred width and configured track
 delay separate from the extracted impedance, geometry and electrical delay.
-Trace RLC also compares supported paired spans with their differential target
+QuickRLCG also compares supported paired spans with their differential target
 and preferred gap. Width review covers the board minimum and simple custom
 track-width rules with global, exact-net or named-netclass conditions.
 More complex conditions and full rule checking use KiCad DRC. KiCad profile
@@ -86,7 +86,7 @@ unknown parasitics and the integration/validation boundary.
 ## Measured local benchmark & workflow scope
 
 - **Local measurement** (Windows 11, KiCad 10.0.6 Python): `< 15 s` setup; **`1.12 s`** wall-clock CLI run (including startup) for a closed-form microstrip cross-section estimate.
-- **Scope vs. commercial tools**: Commercial 2D field solvers (Polar Si9000, Ansys 2D Extractor) model trapezoid etch, mask, and roughness via BEM/FEM; Trace RLC gives zero-setup local quasi-static estimates inside KiCad.
+- **Scope vs. commercial tools**: Commercial 2D field solvers (Polar Si9000, Ansys 2D Extractor) model trapezoid etch, mask, and roughness via BEM/FEM; QuickRLCG gives zero-setup local quasi-static estimates inside KiCad.
 
 ## Overview
 
@@ -117,7 +117,7 @@ Earlier Marble and AC captures below remain available as historical examples.
 
 ## Native analysis views
 
-![Trace RLC path inspection on Berkeley Marble](help-marble-path.png)
+![QuickRLCG path inspection on Berkeley Marble](help-marble-path.png)
 
 Actual saved-board path inspection, including layer transitions. Per-segment estimates and unresolved reference coverage should be reviewed before interpreting a single global impedance.
 
@@ -449,7 +449,7 @@ from route RLC totals and protocol screening.
 
 The read-only route engine is implemented in [copper_path.py](copper_path.py), [rlc_model.py](rlc_model.py), [emerge_lines.py](emerge_lines.py), and [frequency_ui.py](frequency_ui.py). It measures saved KiCad geometry in mm; reports R in ohm, L in nH, C in pF and Z0 in ohm; uses copper cross-section/resistivity for DC R, supported EMerge quasi-static microstrip/centered-stripline sections, and a slab skin-depth AC approximation. [Scalar-model tests](../tests/test_rlc_emerge_models.py), [CLI tests](../tests/test_rlc_cli.py) and the recorded open-board checks cover supported equations, geometry and blockers, not measured-board accuracy. Roughness, proximity, arbitrary return current, via antipads and full-wave fields remain unsupported. Manual coupled-stripline formulas have the restrictions listed above; The Path workflow separately checks supported pair spans against actual board geometry. The references below are theoretical background, not evidence that every cited model is implemented.
 
-| Source | How it relates to Trace RLC / Impedance |
+| Source | How it relates to QuickRLCG |
 |---|---|
 | [EMerge calculator, pinned revision 50283a2](https://github.com/wayri/EMerge/blob/50283a2/src/emerge/_emerge/geo/pcb_tools/calculator.py) | Recorded source of the scalar microstrip/stripline and supported manual cross-section port in `emerge_lines.py`. |
 | [Hammerstad & Jensen, *Accurate Models for Microstrip Computer-Aided Design*, 1980](https://doi.org/10.1109/MWSYM.1980.1124303) | Related microstrip/thickness-correction literature. This is not a claim that WayriCAD implements every equation or accuracy bound from the paper. |

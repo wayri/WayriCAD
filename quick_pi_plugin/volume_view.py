@@ -200,3 +200,28 @@ def write_volume_report(path,bundle,*,pocket_kivi=False):
     from wayricad_runtime.report_context import organize_report
     path.write_text(organize_report(html+'</html>',bundle),encoding='utf-8')
     return {'html':str(path),'json':str(path.with_suffix('.json'))}
+
+
+def inspect_volume(bundle, layer, field, note):
+    """Use solved nodal potentials for a true exterior, with a bounded cell fallback."""
+    from wayricad_runtime.inspect_3d import field_scene
+    from wayricad_runtime.mesh_surface import exterior_faces
+    quantity = field_quantities(bundle)[field]
+    mesh, result = bundle['mesh'], bundle['result']
+    if (quantity == 'voltage' and layer == 'All copper' and 'points_mm' in mesh
+            and 0 < len(mesh['tetrahedra']) <= 100000 and len(mesh['points_mm']) <= 500000):
+        points = np.asarray(mesh['points_mm'], dtype=float)
+        tets = np.asarray(mesh['tetrahedra'])
+        volts = np.asarray(result['potential_V'], dtype=float)
+        if (tets.ndim != 2 or tets.shape[1] != 4 or tets.dtype.kind not in 'iu' or
+                tets.min() < 0 or tets.max() >= len(points) or volts.shape != (len(points),)):
+            raise ValueError("Check the saved tetrahedron indices and nodal voltage count.")
+        live = np.isfinite(volts[tets]).all(axis=1)
+        if live.any():
+            faces = exterior_faces(points, tets[live])
+            used, indices = np.unique(faces.ravel(), return_inverse=True)
+            return field_scene(field, points[used], volts[used], indices.reshape((-1,3)),
+                               note=f"{bundle['geometry'].get('net', '')} · {len(faces):,} exterior triangles · "
+                                    f"{len(tets)-live.sum()} floating or missing cells omitted · {note}")
+    xyz, values, total = sampled_cells(bundle, layer, quantity, limit=100000)
+    return field_scene(field, xyz, values, note=f"{layer} · {len(values):,} of {total:,} connected cell centroids · {note}")

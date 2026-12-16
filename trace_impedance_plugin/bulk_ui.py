@@ -200,7 +200,7 @@ def create_bulk_frame(parent):
 
     class BulkFrame(wx.Frame):
         def __init__(self):
-            super().__init__(parent, title='WayriCAD RLC · All nets / Bundles', size=(1120, 850))
+            super().__init__(parent, title='WayriCAD QuickRLCG · All nets / Bundles', size=(1120, 850))
             self.source = Path(parent.board.GetFileName()).resolve()
             self.controller = BulkController(); self.document = None; self.snapshot_board = None
             self._closed = False; self._table_sections = []; self._selected_net = None

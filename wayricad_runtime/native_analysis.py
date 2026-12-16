@@ -32,7 +32,7 @@ class LoadingCancelled(Exception):
 
 def _loading_window(wx, tool):
     """Paint a status frame before KiCad's short blocking board read."""
-    title = {'trace_impedance_plugin': 'Trace RLC / Impedance',
+    title = {'trace_impedance_plugin': 'QuickRLCG',
              'manufacturing_readiness_plugin': 'DFM / DFA Studio'}.get(tool, 'Quick SI')
 
     class LoadingWindow(wx.Frame):

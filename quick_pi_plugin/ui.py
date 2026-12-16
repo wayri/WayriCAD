@@ -2412,7 +2412,7 @@ class QuickPIFrame(LiveCurrentControls,wx.Frame):
             state=wx.StaticText(dialog,label=feedback_text(bundle))
             state.Wrap(980)
             layout.Add(state,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,10)
-        selectors=wx.BoxSizer(wx.HORIZONTAL)
+        selectors=wx.WrapSizer(wx.HORIZONTAL)
         selectors.Add(wx.StaticText(dialog,label='View'),0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,6)
         projection=ReadableChoice(dialog,choices=['Board top view','3D copper']);projection.SetSelection(0)
         selectors.Add(projection,0,wx.RIGHT,16)
@@ -2424,6 +2424,14 @@ class QuickPIFrame(LiveCurrentControls,wx.Frame):
         quantities=ReadableChoice(dialog,choices=list(fields))
         quantities.SetSelection(len(fields)-1 if 'temperature' in fields.values() else 0)
         selectors.Add(quantities,0)
+        def open_volume(_event):
+            from wayricad_runtime.inspect_3d import inspect_3d
+            from .volume_view import inspect_volume
+            inspect_3d(dialog,lambda:inspect_volume(bundle,layers.GetStringSelection(),
+                                                    quantities.GetStringSelection(),model_note))
+        inspect_button=wx.Button(dialog,label="Inspect 3D…",style=wx.BU_EXACTFIT)
+        inspect_button.Bind(wx.EVT_BUTTON,open_volume)
+        selectors.Add(inspect_button,0,wx.LEFT,6)
         layout.Add(selectors,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,10)
         figure=Figure(figsize=(9,6),dpi=100,facecolor='white')
         canvas=FigureCanvasWxAgg(dialog,wx.ID_ANY,figure)

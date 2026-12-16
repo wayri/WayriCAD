@@ -9,7 +9,7 @@ import threading
 import wx
 import wx.lib.scrolledpanel
 from matplotlib.figure import Figure
-from matplotlib.backends.backend_wxagg import FigureCanvasWxAgg, NavigationToolbar2WxAgg
+from .plot_canvas import FigureCanvasWxAgg, NavigationToolbar2WxAgg
 
 from . import plots
 from .backend import atomic_json
@@ -869,6 +869,29 @@ class QuickEMergeFrame(wx.Frame):
         self.results_button.Enable(True)
         if was_overview and self.radiation_overview_button.IsEnabled():
             self.show_radiation_overview()
+
+    def _inspect_samples(self, _event):
+        from wayricad_runtime.inspect_3d import inspect_3d, field_scene
+        from .field_display import field_for_display
+        def snapshot():
+            import numpy as np
+            if not self.result or not (self.result.get('field') or self.result.get('thermal')):
+                raise ValueError("Load field results first.")
+            field = field_for_display(self.result, self.field_quantity.GetStringSelection())
+            volume = field.get('display_volume')
+            data = volume or field
+            z = volume['z_mm'] if volume else [field.get('z_mm')]
+            if z is None or not len(z) or z[0] is None:
+                raise ValueError("The saved field has no Z coordinate.")
+            values = np.asarray(volume['values'] if volume else [field['display_values']], dtype=float)
+            if values.shape != (len(z),len(data['y_mm']),len(data['x_mm'])) or values.size > 500000:
+                raise ValueError("Use a rectilinear field of up to 500,000 samples.")
+            k,j,i = np.nonzero(np.isfinite(values))
+            xyz = np.column_stack((np.asarray(data['x_mm'])[i], np.asarray(data['y_mm'])[j], np.asarray(z)[k]))
+            return field_scene(f"{field['display_quantity']} ({field['display_unit']})",
+                               xyz, values[k,j,i], flip_y=False,
+                               note=f"{len(z)} saved plane(s) · {values.size-len(i)} missing values omitted · scalar samples")
+        inspect_3d(self,snapshot)
 
     def refresh_field_views(self, *, reset=False):
         if not self.result or not (self.result.get('field') or self.result.get('thermal')): return

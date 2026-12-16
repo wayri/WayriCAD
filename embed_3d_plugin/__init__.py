@@ -1,5 +1,5 @@
 """WayriCAD Embed3D: actual embedded model files, unchanged model transforms."""
-__version__ = '5.3.5'
+__version__ = '5.4.0'
 
 
 def register():

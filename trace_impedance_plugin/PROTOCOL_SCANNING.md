@@ -2,7 +2,7 @@
 
 ## Native Workflow
 
-Save the PCB, project and custom rules first. Open Trace RLC and choose
+Save the PCB, project and custom rules first. Open QuickRLCG and choose
 **Protocol scan...**, then **Discover and check**. This reads saved copper in a
 separate native process; it does not include unsaved editor changes. Cancellation,
 timeouts and a failed native worker do not apply changes to the PCB.

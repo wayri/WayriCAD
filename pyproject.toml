@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wayricad"
-version = "5.3.5"
+version = "5.4.0"
 description = "WayriCAD: KiCad plugins and CLI tools for PCB design, routing, electrical analysis, BOMs and portable libraries"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -35,6 +35,7 @@ wayricad-assistant = "wayricad_runtime.assistant:main"
 wayricad-silkscreen = "silkscreen_label_plugin.cli:main"
 wayricad-jobs = "wayricad_runtime.jobs:main"
 wayricad-route = "wayricad_runtime.cli:main"
+wayricad-magnetics = "planar_magnetics_plugin.advanced.cli:main"
 wayricad-rlc = "trace_impedance_plugin.cli:main"
 wayricad-mechanical = "mechanical_check_plugin.cli:main"
 wayricad-copper = "copper_balancer_plugin.cli:main"
@@ -65,6 +66,7 @@ quick_emerge_plugin = ["*.html", "*.md", "*.txt", "*.json", "*.png", "*.svg", "r
 review_comments_plugin = ["*.html", "*.md", "*.json", "*.txt", "*.png", "resources/*.png", "screenshots/*.png", "screenshots/*.jpg", "web/*.html", "web/*.css", "web/*.mjs", "vendor/kicad-webview/*", "vendor/kicad-webview/licenses/*"]
 wayricad_runtime = ["*.md", "*.html", "assets/thermoelectric/*.js", "assets/thermoelectric/*.html", "assets/thermoelectric/*.txt", "assets/thermoelectric/*.md", "assets/thermoelectric/*.png"]
 heater_designer_plugin = ["*.html", "*.md", "*.json", "*.png", "resources/*.png", "examples/*.json"]
+"planar_magnetics_plugin.advanced" = ["*.html", "*.md", "*.svg"]
 planar_magnetics_plugin = ["*.html", "*.md", "*.json", "*.png", "resources/*.png"]
 suite_assistant_plugin = ["*.html", "*.md", "*.json", "*.png", "resources/*.png"]
 bom_studio_plugin = ["*.html", "*.md", "*.json", "*.png", "web/*.html", "web/*.js", "web/*.css", "resources/*.png", "resources/*.ico", "resources/*.md", "examples/*", "examples/*/*", "examples/*/*/*"]

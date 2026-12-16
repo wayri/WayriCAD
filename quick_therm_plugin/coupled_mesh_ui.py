@@ -41,6 +41,7 @@ class CoupledMeshFrame(wx.Frame):
         self.save_result = self._button(panel, actions, "Save result…", self._save_result)
         self.open_profiles = self._button(panel, actions, "Open via profiles…", self._open_profiles)
         self.stop = self._button(panel, actions, "Cancel solve", self._stop)
+        self.inspect_surface = self._button(panel, actions, "Inspect 3D…", self._inspect_surface)
         layout.Add(actions, 0, wx.EXPAND | wx.ALL, self.FromDIP(6))
         self.source = wx.StaticText(panel, label="Open a reviewed thermal tetrahedral mesh (NPZ).")
         layout.Add(self.source, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, self.FromDIP(8))
@@ -119,6 +120,7 @@ class CoupledMeshFrame(wx.Frame):
             (self.open_mesh, True), (self.solve, self.mesh_path is not None),
             (self.open_result, self.mesh_path is not None), (self.save_result, result),
             (self.open_profiles, result), (self.mode, result), (self.axis, section and result),
+            (self.inspect_surface, result),
             (self.position, section and result), (self.slice, section and result),
             (self.via, selection == "Via profile" and bool(self.profiles)),
             (self.depth_scale, result and (selection == "3D temperature"
@@ -266,6 +268,14 @@ class CoupledMeshFrame(wx.Frame):
         axes.set_axis_off()
         axes.text(.5, .55, message, ha="center", va="center", transform=axes.transAxes)
         self.canvas.draw_idle()
+
+    def _inspect_surface(self, _event):
+        from wayricad_runtime.inspect_3d import field_scene, inspect_3d
+        data = self.result
+        if data is not None:
+            inspect_3d(self, lambda: field_scene(
+                "Temperature (°C)", data.nodes_mm, data.temperatures_c, data.surface_faces,
+                note="Exterior FEM surface · clipping reveals the shell only · use Section for interior temperatures"))
 
     def _draw_surface(self, _event=None):
         self._section_display = None

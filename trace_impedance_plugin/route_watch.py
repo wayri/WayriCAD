@@ -1,4 +1,4 @@
-"""Background Trace RLC extraction from the originating editor's route."""
+"""Background QuickRLCG extraction from the originating editor's route."""
 from dataclasses import dataclass
 
 import wx

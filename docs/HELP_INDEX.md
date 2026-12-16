@@ -11,7 +11,7 @@ Each independently installed package includes `help.html` and its local illustra
 | Wayri Project Fusion | [Open local help](../project_fusion_plugin/help.html) | [Browse features](../project_fusion_plugin/help-reference.html) | [Read guide](../project_fusion_plugin/README.md) |
 | Analytics Studio | [Open local help](../bom_studio_plugin/help.html) | [Browse features](../bom_studio_plugin/help-reference.html) | [Read guide](../bom_studio_plugin/README.md) |
 | Bulk Label Editor | [Open local help](../bulk_label_editor_plugin/help.html) | [Browse features](../bulk_label_editor_plugin/help-reference.html) | [Read guide](../bulk_label_editor_plugin/ReadMe.md) |
-| Component Arranger | [Open local help](../component_arranger_plugin/help.html) | [Browse features](../component_arranger_plugin/help-reference.html) | [Read guide](../component_arranger_plugin/README.md) |
+| Quick Place | [Open local help](../component_arranger_plugin/help.html) | [Browse features](../component_arranger_plugin/help-reference.html) | [Read guide](../component_arranger_plugin/README.md) |
 | Constraint Studio | [Open local help](../protocol_constraint_composer_plugin/help.html) | [Browse features](../protocol_constraint_composer_plugin/help-reference.html) | [Read guide](../protocol_constraint_composer_plugin/ReadMe.md) |
 | Copper Balancer | [Open local help](../copper_balancer_plugin/help.html) | [Browse features](../copper_balancer_plugin/help-reference.html) | [Read guide](../copper_balancer_plugin/README.md) |
 | Embed3D | [Open local help](../embed_3d_plugin/help.html) | [Browse features](../embed_3d_plugin/help-reference.html) | [Read guide](../embed_3d_plugin/README.md) |
@@ -22,7 +22,7 @@ Each independently installed package includes `help.html` and its local illustra
 | Manufacturing Readiness Manager | [Open local help](../manufacturing_readiness_plugin/help.html) | [Browse features](../manufacturing_readiness_plugin/help-reference.html) | [Read guide](../manufacturing_readiness_plugin/ReadMe.md) |
 | Mechanical Check | [Open local help](../mechanical_check_plugin/help.html) | [Browse features](../mechanical_check_plugin/help-reference.html) | [Read guide](../mechanical_check_plugin/README.md) |
 | PCB / Foil Heater Designer | [Open local help](../heater_designer_plugin/help.html) | [Browse features](../heater_designer_plugin/help-reference.html) | [Read guide](../heater_designer_plugin/ReadMe.md) |
-| Planar Magnetics & Actuator Workbench | [Open local help](../planar_magnetics_plugin/help.html) | [Browse features](../planar_magnetics_plugin/help-reference.html) | [Read guide](../planar_magnetics_plugin/ReadMe.md) |
+| Quick Magnetics | [Open local help](../planar_magnetics_plugin/help.html) | [Browse features](../planar_magnetics_plugin/help-reference.html) | [Read guide](../planar_magnetics_plugin/ReadMe.md) |
 | Portable Web Export | [Open local help](../portable_web_export_plugin/help.html) | [Browse features](../portable_web_export_plugin/help-reference.html) | [Read guide](../portable_web_export_plugin/README.md) |
 | Quick EMerge (beta) | [Open local help](../quick_emerge_plugin/help.html) | [Browse features](../quick_emerge_plugin/help-reference.html) | [Read guide](../quick_emerge_plugin/README.md) |
 | Quick PI | [Open local help](../quick_pi_plugin/help.html) | [Browse features](../quick_pi_plugin/help-reference.html) | [Read guide](../quick_pi_plugin/README.md) |
@@ -30,7 +30,7 @@ Each independently installed package includes `help.html` and its local illustra
 | QuickTherm | [Open local help](../quick_therm_plugin/help.html) | [Browse features](../quick_therm_plugin/help-reference.html) | [Read guide](../quick_therm_plugin/README.md) |
 | Silkscreen Label Placer | [Open local help](../silkscreen_label_plugin/help.html) | [Browse features](../silkscreen_label_plugin/help-reference.html) | [Read guide](../silkscreen_label_plugin/README.md) |
 | Trace Refiner | [Open local help](../trace_refiner_plugin/help.html) | [Browse features](../trace_refiner_plugin/help-reference.html) | [Read guide](../trace_refiner_plugin/README.md) |
-| Trace RLC / Impedance Analyzer | [Open local help](../trace_impedance_plugin/help.html) | [Browse features](../trace_impedance_plugin/help-reference.html) | [Read guide](../trace_impedance_plugin/ReadMe.md) |
+| QuickRLCG | [Open local help](../trace_impedance_plugin/help.html) | [Browse features](../trace_impedance_plugin/help-reference.html) | [Read guide](../trace_impedance_plugin/ReadMe.md) |
 | Variant Manager | [Open local help](../variant_manager_plugin/help.html) | [Browse features](../variant_manager_plugin/help-reference.html) | [Read guide](../variant_manager_plugin/README.md) |
 | Via Stitching | [Open local help](../via_stitching_plugin/help.html) | [Browse features](../via_stitching_plugin/help-reference.html) | [Read guide](../via_stitching_plugin/ReadMe.md) |
 

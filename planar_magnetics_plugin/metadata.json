@@ -1,6 +1,6 @@
 {
   "$schema": "https://go.kicad.org/pcm/schemas/v2",
-  "name": "WayriCAD Planar Magnetics & Actuator Workbench",
+  "name": "WayriCAD Quick Magnetics",
   "description": "Design PCB coils, transformers, inductors, motors, actuators, and magnetic torquers.",
   "description_full": "Generate multilayer and via-connected planar windings, estimate LCR, loss, field and force, then simulate coupled current, position, speed, acceleration, resonance, damping, travel stops, and thermal-noise limits for linear and rotary actuator concepts.",
   "identifier": "com.github.wayri.wayricad.planar-magnetics",
@@ -18,7 +18,7 @@
   },
   "versions": [
     {
-      "version": "5.3.5",
+      "version": "5.4.0",
       "status": "testing",
       "kicad_version": "10.0",
       "runtime": "ipc"

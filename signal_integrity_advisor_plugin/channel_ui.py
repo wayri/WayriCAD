@@ -190,7 +190,7 @@ class ChannelFrame(wx.Frame):
         self.canvas = ChannelBoard(board_tab, self._chart_stage)
         self.canvas.refit_on_resize = True
         board_page.Add(self.canvas, 1, wx.EXPAND)
-        zoom = wx.BoxSizer(wx.HORIZONTAL)
+        zoom = wx.WrapSizer(wx.HORIZONTAL)
         zoom.Add(wx.StaticText(board_tab, label="Copper layer"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6)
         self.layer = ReadableChoice(board_tab, choices=["All layers"])
         self.layer.SetSelection(0)
@@ -203,6 +203,19 @@ class ChannelFrame(wx.Frame):
         self.colouring.SetToolTip("Copper resistance is the modeled contribution of each section at the pinned or hovered frequency, with DC used when no frequency is selected.")
         self.colouring.Bind(wx.EVT_CHOICE, lambda _event: self._colour_board())
         zoom.Add(self.colouring, 0, wx.ALIGN_CENTER_VERTICAL)
+        def inspect_route(_event):
+            from wayricad_runtime.inspect_3d import inspect_3d, route_scene
+            def scene():
+                data = route_scene([row for _, row in self.canvas.visible()], self.canvas.points)
+                result = self.result or {}
+                count = len(result.get("blockers") or [])
+                if count:
+                    data["note"] = f"Geometry only · {count} model blockers · " + data["note"]
+                if result.get("source") and result.get("receiver"):
+                    data["label"] = f"{result['source']} → {result['receiver']}"
+                return data
+            inspect_3d(board_tab, scene)
+        _button(board_tab, zoom, "Inspect 3D…", inspect_route)
         board_page.Add(zoom, 0, wx.EXPAND | wx.TOP, 5)
         add_zoom_toolbar(board_tab, self.canvas, board_page)
         board_tab.SetSizer(board_page)

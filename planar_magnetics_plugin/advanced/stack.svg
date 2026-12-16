@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="252" viewBox="0 0 780 252">
+<rect width="780" height="252" rx="16" fill="#102232"/>
+<g font-family="Segoe UI, sans-serif" font-size="17" fill="#e5f4ff">
+<text x="24" y="32" font-weight="bold">Eight layers · one primary and two parallel secondary paths</text>
+<path stroke="#39d6c1" stroke-width="9" d="M25 56H373 M25 76H373 M25 192H373 M25 212H373"/>
+<path stroke="#ffb452" stroke-width="9" d="M25 104H373 M25 124H373 M25 144H373 M25 164H373"/>
+<path stroke="#f1f6ff" stroke-dasharray="4,4" d="M25 90H389 M25 178H389"/>
+<text x="400" y="71">P · sections 0, 1 · 2 + 1 turns</text>
+<text x="400" y="117">S₁ · sections 2, 3 · 2 + 2 turns</text>
+<text x="400" y="158">S₂ · sections 4, 5 · 2 + 2 turns</text>
+<text x="400" y="209">P · sections 6, 7 · 1 + 1 turns</text>
+<text x="25" y="240" font-size="14">Dashed lines mark interfaces for dielectric review. Spacing is exaggerated.</text>
+</g></svg>

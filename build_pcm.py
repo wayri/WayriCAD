@@ -13,7 +13,7 @@ PCM_DIR = "pcm"
 RELEASES_DIR = "releases"
 
 DEFAULT_BRANCH = os.environ.get("WAYRICAD_BRANCH", "develop")
-DEFAULT_RELEASE_TAG = os.environ.get("WAYRICAD_RELEASE_TAG", "5.3.5")
+DEFAULT_RELEASE_TAG = os.environ.get("WAYRICAD_RELEASE_TAG", "5.4.0")
 
 REPO_OWNER = "wayri"
 REPO_NAME = "WayriCAD"
@@ -540,6 +540,20 @@ def create_plugin_zip(
         # Native UIs also import runtime helpers lazily. Keep one payload for
         # both launch modes so a development checkout cannot mask missing files.
         runtime_root = Path(__file__).resolve().parent / "wayricad_runtime"
+        if plugin_path.name == "planar_magnetics_plugin":
+            # Pure solver and geometry sources only. Keep installed packages independent.
+            for folder, modules in {
+                "quick_pi_plugin": ("solver", "barrel", "series_models",
+                                    "load_results", "package_contacts", "analytics", "fusing"),
+                "signal_integrity_advisor_plugin": ("crosstalk",),
+                "quick_therm_plugin": ("thermal_volume",),
+                "quick_emerge_plugin": ("field_vectors",),
+            }.items():
+                for module in modules:
+                    source = plugin_path.parent / folder / (module + ".py")
+                    zipf.writestr(zip_entry("plugins/advanced/_engines/" + source.name,
+                                            compress_type=zipfile.ZIP_DEFLATED), source.read_bytes())
+
         runtime_sources = sorted(
             p for p in runtime_root.rglob("*") if p.is_file() and (
                 p.suffix in (".py", ".md")

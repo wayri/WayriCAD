@@ -1,6 +1,6 @@
-# WayriCAD Component Arranger
+# WayriCAD Quick Place
 
-<img src="icon.png" width="64" height="64" alt="Component Arranger icon">
+<img src="icon.png" width="64" height="64" alt="Quick Place icon">
 
 Use **Focus view** beside the board-side selector to enlarge the arrangement. **Exit focus** restores setup and the summary.
 
@@ -15,14 +15,14 @@ CLI scope: Placement preview, validation and candidate output. The unified comma
 
 Arrange a chosen set of **unrouted PCB footprints** around a fixed anchor. Choose a schematic sub-sheet, a PCB group, wire-connected schematic clusters, or check parts yourself. Review the allowed area, original/proposed courtyards, projected connections and measured improvement before applying.
 
-![Native Component Arranger preview](help-workflow.png)
+![Native Quick Place preview](help-workflow.png)
 
 This native synthetic six-part example reduces projected crossings from two to zero and net-MST length from 71.85 to 17.49 mm. It is a fixture, not a result promised for other boards. Dashed courtyards are original positions; solid outlines show the proposal; `[B]` marks bottom parts. The white outline is the anchor.
 
 ## Quick start
 
 1. Save the PCB and matching project, including intended Board Setup changes. A valid closed **Edge.Cuts** outline and closed courtyards are required. Start with a small unrouted group.
-2. Open **WayriCAD Component Arranger** from PCB Editor. Choose **Selected PCB parts / group**, **Schematic sub-sheet**, **Native PCB group**, **Schematic wire clusters**, or **Manual selection**. Search narrows the checked-reference list without clearing hidden choices.
+2. Open **WayriCAD Quick Place** from PCB Editor. Choose **Selected PCB parts / group**, **Schematic sub-sheet**, **Native PCB group**, **Schematic wire clusters**, or **Manual selection**. Search narrows the checked-reference list without clearing hidden choices.
 3. Select the group and inspect its A/B/C labels. Check or uncheck its members. For wire clusters, adjust the drawn-wire threshold and review the updated groups. Label jumps are separate: explicitly confirm whether local or global label-linked clusters should be combined.
 4. Click **Infer anchor and area**. The inferred anchor is normally a connected, high-pin-count part. Confirm it in the anchor selector or click a checked footprint in the preview. The anchor stays at its exact original position, side and angle.
 5. Choose **Top**, **Bottom**, or **Top and bottom**, desired density and area width/height. The area stays centred on the anchor. Both sides use the same XY region. Default movable-part rotations are `0,90`; enter `0,45,90,135,180,225,270,315` to allow all 45-degree orientations. These are absolute board angles, not relative turns.
@@ -172,7 +172,7 @@ Omit area dimensions to size a suggested region from reserved envelopes and requ
 
 ## Installation and evidence
 
-Install the **Component Arranger PCM ZIP** from the latest WayriCAD release with **KiCad Manager → Plugin and Content Manager → Install from File**, then restart PCB Editor. The package is independently versioned; no sibling plugin or IPC API is required.
+Install the **Quick Place PCM ZIP** from the latest WayriCAD release with **KiCad Manager → Plugin and Content Manager → Install from File**, then restart PCB Editor. The package is independently versioned; no sibling plugin or IPC API is required.
 
 See [offline help](help.html) and [validation evidence](https://github.com/wayri/WayriCAD/blob/develop/docs/audits/COMPONENT_ARRANGER.md). Windows/KiCad 10.0.6 is the native test target. Other platforms/versions require native verification.
 

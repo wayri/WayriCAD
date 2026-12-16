@@ -1,6 +1,10 @@
-# WayriCAD Planar Magnetics & Actuator Workbench
+# WayriCAD Quick Magnetics
 
-<img src="resources/icon-96.png" width="96" height="96" alt="WayriCAD Planar Magnetics &amp; Actuator Workbench icon">
+Use **Design → Stack designer** (Ctrl+Shift+M) or **Stack** on the ribbon for [multilayer coupons and field studies](advanced/ReadMe.md). Choose a preset, review the winding and click **Inspect 3D**. Orbit with drag, pan with Shift-drag and click to pin a winding probe. Use **3D field section** for a numerical cut. The stack is detached from PCB placement. The optional console entry point is `wayricad-magnetics`.
+
+Use **Design** for the core, motor, sensors and speaker tools. **Simulation** opens field, saturation, thermal and motion studies. Review winding geometry in **PCB** before applying it. The previous Planar Magnetics package updates in place.
+
+<img src="resources/icon-96.png" width="96" height="96" alt="WayriCAD Quick Magnetics icon">
 
 | Start here | Link |
 |---|---|
@@ -13,7 +17,7 @@ CLI scope: JSON winding analysis; copper placement remains in the GUI. The unifi
 
 ## Getting started
 
-1. Save the PCB and open the Planar Magnetics PCM plugin. Choose a winding geometry, layer arrangement, net assignments and a clear placement area.
+1. Save the PCB and open the Quick Magnetics PCM plugin. Choose a winding geometry, layer arrangement, net assignments and a clear placement area.
 2. Enter dimensions, conductor properties and the material/core information needed by the selected model. Leave unavailable quantities unknown.
 3. Use **Analyze** to inspect geometry and electrical estimates. Field, core, motor and coupled-motion workbenches have their own inputs and limits below.
 4. Review before applying a winding group. Connect its terminals and run KiCad DRC. Export model evidence separately; estimates do not establish physical performance.
@@ -82,7 +86,7 @@ material/boundary forms and guarded asynchronous review/export. See
 ## Measured local benchmark & workflow scope
 
 - **Local measurement** (Windows 11, KiCad 10.0.6 Python): `< 2 min` parameter setup; **`0.004 s`** for 36-turn 2-layer planar spiral synthesis & analytics, **`3.77 s`** for 2D axisymmetric coupled magnetic FEM (`40×56`), and **`0.008 s`** for 2D electrostatic FEM (`36×48`) plus SPICE export.
-- **Scope vs. commercial tools**: Commercial 3D EM suites (Ansys Maxwell, COMSOL AC/DC) cover full 3D eddy/nonlinear core signoff; Planar Magnetics provides fast 2D axisymmetric FEM and KiCad copper synthesis inside the PCB workflow.
+- **Scope vs. commercial tools**: Commercial 3D EM suites (Ansys Maxwell, COMSOL AC/DC) cover full 3D eddy/nonlinear core signoff; Quick Magnetics provides fast 2D axisymmetric FEM and KiCad copper synthesis inside the PCB workflow.
 
 ## Overview
 
@@ -122,7 +126,7 @@ Native operational validation uses `python tools/validate_marble_operations.py` 
 
 ## Native interface
 
-![Native WayriCAD Planar Magnetics & Actuator Workbench window](help-workflow.png)
+![Native WayriCAD Quick Magnetics window](help-workflow.png)
 
 Generated coil preview from the documentation fixture. Reduced engineering estimates require the stated geometry and material assumptions.
 

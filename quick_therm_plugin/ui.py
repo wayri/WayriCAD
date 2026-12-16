@@ -776,6 +776,10 @@ class QuickThermFrame(wx.Frame):
         coupled.SetToolTip("Open a reviewed 3D thermal mesh to solve it and inspect cross-sections")
         coupled.Bind(wx.EVT_BUTTON, self._open_coupled_mesh)
         switch.Add(coupled, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        inspect_scene = wx.Button(visual_host, label="Inspect 3D…", style=wx.BU_EXACTFIT)
+        inspect_scene.SetToolTip("Orbit a snapshot of the board field and loaded STEP parts")
+        inspect_scene.Bind(wx.EVT_BUTTON, self._inspect_thermal_scene)
+        switch.Add(inspect_scene, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
         self.therm_mode=ReadableChoice(visual_host,choices=['Top-side map','Bottom-side map','Top-side contour','Bottom-side contour',
             'Top board model','Bottom board model','3D overview','Temperature chart']);self.therm_mode.SetSelection(0)
         switch.Add(self.therm_mode,0,wx.RIGHT,5)
@@ -1315,6 +1319,18 @@ class QuickThermFrame(wx.Frame):
                 text += (f" STEP assets loaded for {len(coverage.get('loaded', []))} parts; "
                          f"{len(coverage.get('missing', []))} asset or budget gaps. "+models.get('diagnostic', ''))
         _wrap_text(self.therm_status, text)
+
+    def _inspect_thermal_scene(self, event):
+        from .board_snapshot import board_snapshot
+        from wayricad_runtime.inspect_3d import inspect_3d
+        if not self.thermal_bundle:
+            wx.MessageBox("Load or run a thermal study first.", "3D inspection", parent=self)
+            return
+        network = self._display_network()
+        view = self._display_view(network)
+        self._task(lambda: board_snapshot(view, network),
+                   lambda scene: inspect_3d(self, lambda: scene),
+                   "Preparing board and STEP surfaces…", display_only=True)
 
     def _fit_thermal_view(self,event=None):
         if not self.therm_figure.axes:return

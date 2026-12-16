@@ -126,7 +126,7 @@ class PlacementCanvas(wx.Panel):
 
 class ArrangerFrame(wx.Frame):
     def __init__(self,parent,board,board_guard=None):
-        super().__init__(parent,title='WayriCAD Component Arranger',size=(1360,900))
+        super().__init__(parent,title='WayriCAD Quick Place',size=(1360,900))
         self.board=board;self.board_guard=board_guard or (lambda: True)
         self.plan=None;self.transaction=None;self.clusters=[];self.loading=False;self.busy=False
         self._missing_capacitor_override=None
@@ -243,7 +243,7 @@ class ArrangerFrame(wx.Frame):
         try:
             current=self._editor_board()
             if current is None:
-                raise ValueError('Open Component Arranger from this PCB Editor to locate the anchor.')
+                raise ValueError('Open Quick Place from this PCB Editor to locate the anchor.')
             anchor=self.anchor.GetStringSelection()
             identifier=self._footprint_ids.get(anchor)
             matches=[fp for fp in current.GetFootprints() if native.uid(fp)==identifier]
@@ -348,7 +348,7 @@ class ArrangerFrame(wx.Frame):
             self.summary.SetValue('Inputs changed. Preview and validate before applying.')
         if event:event.Skip()
 
-    def error(self,error): wx.MessageBox(str(error),'Component Arranger',wx.OK|wx.ICON_ERROR)
+    def error(self,error): wx.MessageBox(str(error),'Quick Place',wx.OK|wx.ICON_ERROR)
 
     def guard(self):
         if not self.board_guard():raise ValueError('Originating PCB changed or closed. Reopen the plugin from that board.')

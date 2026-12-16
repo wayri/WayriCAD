@@ -30,7 +30,7 @@ LAYER_COLOURS = ("#e34a43", "#3fa56b", "#d4a62a", "#3399cc", "#a45ac7", "#d67142
 
 class TraceImpedancePlugin(pcbnew.ActionPlugin):
     def defaults(self) -> None:
-        self.name = "WayriCAD Trace RLC / Impedance Analyzer"
+        self.name = "WayriCAD QuickRLCG"
         self.category = "Analysis"
         self.description = "Measure routed net geometry and estimate RLC, impedance, vias, layers, and zones."
         self.show_toolbar_button = True
@@ -45,7 +45,7 @@ class TraceImpedancePlugin(pcbnew.ActionPlugin):
                 raise RuntimeError("Open a PCB in PCB Editor first.")
             TraceFrame(None, board).Show()
         except Exception as exc:
-            wx.MessageBox(str(exc), "WayriCAD Trace RLC / Impedance Analyzer", wx.OK | wx.ICON_ERROR)
+            wx.MessageBox(str(exc), "WayriCAD QuickRLCG", wx.OK | wx.ICON_ERROR)
 
 
 from .saved_refresh import SavedRefreshMixin
@@ -54,7 +54,7 @@ from .route_watch import RouteWatchMixin
 
 class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
     def __init__(self, parent: Any, board: Any, saved_board: bool = False) -> None:
-        super().__init__(parent, title="WayriCAD Trace RLC / Impedance Analyzer", size=(1180, 760), style=wx.DEFAULT_FRAME_STYLE | wx.RESIZE_BORDER)
+        super().__init__(parent, title="WayriCAD QuickRLCG", size=(1180, 760), style=wx.DEFAULT_FRAME_STYLE | wx.RESIZE_BORDER)
         self.SetMinSize(self.FromDIP((760, 520)))
         self.board = board
         self.saved_board = saved_board
@@ -87,7 +87,7 @@ class TraceFrame(SavedRefreshMixin, RouteWatchMixin, wx.Frame):
 
     def _build_ui(self) -> None:
         panel = wx.Panel(self); root = wx.BoxSizer(wx.VERTICAL)
-        self.workflow = add_workflow(panel, root, "Trace RLC / Impedance Analyzer", "Choose a route and stackup context, preview measured geometry, then export the engineering estimate.", ("Configure path", "Review result", "Export"), help_handler=lambda event:open_help(self))
+        self.workflow = add_workflow(panel, root, "QuickRLCG", "Choose a route and stackup context, preview measured geometry, then export the engineering estimate.", ("Configure path", "Review result", "Export"), help_handler=lambda event:open_help(self))
         self.workspace_splitter=wx.SplitterWindow(panel,style=wx.SP_LIVE_UPDATE|wx.SP_3D)
         self.workspace_splitter.SetMinimumPaneSize(self.FromDIP(190));self.workspace_splitter.SetSashGravity(0.)
         config_host=wx.ScrolledWindow(self.workspace_splitter,style=wx.VSCROLL|wx.HSCROLL)

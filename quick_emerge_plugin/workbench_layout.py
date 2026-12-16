@@ -4,7 +4,7 @@ import sys
 import wx
 import wx.lib.scrolledpanel
 from matplotlib.figure import Figure
-from matplotlib.backends.backend_wxagg import FigureCanvasWxAgg
+from .plot_canvas import FigureCanvasWxAgg
 from .model import DEFAULT_CONFIG, SOLVERS
 from .viewport import PlotViewport
 
@@ -248,6 +248,8 @@ def build(frame, board):
     frame.radiation_overview_button.SetToolTip('Show the same stored radiation result as interactive 3D lobes and a scaled 2D cut')
     frame.radiation_overview_button.Disable()
     nav.Add(frame.radiation_overview_button,0,wx.LEFT,5)
+    frame.inspect_field_button = button(frame.workspace, 'Inspect 3D…', frame._inspect_samples)
+    nav.Add(frame.inspect_field_button, 0, wx.LEFT, 5)
     body.Add(nav,0,wx.EXPAND | wx.ALL,5)
     frame.workspace_stack=wx.Simplebook(frame.workspace)
     viewer=wx.Panel(frame.workspace_stack); viewer_rows=wx.BoxSizer(wx.VERTICAL)

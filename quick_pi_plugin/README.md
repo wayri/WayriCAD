@@ -1590,3 +1590,9 @@ Probe markers, inspector tables and reports use **V1, V2, …** for physical via
 Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.
 
 [Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)
+
+## Interactive 3D snapshot
+
+Open 3D copper results, choose the field and layer, then Inspect 3D. All copper + Voltage uses the connected tetrahedral exterior with nodal interpolation for meshes up to 100,000 tetrahedra and 500,000 nodes. Other views show up to 100,000 finite connected cell centroids. Check the displayed count before interpreting gaps. Use the numerical results for extrema.
+
+Drag to orbit, Shift-drag to pan and scroll to zoom. Click to pin a probe. Choose X, Y or Z and move the slider to clip the view. Depth changes display spacing only. Reopen after changing results. This offline snapshot requires WebGL 2 in the native WebView. Existing native plots remain available.

@@ -1,4 +1,4 @@
-"""Bind Trace RLC's input scopes to exact items in the originating PCB Editor."""
+"""Bind QuickRLCG's input scopes to exact items in the originating PCB Editor."""
 
 from collections import Counter, defaultdict
 import hashlib

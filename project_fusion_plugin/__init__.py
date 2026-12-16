@@ -1,5 +1,5 @@
 """Wayri Project Fusion: saved-file project merger for KiCad 10."""
-__version__ = '5.3.5'
+__version__ = '5.4.0'
 # A CLI/test import does not require KiCad or wxPython.
 try:
     import pcbnew

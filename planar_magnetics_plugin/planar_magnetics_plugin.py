@@ -152,7 +152,7 @@ class MotionPlot(wx.Panel):
 
 
 class PlanarMagneticsPlugin(pcbnew.ActionPlugin):
-    def defaults(self):self.name="WayriCAD Planar Magnetics & Actuator Workbench";self.category="PCB Engineering";self.description="Design PCB inductors, transformers, motors, actuators, and magnetic torquers.";self.show_toolbar_button=True;self.icon_file_name=os.path.join(os.path.dirname(__file__),"resources","icon-24.png");self.dark_icon_file_name=self.icon_file_name.replace("icon-24.png", "icon-dark-24.png");self.version=VERSION
+    def defaults(self):self.name="WayriCAD Quick Magnetics";self.category="PCB Engineering";self.description="Design PCB inductors, transformers, motors, actuators, and magnetic torquers.";self.show_toolbar_button=True;self.icon_file_name=os.path.join(os.path.dirname(__file__),"resources","icon-24.png");self.dark_icon_file_name=self.icon_file_name.replace("icon-24.png", "icon-dark-24.png");self.version=VERSION
     def Run(self):
         board=pcbnew.GetBoard()
         if board is None:wx.MessageBox("Open a PCB first.",self.name,wx.OK|wx.ICON_ERROR);return
@@ -168,9 +168,26 @@ except ImportError:
 class MagneticsFrame(ReviewedGeometry, wx.Frame):
     group_prefix = 'WayriCAD Planar Magnetics Commit'
     def __init__(self,parent,board):
-        super().__init__(parent,title="WayriCAD Planar Magnetics & Actuator Workbench",size=(1320,880));self.SetIcon(wx.Icon(str(Path(__file__).with_name("resources") / "icon-48.png"), wx.BITMAP_TYPE_PNG));self.SetMinSize((760,520));self.board=board;self.catalog=dict(CORE_CATALOG);self.result=None;self.preview_items=[];self.undo_stack=[];self.redo_stack=[];self._build();self.undo_stack=self._persistent_groups();self.Bind(wx.EVT_CLOSE,self.on_close);self.Centre()
+        super().__init__(parent,title="WayriCAD Quick Magnetics",size=(1320,880));self.SetIcon(wx.Icon(str(Path(__file__).with_name("resources") / "icon-48.png"), wx.BITMAP_TYPE_PNG));self.SetMinSize((760,520));self.board=board;self.catalog=dict(CORE_CATALOG);self.result=None;self.preview_items=[];self.undo_stack=[];self.redo_stack=[];self._build();self.undo_stack=self._persistent_groups();self.Bind(wx.EVT_CLOSE,self.on_close);self.Centre()
     def _build(self):
-        p=wx.Panel(self);root=wx.BoxSizer(wx.VERTICAL);self.guide=add_workflow(p,root,"Planar Magnetics and Actuator Workbench","Generate multilayer/via-connected windings, apply core and frequency models, inspect fields and motion, then commit only reviewed copper.",("Winding","Model","Field and motion","PCB commit"),lambda e:open_native_help(self,Path(__file__).with_name("help.html")));self.tabs=wx.Notebook(p);self.tabs.AddPage(self.design_page(self.tabs),"Winding and Core");self.tabs.AddPage(self.model_page(self.tabs),"LCR / Parasitics");self.tabs.AddPage(self.actuator_page(self.tabs),"Field and Actuator");root.Add(self.tabs,1,wx.EXPAND|wx.ALL,8);p.SetSizer(root)
+        p=wx.Panel(self);root=wx.BoxSizer(wx.VERTICAL);self.guide=add_workflow(p,root,"Quick Magnetics","Preview PCB windings here. Open Stack for detached transformer, inductor and voice-coil studies.",("Winding","Model","Field and motion","PCB commit"),lambda e:open_native_help(self,Path(__file__).with_name("help.html")));self.tabs=wx.Notebook(p);self.tabs.AddPage(self.design_page(self.tabs),"Winding and Core");self.tabs.AddPage(self.model_page(self.tabs),"LCR / Parasitics");self.tabs.AddPage(self.actuator_page(self.tabs),"Field and Actuator")
+        from .workstation import workspace
+        workspace(self,p,root)
+        p.SetSizer(root)
+
+    def open_studio(self,event=None):
+        if not getattr(self,'studio',None):
+            try:
+                from .advanced.ui import Window
+                self.studio = Window(self)
+            except ImportError as exc:
+                wx.MessageBox(f"Stack designer needs additional dependencies. {exc}", "Quick Magnetics", parent=self)
+                return
+        self.studio.Show()
+        self.studio.Iconize(False)
+        self.studio.Raise()
+        return self.studio
+
     def design_page(self,parent):
         try:
             from .wayricad_runtime.ui import form_page, field, choice, more_button
@@ -199,7 +216,7 @@ class MagneticsFrame(ReviewedGeometry, wx.Frame):
         self.secondary_net=choice(placement,placement_grid,"Secondary net",nets)
         right_panel=wx.Panel(root)
         right=wx.BoxSizer(wx.VERTICAL);self.preview=MagneticPreview(right_panel);right.Add(self.preview,1,wx.EXPAND)
-        actions=wx.BoxSizer(wx.HORIZONTAL)
+        actions=wx.WrapSizer(wx.HORIZONTAL)
         for label,handler in (("Preview",self.analyze),("Apply to PCB",self.commit),("Sensors / speaker",self.transducers)):
             button=wx.Button(right_panel,label=label);button.Bind(wx.EVT_BUTTON,handler)
             if label=="Preview":button.SetDefault()

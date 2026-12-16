@@ -189,7 +189,7 @@ _add('quick-therm.analyze', 'quick-therm', 'Component thermal screening',
           refs=field('Dissipating component references', 'list')),
      effect='analysis', summary='Air-environment component R-theta screening using explicit saved field mappings; not a board-field FEM solve.')
 
-_add('trace-impedance.path', 'trace-impedance', 'Trace RLC and impedance',
+_add('trace-impedance.path', 'trace-impedance', 'QuickRLCG and impedance',
      ('trace impedance', 'rlc path', 'calculate trace rlc'),
      ('board', 'net', 'start', 'end', 'frequency_mhz'),
      dict(board=BOARD, net=NET, start=PAD, end=PAD,

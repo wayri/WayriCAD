@@ -1,6 +1,6 @@
 {
     "$schema": "https://go.kicad.org/pcm/schemas/v2",
-    "name": "WayriCAD Component Arranger",
+    "name": "WayriCAD Quick Place",
     "description": "Review compact component-group placement around a fixed anchor.",
     "description_full": "Group PCB footprints by selection, native groups, schematic sheet or confirmed wire clusters. Preview bounded courtyard-aware placement with anchor, side, density and rotation controls, capacitor ordering, schematic pin attraction and ratsnest metrics. Existing routed/locked parts stay fixed. Native detached DRC gates Apply. No guaranteed routing closure or crossover reduction.",
     "identifier": "com.github.wayri.wayricad.component-arranger",
@@ -24,7 +24,7 @@
     },
     "versions": [
         {
-            "version": "5.3.5",
+            "version": "5.4.0",
             "status": "testing",
             "kicad_version": "10.0",
             "kicad_version_max": "10.0",

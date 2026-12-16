@@ -1,7 +1,7 @@
 {
   "$schema": "https://go.kicad.org/api/schemas/v1",
   "identifier": "com.github.wayri.wayricad.trace-impedance",
-  "name": "WayriCAD Trace RLC / Impedance Analyzer",
+  "name": "WayriCAD QuickRLCG",
   "description": "Measure routed geometry and estimate RLC and impedance against an explicit reference layer.",
   "runtime": {
     "type": "python",
@@ -10,7 +10,7 @@
   "actions": [
     {
       "identifier": "open",
-      "name": "WayriCAD Trace RLC / Impedance Analyzer",
+      "name": "WayriCAD QuickRLCG",
       "description": "Measure routed geometry and estimate RLC and impedance against an explicit reference layer.",
       "show-button": true,
       "scopes": [

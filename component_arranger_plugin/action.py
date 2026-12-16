@@ -5,7 +5,7 @@ import pcbnew
 
 class ComponentArrangerAction(pcbnew.ActionPlugin):
     def defaults(self):
-        self.name = 'WayriCAD Component Arranger'
+        self.name = 'WayriCAD Quick Place'
         self.category = 'Layout'
         self.description = 'Review compact group placement around an anchor footprint'
         self.show_toolbar_button = True

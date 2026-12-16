@@ -1,4 +1,4 @@
-"""WayriCAD Trace RLC and Impedance Analyzer plugin entry point."""
+"""WayriCAD QuickRLCG and Impedance Analyzer plugin entry point."""
 
 try:
     from .trace_impedance_plugin import TraceImpedancePlugin

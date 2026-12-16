@@ -6,7 +6,7 @@ import time
 import numpy as np
 import wx
 from matplotlib.figure import Figure
-from matplotlib.backends.backend_wxagg import FigureCanvasWxAgg, NavigationToolbar2WxAgg
+from .plot_canvas import FigureCanvasWxAgg, NavigationToolbar2WxAgg
 from mpl_toolkits.mplot3d import proj3d
 
 

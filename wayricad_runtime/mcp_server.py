@@ -406,7 +406,7 @@ class ProjectTools:
 
     def analyze_trace_route(self, board_path: str, net: str, start: str, end: str,
                             reference: str = 'Auto', frequency_mhz: float = 100.) -> dict[str, Any]:
-        """Run Trace RLC on a saved route and return skin, reference and via model evidence."""
+        """Run QuickRLCG on a saved route and return skin, reference and via model evidence."""
         return self._route('trace', board_path, net, start, end, reference, frequency_mhz)
 
 

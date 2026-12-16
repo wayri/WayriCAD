@@ -720,3 +720,9 @@ Use [the common report workflow](../wayricad_runtime/REPORTS.md) to save HTML as
 Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.
 
 [Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)
+
+## Interactive 3D snapshot
+
+In the board workspace choose Inspect 3D to view the current time step. Load STEP models first for placed solids. Only parts with both geometry and temperature are drawn. Each solid uses a single component estimate. In Coupled 3D, Inspect 3D interpolates nodal temperatures over the exterior mesh. Clipping reveals a shell. Use Section for interior temperatures.
+
+Drag to orbit, Shift-drag to pan and scroll to zoom. Click to pin a probe. Choose X, Y or Z and move the slider to clip the view. Depth changes display spacing only. Reopen after changing results. This offline snapshot requires WebGL 2 in the native WebView. Existing native plots remain available.
