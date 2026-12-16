@@ -75,6 +75,7 @@ class Ribbon(wx.Panel):
     def __init__(self, parent, frame):
         super().__init__(parent, name='Workspace commands')
         self.frame = frame
+        self.inline = getattr(frame, '_wayri_command_row', None) is not None
         self.Bind(wx.EVT_PAINT, self.paint)
         self.SetBackgroundStyle(wx.BG_STYLE_PAINT)
         row = wx.BoxSizer(wx.HORIZONTAL)
@@ -125,7 +126,8 @@ class Ribbon(wx.Panel):
             self.available = available
             self.compact = None
         self.reflow()
-        self.SetMinSize((1, self.GetSizer().GetMinSize().height))
+        minimum = self.GetSizer().GetMinSize()
+        self.SetMinSize((minimum.width if self.inline else 1, minimum.height))
 
     def paint(self, event):
         dc = wx.AutoBufferedPaintDC(self)
@@ -146,7 +148,7 @@ class Ribbon(wx.Panel):
     def reflow(self, event=None):
         needed = sum(b.GetEffectiveMinSize().width+self.FromDIP(6)
                      for name,b in self.buttons.items() if name in self.available)
-        compact = self.GetClientSize().width < max(needed, self.FromDIP(360))
+        compact = self.inline or self.GetClientSize().width < max(needed, self.FromDIP(360))
         if compact != self.compact:
             self.compact = compact
             for name,button in self.buttons.items():
@@ -227,7 +229,10 @@ def install(frame):
         box = host.GetSizer()
         if isinstance(box,wx.BoxSizer) and box.GetOrientation()==wx.VERTICAL:
             ribbon = Ribbon(host,frame)
-            box.Insert(0,ribbon,0,wx.EXPAND)
+            if ribbon.inline:
+                frame._wayri_command_row.Insert(1,ribbon,0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,6)
+            else:
+                box.Insert(0,ribbon,0,wx.EXPAND)
             frame._wayri_ribbon = ribbon
             host.Layout()
             return

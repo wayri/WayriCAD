@@ -335,6 +335,9 @@ class QuickPIFrame(LiveCurrentControls,wx.Frame):
         wx.CallAfter(self._inspect)
         from wayricad_runtime.layout import install_accessibility
         install_accessibility(self,Path(__file__).with_name('help.html'))
+        # PI already has two command rows. Share the title row so the
+        # workspace menu never takes a third row away from the board.
+        self._wayri_command_row=header
         from wayricad_runtime.layout import bind_navigation
         bind_navigation(self, self.focus_button)
 
