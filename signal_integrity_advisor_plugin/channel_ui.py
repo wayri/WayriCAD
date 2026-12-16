@@ -163,7 +163,7 @@ class ChannelFrame(wx.Frame):
         self.pcb_pad = _button(host, form, "Pad from PCB…", self._pcb_pad_menu)
         layout.Add(form, 0, wx.EXPAND | wx.ALL, 8)
 
-        actions = wx.BoxSizer(wx.HORIZONTAL)
+        actions = wx.WrapSizer(wx.HORIZONTAL)
         self.run = _button(host, actions, "Run channel", self._run)
         self.cancel = _button(host, actions, "Cancel", self._cancel_run)
         self.save = _button(host, actions, "Save channel…", self._save)
@@ -181,8 +181,10 @@ class ChannelFrame(wx.Frame):
         actions.Add(self.status, 1, wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 3)
         layout.Add(actions, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
-        body = wx.BoxSizer(wx.HORIZONTAL)
-        tabs = wx.Notebook(host)
+        body = wx.SplitterWindow(host, style=wx.SP_LIVE_UPDATE)
+        body.SetMinimumPaneSize(host.FromDIP(215))
+        body.SetSashGravity(1.)
+        tabs = wx.Notebook(body)
         board_tab = wx.Panel(tabs)
         board_page = wx.BoxSizer(wx.VERTICAL)
         self.canvas = ChannelBoard(board_tab, self._chart_stage)
@@ -222,28 +224,34 @@ class ChannelFrame(wx.Frame):
         plot_layout.Add(self.plot, 1, wx.EXPAND)
         response.SetSizer(plot_layout)
         tabs.AddPage(response, "Frequency response")
-        body.Add(tabs, 1, wx.EXPAND | wx.RIGHT, 8)
+        body.Initialize(tabs)
 
-        evidence = wx.Panel(host)
+        evidence = wx.Panel(body)
         inspector = wx.BoxSizer(wx.VERTICAL)
         inspector.Add(wx.StaticText(evidence, label="Channel evidence"), 0, wx.BOTTOM, 4)
         self.stages = ReadableChoice(evidence, choices=["Review findings"])
         self.stages.SetSelection(0)
-        self.stages.SetMinSize(host.FromDIP((310, -1)))
+        self.stages.SetMinSize(host.FromDIP((195, -1)))
         self.stages.Bind(wx.EVT_CHOICE, lambda _event: self._choose_stage(self.stages.GetSelection() - 1))
         inspector.Add(self.stages, 0, wx.EXPAND | wx.BOTTOM, 5)
         self.details = wx.TextCtrl(evidence, style=wx.TE_MULTILINE | wx.TE_READONLY)
-        self.details.SetMinSize(host.FromDIP((310, 205)))
+        self.details.SetMinSize(host.FromDIP((195, 145)))
         inspector.Add(self.details, 1, wx.EXPAND | wx.BOTTOM, 5)
         navigation = wx.BoxSizer(wx.HORIZONTAL)
         self.select = _button(evidence, navigation, "Select stage in PCB", self._select_pcb)
         inspector.Add(navigation, 0, wx.EXPAND)
         evidence.SetSizer(inspector)
-        body.Add(evidence, 0, wx.EXPAND)
+        self._inspector_width = host.FromDIP(325)
         evidence.Hide()
 
         def toggle_evidence(event):
-            evidence.Show(self.evidence_button.GetValue())
+            if self.evidence_button.GetValue() and not body.IsSplit():
+                evidence.Show()
+                body.SplitVertically(tabs,evidence,-min(self._inspector_width,body.GetClientSize().width//2))
+            elif body.IsSplit() and not self.evidence_button.GetValue():
+                self._inspector_width = evidence.GetClientSize().width
+                body.Unsplit(evidence)
+                evidence.Hide()
             host.Layout()
 
         self.evidence_button.Bind(wx.EVT_TOGGLEBUTTON, toggle_evidence)
@@ -252,6 +260,8 @@ class ChannelFrame(wx.Frame):
         root = wx.BoxSizer(wx.VERTICAL)
         root.Add(host, 1, wx.EXPAND)
         self.SetSizer(root)
+        from wayricad_runtime.layout import install_accessibility
+        install_accessibility(self)
         self._show_result(None, fit=True)
         self._status("Choose endpoints and enter an effective loss tangent, then run the saved channel.")
 

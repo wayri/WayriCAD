@@ -193,6 +193,9 @@ class PortableWebExportFrame(wx.Frame):
         actions.Add(self.export_button, 0)
         outer.Add(actions, 0, wx.EXPAND | wx.ALL, 12)
         panel.SetSizer(outer)
+        from wayricad_runtime.layout import install_accessibility
+        self._wayri_workspace = True
+        install_accessibility(self)
         self.SetMinSize(self.FromDIP((680, 500)))
         self.Layout()
         left.FitInside()

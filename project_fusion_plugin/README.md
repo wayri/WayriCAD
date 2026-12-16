@@ -727,3 +727,5 @@ it before repeating a write.
 Drag the dividers in Sources and Preview to give the source list, board/schematic preview or issue inspector more room. Guided setup tabs and issue actions scroll independently; resizing does not change the import/update choices.
 
 Open [offline help](help.html) for the workflow and troubleshooting. See [readable windows, panels and tables](../docs/UI_ACCESSIBILITY.md) for resizing, complete-row reading and keyboard controls.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

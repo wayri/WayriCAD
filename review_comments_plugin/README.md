@@ -399,3 +399,5 @@ See [visual user guide](USER_GUIDE.html), [integration contract](INTEGRATION.md)
 ## Find a design discussion
 
 Press Ctrl+F and combine search terms such as ref:J2 net:GND from:alice. Reference and net filters match whole saved anchor values, ignoring case. Put phrases in double quotes. Use has:context, has:image or has:reply to narrow the conversation. Escape clears filters after leaving a reply or focused thread. Your draft is preserved.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

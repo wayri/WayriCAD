@@ -302,3 +302,5 @@ this image does not show the current full Options dialog.
 
 Open [offline help](help.html) for installed instructions and
 [readable windows, panels and tables](../docs/UI_ACCESSIBILITY.md) for workspace controls.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

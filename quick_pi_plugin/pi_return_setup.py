@@ -134,6 +134,8 @@ class ReturnSetupDialog(wx.Dialog):
         self.cases.Bind(wx.EVT_CHECKLISTBOX, self._cases_changed)
         self.net.Bind(wx.EVT_CHOICE, self._net_changed)
         self._rebuild(); fit_to_display(self)
+        from wayricad_runtime.layout import install_accessibility
+        install_accessibility(self)
 
     def set_status(self, message):
         self.status.SetLabel(message)

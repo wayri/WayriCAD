@@ -78,7 +78,7 @@ class CounterPreview(wx.Panel):
                 gc.DrawPath(path,wx.ODDEVEN_RULE)
             gc.Flush()
         dc.SetFont(wx.SystemSettings.GetFont(wx.SYS_DEFAULT_GUI_FONT));dc.SetTextForeground('#455c69')
-        dc.DrawText('Top board view - native copper glyphs and mirroring',12,height-24)
+        dc.DrawText('Top board view - native copper glyphs and mirroring',12,height-dc.GetCharHeight()-8)
 
 
 
@@ -135,18 +135,21 @@ class LayerCounterFrame(wx.Frame):
         self.view_layer.Bind(wx.EVT_CHOICE,change_view)
         view.Add(self.view_layer,0,wx.EXPAND|wx.BOTTOM,8);view.Add(self.canvas,1,wx.EXPAND)
         view_panel.SetSizer(view)
-        self.settings_splitter.SetMinimumPaneSize(250);self.settings_splitter.SplitVertically(controls,view_panel,340);self.settings_splitter.SetSashGravity(0)
+        self.settings_splitter.SetMinimumPaneSize(self.FromDIP(210));self.settings_splitter.SplitVertically(controls,view_panel,self.FromDIP(340));self.settings_splitter.SetSashGravity(0)
         body.Add(self.settings_splitter,1,wx.EXPAND|wx.ALL,8)
         outer.Add(body,1,wx.EXPAND)
         self.status=wx.StaticText(panel,label='Ready. No board changes.');outer.Add(self.status,0,wx.LEFT|wx.RIGHT|wx.BOTTOM,12)
-        buttons=wx.BoxSizer(wx.HORIZONTAL)
+        buttons=wx.WrapSizer(wx.HORIZONTAL,flags=wx.REMOVE_LEADING_SPACES)
         self.preview_button=wx.Button(panel,label='Preview');self.add_button=wx.Button(panel,label='Add counter')
         self.undo_button=wx.Button(panel,label='Undo');self.redo_button=wx.Button(panel,label='Redo')
         self.locate_button=wx.Button(panel,label='Locate counter')
         self.locate_button.Bind(wx.EVT_BUTTON,self.locate_counter)
         help_button=wx.Button(panel,label='Help');close=wx.Button(panel,label='Close')
         for button in (self.preview_button,self.add_button,self.locate_button,self.undo_button,self.redo_button,help_button,close):buttons.Add(button,0,wx.ALL,5)
-        outer.Add(buttons,0,wx.ALIGN_RIGHT|wx.RIGHT|wx.BOTTOM,8);panel.SetSizer(outer)
+        outer.Add(buttons,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,8);panel.SetSizer(outer)
+        from wayricad_runtime.layout import install_accessibility
+        self._wayri_workspace = True
+        install_accessibility(self)
         self.style.Bind(wx.EVT_CHOICE,self.mode_changed);self.layer_list.Bind(wx.EVT_CHECKLISTBOX,self.invalidate)
         self.mirror.Bind(wx.EVT_CHOICE,self.mode_changed);self.pairs.Bind(wx.EVT_TEXT,self.invalidate)
         self.preview_button.Bind(wx.EVT_BUTTON,self.make_preview);self.add_button.Bind(wx.EVT_BUTTON,self.add)
@@ -164,7 +167,7 @@ class LayerCounterFrame(wx.Frame):
     def _set_midline_hint(self):
         count=len(self.layers);first=(count+1)//2+1
         self.midline_hint.SetLabel(f'Default top view: L{first}–L{count} are mirrored.\nThe full stack determines the midline, even for a subset.')
-        self.midline_hint.Wrap(300)
+        self.midline_hint.Wrap(self.FromDIP(270))
 
     def _editor_board(self):
         if not self.board_guard():

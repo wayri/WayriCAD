@@ -203,6 +203,9 @@ class PluginDialogV2(wx.Frame):
         main_sizer.Add(button_sizer, 0, wx.EXPAND | wx.ALL, 5)
         
         panel.SetSizer(main_sizer)
+        from wayricad_runtime.layout import install_accessibility
+        self._wayri_workspace = True
+        install_accessibility(self)
 
     def _create_bringup_tab(self):
         panel = wx.Panel(self.notebook)

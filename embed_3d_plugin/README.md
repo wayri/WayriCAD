@@ -98,3 +98,5 @@ Open [offline help](help.html) for the workflow and troubleshooting. See [readab
 
 - KiCad's [common S-expression syntax](https://dev-docs.kicad.org/en/file-formats/sexpr-intro/) and official [schematic](https://dev-docs.kicad.org/en/file-formats/sexpr-schematic/) and [board](https://dev-docs.kicad.org/en/file-formats/sexpr-pcb/) formats define the serialized records this tool parses and patches.
 - Python's [`hashlib`](https://docs.python.org/3/library/hashlib.html) documents the SHA-256 primitive used for content identity and freshness. It does not by itself provide signatures or trusted provenance.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

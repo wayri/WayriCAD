@@ -30,6 +30,8 @@ class NetworkToolsDialog(wx.Dialog):
         choice('method','Fit method',['aaa','vf'],[4]);text('tolerance','Fit tolerance (complex absolute)',.0005,[4]);text('points','Evaluation frequencies within the solved band',201,[4]);text('poles','Pole budget for vector fitting',6,[4])
         layout.AddStretchSpacer();buttons=self.CreateButtonSizer(wx.OK | wx.CANCEL);layout.Add(buttons,0,wx.EXPAND | wx.ALL,14)
         self.SetSizer(layout);self.update_fields()
+        from wayricad_runtime.layout import install_accessibility
+        install_accessibility(self)
     def update_fields(self,event=None):
         operation=self.operation.GetSelection()
         for panel,operations in self.rows.values():panel.Show(operation in operations)

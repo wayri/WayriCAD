@@ -21,9 +21,9 @@ def _row(parent,sizer,label,control):
 
 def _base(frame,title):
     panel=wx.Panel(frame);root=wx.BoxSizer(wx.VERTICAL)
-    workspace=wx.SplitterWindow(panel,style=wx.SP_LIVE_UPDATE|wx.SP_3D);workspace.SetMinimumPaneSize(210);workspace.SetSashGravity(0)
+    workspace=wx.SplitterWindow(panel,style=wx.SP_LIVE_UPDATE|wx.SP_3D);workspace.SetMinimumPaneSize(frame.FromDIP(210));workspace.SetSashGravity(0)
     frame.workspace_splitter=workspace
-    left=wx.ScrolledWindow(workspace,style=wx.VSCROLL|wx.HSCROLL);left.SetScrollRate(8,12);left.SetMinSize((210,1))
+    left=wx.ScrolledWindow(workspace,style=wx.VSCROLL|wx.HSCROLL);left.SetScrollRate(8,12);left.SetMinSize(frame.FromDIP((210,1)))
     settings=wx.BoxSizer(wx.VERTICAL)
     frame.settings_pane=left
     heading=wx.StaticText(left,label=title);heading.SetFont(heading.GetFont().Bold())
@@ -63,7 +63,7 @@ def _base(frame,title):
         elif results.IsSplit():results.Unsplit(details);details.Hide()
         right.Layout()
     toggle.Bind(wx.EVT_TOGGLEBUTTON,show_details);preview.Add(toggle,0,wx.EXPAND|wx.TOP,8)
-    right.SetSizer(preview);workspace.SplitVertically(left,right,294)
+    right.SetSizer(preview);workspace.SplitVertically(left,right,frame.FromDIP(304))
     bind_viewport_focus(focus, ((workspace,left),(results,details)),panel_controls=(toggle,))
     root.Add(workspace,1,wx.EXPAND|wx.ALL,10)
     frame.status=wx.StaticText(panel,label='Preview changes before applying them to the board.')

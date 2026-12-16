@@ -232,3 +232,5 @@ The table below is an implementation inventory, not a list of planned features. 
 - KiCad's bundled ngspice is invoked through the shared backend; the [official ngspice documentation](https://ngspice.sourceforge.io/docs.html) describes that simulator. Passing a SPICE regression validates deck construction and numerical execution only. All other packing rules, AC multipliers, reduced core-loss/force models and logical-layout choices described above are project-specific analytical or numerical methods, with no research pedigree implied.
 
 The tracked planar test files are linked from the corresponding table rows above and are supplemented by the integration cases in [tests/test_heater_magnetics.py](../tests/test_heater_magnetics.py). They exercise equations, invariants, rejection paths and recorded numerical references. They do not establish measured core loss, fringing, distributed saturation, EMI, winding tolerance, insulation/breakdown, mechanical strength, thermal qualification or production motor/actuator performance.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

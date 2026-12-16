@@ -233,3 +233,5 @@ Open [offline help](help.html) for the workflow and troubleshooting. See [readab
 - [IPC-2152](https://www.ipc.org/TOC/IPC-2152.pdf) is PCB current-capacity/thermal-background material. The tool does not implement IPC-2152 charts as its temperature solver, and citing the standard does not establish compliance.
 - KiCad's official [board file format](https://dev-docs.kicad.org/en/file-formats/sexpr-pcb/) describes the tracks, vias, layers, zones and groups consumed or created by placement/apply. Native DRC remains the authoritative KiCad geometry backend for the saved candidate, not a validation of heater temperature or safety.
 - Copper, Nikrothal 80, INCONEL 600, MANGANIN and ISOTAN links in [Materials and foil export](#materials-and-foil-export) are dependency/property sources. Preset tests verify transcription/interpolation behavior; only supplier or measured properties for the fabricated conductor establish applicable input data.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

@@ -93,6 +93,9 @@ class FusionDialog(wx.Dialog):
         root.Add(self.gauge, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
         root.Add(buttons, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
         self.SetSizer(root)
+        from wayricad_runtime.layout import install_accessibility
+        self._wayri_workspace = True
+        install_accessibility(self)
         guide = wx.BoxSizer(wx.HORIZONTAL)
         self.guide_text = wx.StaticText(self, label='Start here: choose where the design should go. Fusion will guide the source, scope and variant choices.')
         self.guide_text.Wrap(740)

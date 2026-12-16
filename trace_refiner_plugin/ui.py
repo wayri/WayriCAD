@@ -313,7 +313,7 @@ class RefinerFrame(wx.Frame):
         self.details.Bind(wx.EVT_MOTION,self._review_tooltip);self.exclude_button.Bind(wx.EVT_BUTTON,self.exclude_selected)
         self.locate_button.Bind(wx.EVT_BUTTON,self.locate_in_editor)
         right_panel.SetSizer(right)
-        self.settings_splitter.SetMinimumPaneSize(250);self.settings_splitter.SplitVertically(left,right_panel,300);self.settings_splitter.SetSashGravity(0)
+        self.settings_splitter.SetMinimumPaneSize(self.FromDIP(210));self.settings_splitter.SplitVertically(left,right_panel,self.FromDIP(310));self.settings_splitter.SetSashGravity(0)
         bind_viewport_focus(focus, ((self.settings_splitter,left),(self.results_splitter,self.details)))
         root.Add(self.settings_splitter,1,wx.EXPAND|wx.LEFT|wx.RIGHT,12)
         self.status=wx.StaticText(panel,label='Select tracks or choose another scope. Preview is read-only; native DRC is required before Apply.');root.Add(self.status,0,wx.EXPAND|wx.ALL,12)

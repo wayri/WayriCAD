@@ -348,6 +348,7 @@ class WorkspaceDialog(wx.Dialog):
         width=min(self.FromDIP(1030),max(720,screen.width-40));height=min(self.FromDIP(850),max(500,screen.height-55))
         self.SetSize((width,height));self.SetMinSize((min(self.FromDIP(780),width),min(self.FromDIP(560),height)))
         from wayricad_runtime.layout import install_accessibility
+        self._wayri_workspace = True
         install_accessibility(self,Path(__file__).with_name('help.html'))
         self.search.Bind(wx.EVT_TEXT,lambda e:self.filter_rows())
         self.search.Bind(wx.EVT_SEARCHCTRL_CANCEL_BTN,lambda e:self.search.SetValue(''))

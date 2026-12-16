@@ -46,6 +46,8 @@ class InsulationScreenDialog(wx.Dialog):
         root.Add(self.CreateButtonSizer(wx.CLOSE),0,wx.ALIGN_RIGHT|wx.LEFT|wx.RIGHT|wx.BOTTOM,10)
         self.Bind(wx.EVT_BUTTON,lambda event:self.EndModal(wx.ID_CLOSE),id=wx.ID_CLOSE)
         self.SetSizer(root);fit_to_display(self)
+        from wayricad_runtime.layout import install_accessibility
+        install_accessibility(self)
         for control in [*self.fields.values(),self.creepage]:control.Bind(wx.EVT_TEXT,self.invalidate)
         self.mode.Bind(wx.EVT_CHOICE,self.invalidate);self.review.Bind(wx.EVT_CHECKBOX,self.invalidate)
 

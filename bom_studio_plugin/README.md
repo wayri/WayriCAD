@@ -233,3 +233,5 @@ constitutes component qualification, supplier authorization or manufacturing sig
 ## HTML and PDF reports
 
 Use [the common report workflow](../wayricad_runtime/REPORTS.md) to save HTML as PDF, or render this tool's saved JSON as readable HTML/PDF tables. The direct PDF exporter retains text, tables and embedded PNG/JPEG figures; interactive-only views are listed explicitly and remain available in HTML. Install the optional `reports` extra only in the interpreter performing PDF export.
+
+[Navigation and project actions](../docs/USER_GUIDE.md#workspace-controls)

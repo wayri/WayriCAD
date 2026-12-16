@@ -125,3 +125,5 @@ not implied by CLI preview. Existing output files are preserved.
   Native tests in `tests/` exercise synthetic KiCad 10 boards and wx windows.
   [Release validation](../docs/audits/RELEASE_3.6.37.md) distinguishes native saved-board,
   controlled IPC-facade and packaged checks from connected editor transactions.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

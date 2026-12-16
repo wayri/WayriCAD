@@ -162,6 +162,12 @@ class FanoutFrame(wx.Frame):
             return
         try:
             from wayricad_runtime.routing_worker import start_job
+            # A preview requested immediately after Save already targets that
+            # revision. The next timer tick must not cancel the new job.
+            previous_stamp = self.saved_refresh.state.stamp
+            self.saved_refresh.reset()
+            if previous_stamp != self.saved_refresh.state.stamp:
+                self._snapshot_cache = self._context_file_stamp = None
             self.clear_preview(None)
             self.preview_settings = self._settings_snapshot()
             self.preview_rules_fingerprint = self._rules_fingerprint()
@@ -660,6 +666,7 @@ class FanoutFrame(wx.Frame):
 
     def on_close(self, event: Any) -> None:
         self._closing=True
+        self.saved_refresh.stop()
         self.selection_timer.Stop()
         self.clear_preview(None)
         self.preview_timer.Stop()
@@ -672,6 +679,7 @@ class FanoutFrame(wx.Frame):
         event.Skip()
 
     def Destroy(self):
+        self.saved_refresh.stop()
         self._closing=True;self._cancel_live_preview();self.selection_timer.Stop()
         self.preview_timer.Stop()
         if self._routing_job:self._routing_job.close()

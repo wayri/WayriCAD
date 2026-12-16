@@ -117,3 +117,5 @@ Use **Find…** beside the copper-layer checklist to search layer names and chec
 Drag the divider to balance the scrolling settings area against the board/density preview. Expand advanced geometry or density only when needed; resizing the workspace does not change the saved-copy workflow.
 
 Open [offline help](help.html) for the workflow and troubleshooting. See [readable windows, panels and tables](../docs/UI_ACCESSIBILITY.md) for resizing, complete-row reading and keyboard controls.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

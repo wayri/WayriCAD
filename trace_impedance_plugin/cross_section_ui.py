@@ -62,8 +62,9 @@ class CrossSectionPanel(wx.Panel):
     def __init__(self, parent):
         super().__init__(parent)
         root = wx.BoxSizer(wx.VERTICAL)
-        explanation = wx.StaticText(self, label="Manual cross-section screening. Enter measured dimensions; these values are not read from the selected route.")
-        root.Add(explanation, 0, wx.EXPAND | wx.ALL, 9)
+        hint = "Enter measured dimensions. This manual model does not read the selected route."
+        from wayricad_runtime.ribbon import heading
+        heading(self,root,'Cross-section model',hint)
         form = wx.FlexGridSizer(0, 4, 7, 9)
         self.topology = ReadableChoice(self, choices=list(TOPOLOGIES))
         self.topology.SetSelection(0)

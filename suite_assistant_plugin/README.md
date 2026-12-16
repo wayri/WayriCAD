@@ -114,3 +114,5 @@ Use KiCad's Python for saved PCB inventory and native solvers. Portable Python c
 
 - The [KiCad IPC add-on documentation](https://dev-docs.kicad.org/en/apis-and-binding/ipc-api/for-addon-developers/) defines the running-editor integration used for navigation and selection. It does not validate tool results.
 - Python's [`hashlib`](https://docs.python.org/3/library/hashlib.html) documents the SHA-256 primitive used for plan/source/artifact freshness. Intent ranking and clarification are project algorithms documented from source, not claims attributed to external AI research.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

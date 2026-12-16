@@ -144,3 +144,5 @@ electrical algorithms. Imported board semantics ultimately follow KiCad's offici
 [board file format](https://dev-docs.kicad.org/en/file-formats/sexpr-pcb/) and the
 [IPC add-on boundary](https://dev-docs.kicad.org/en/apis-and-binding/ipc-api/for-addon-developers/).
 Those references define inputs and integration; they do not validate a harness.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

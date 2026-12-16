@@ -126,3 +126,5 @@ The installed package includes [offline help](help.html) with its workflow and l
 - KiCad's [board file format](https://dev-docs.kicad.org/en/file-formats/sexpr-pcb/) defines the tracks, vias, pads, layers and outline records inspected here.
 - The official [KiCad command-line interface](https://docs.kicad.org/10.0/en/cli/cli.html) defines `pcb drc` and `jobset run`; those native commands are validation backends, not research invented by this project.
 - Python's [`hashlib`](https://docs.python.org/3/library/hashlib.html) and [`zipfile`](https://docs.python.org/3/library/zipfile.html) document the integrity and archive primitives. Neither turns a release ZIP into a signed certification package.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

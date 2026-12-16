@@ -454,3 +454,5 @@ for working cases, timing boundaries and remaining rejected pads.
 ## Workspace shortcuts
 
 Press F11 to expand the viewport or restore your panels. Press Ctrl+Shift+P or right-click the focus toggle to search visible controls. Type words from a label or tooltip, then use the arrow keys and Enter to move focus without running the action. In supported tables, Ctrl+Shift+Enter opens searchable row details and Ctrl+C copies selected rows. Search across columns and use Copy matching rows to copy the filtered table with headers.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

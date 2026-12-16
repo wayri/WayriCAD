@@ -180,6 +180,7 @@ class CopperBalancerDialog(wx.Dialog):
         self.Bind(wx.EVT_CLOSE,self.on_close)
         self.update_enabled()
         from wayricad_runtime.layout import install_accessibility
+        self._wayri_workspace = True
         install_accessibility(self,Path(__file__).resolve().parents[1]/'help.html')
 
     def build_ui(self):

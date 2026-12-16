@@ -22,6 +22,15 @@ def board(count=6):
 
 @unittest.skipIf(api is None,'Native KiCad bindings required')
 class CounterTests(unittest.TestCase):
+    def test_embedded_board_allocation_fallback(self):
+        b=board()
+        before=core.fingerprint(b,api)
+        with patch.object(api,'CreateEmptyBoard',return_value=None):
+            preview=core.plan(b,api)
+            self.assertEqual(len(preview.labels),6)
+            self.assertEqual(preview.geometry_fingerprint,core._item_fingerprint(preview.items,api))
+        self.assertEqual(before,core.fingerprint(b,api))
+
     def test_all_styles_and_stack_sizes_are_read_only_and_round_trip(self):
         for count in (2,6,32):
             for style in core.STYLES:

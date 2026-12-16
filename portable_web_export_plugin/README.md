@@ -293,3 +293,5 @@ and `getRenderStats()` as test diagnostics. Do not depend on renderer internals.
 ## Review a saved simulation
 
 Choose a preset for a 2D board, assembly, schematic or all views. All and None change the sheet or model selection. Rescan keeps your choices and output destination for the same board. Newly discovered assets start unchecked. Rebuild the exact preview after changes. In the offline page, open Results and choose a local Quick PI, Quick SI or QuickTherm Pocket KiVi JSON up to 64 MiB. The result stays outside the exported HTML. Check the source badge before enabling a supported field overlay on a matching PCB. Quick SI curves remain separate. Clear removes the result.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

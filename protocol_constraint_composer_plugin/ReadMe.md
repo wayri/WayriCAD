@@ -157,3 +157,5 @@ NumPy accelerates the optional solver; these are not installed automatically.
 - KiCad's official [custom design rules documentation](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html#custom_design_rules) and [board file format](https://dev-docs.kicad.org/en/file-formats/sexpr-pcb/) are dependency/format references for rule and geometry semantics.
 - KiCad's [command-line documentation](https://docs.kicad.org/10.0/en/cli/cli.html) defines the native DRC backend used after staging.
 - M. R. Hestenes and E. Stiefel, [“Methods of Conjugate Gradients for Solving Linear Systems”](https://nvlpubs.nist.gov/nistpubs/jres/049/jresv49n6p409_a1b.pdf), *Journal of Research of the National Bureau of Standards* 49(6), 1952, is the primary algorithmic background for the linear solver. The project's stencil, finite box, capacitance extraction and convergence policy remain implementation-specific and require independent validation.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

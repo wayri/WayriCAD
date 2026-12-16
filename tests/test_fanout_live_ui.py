@@ -29,7 +29,14 @@ def wait_preview(frame, timeout=30):
 @unittest.skipIf(wx is None or fixture.p is None,'KiCad wxPython required')
 class FanoutLivePreviewTests(unittest.TestCase):
     @classmethod
-    def setUpClass(cls):cls.app=wx.GetApp() or wx.App(False)
+    def setUpClass(cls):
+        cls.app=wx.GetApp() or wx.App(False)
+        cls.log=wx.LogStderr()
+        cls.previous_log=wx.Log.SetActiveTarget(cls.log)
+
+    @classmethod
+    def tearDownClass(cls):
+        wx.Log.SetActiveTarget(cls.previous_log)
 
     def setUp(self):
         with patch.object(fixture.p.ActionPlugin,'register'):
@@ -44,7 +51,10 @@ class FanoutLivePreviewTests(unittest.TestCase):
         self.frame.Show()
 
     def tearDown(self):
-        self.frame.Destroy();self.app.ProcessPendingEvents();self.temp.cleanup()
+        self.frame.Destroy()
+        # Flush deferred native window deletion before the fixture board expires.
+        wx.YieldIfNeeded()
+        self.temp.cleanup()
 
     def test_live_changes_coalesce_and_invalidate_apply_immediately(self):
         self.frame.preview(None,silent=True);wait_preview(self.frame)

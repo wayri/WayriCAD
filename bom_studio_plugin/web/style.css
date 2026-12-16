@@ -94,3 +94,18 @@
 @media(max-width:650px){.field-row,.schema-values,.checkbox-grid{grid-template-columns:minmax(0,1fr)}.table-wrap,.table-wrap.tall{height:45vh}.panel-title{padding:12px}.form-actions button{white-space:normal}.project-name small{max-width:70vw}}
 
 .help-link{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:8px 13px;color:var(--accent);font-weight:600;text-decoration:none}.help-link:hover{background:var(--surface2)}
+
+/* Workspace ribbon and navigation rail */
+@media(min-width:851px){
+  :root{--wayri-rail:clamp(202px,17vw,264px)}
+  .sidebar{width:var(--wayri-rail)}
+  .shell{margin-left:var(--wayri-rail)}
+  .shell .topbar{min-height:60px;padding-block:10px;gap:10px}
+}
+.shell .top-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.shell .top-actions :is(button,.help-link){display:inline-flex;align-items:center;gap:7px;min-height:34px;border-radius:7px}
+.shell .top-actions svg,.sidebar .nav svg{width:1.1rem;height:1.1rem;flex:none;pointer-events:none}
+.sidebar .nav>span{display:inline-flex;align-items:center;justify-content:center}
+.sidebar .nav.active>span,.sidebar .nav:hover>span{color:#68e4cf}
+.shell :is(button,a,input,select):focus-visible,.sidebar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:850px){.sidebar .nav{min-height:40px}.shell .topbar{padding:10px 12px;gap:8px}}

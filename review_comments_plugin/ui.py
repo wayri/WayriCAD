@@ -254,6 +254,9 @@ class ReviewPane(wx.Frame):
             sendbar.Add(button, 0, wx.LEFT, 5)
         main.Add(sendbar, 0, wx.EXPAND | wx.ALL, 8)
         panel.SetSizer(main)
+        from wayricad_runtime.layout import install_accessibility
+        self._wayri_workspace = True
+        install_accessibility(self)
         self.visible_rows = []
         self.timer = wx.Timer(self)
         self.Bind(wx.EVT_TIMER, self.refresh, self.timer)

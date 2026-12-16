@@ -45,8 +45,10 @@ class Plot(wx.Panel):
         start,end = coil.segments[0],coil.segments[-1]
         dc.DrawText('A',*pt(start.x1_mm,start.y1_mm))
         dc.DrawText('B',*pt(end.x2_mm,end.y2_mm))
-        dc.DrawText(f'{d.diameter_mm:g} mm   /   {len(coil.vias)} vias',12,h-25)
-        left,right,top,bottom = round(w*.52),w-18,46,h-38
+        dc.DrawText(f'{d.diameter_mm:g} mm   /   {len(coil.vias)} vias',12,h-dc.GetTextExtent("mm").height-6)
+        line=dc.GetTextExtent('Frequency (Hz)').height
+        left,right,top,bottom = round(w*.52),w-18,2*line+18,h-2*line-16
+        if bottom<=top:return
         unit = ('V/A','V/uT','m/V')[MODES.index(d.mode)]
         dc.DrawText(f'Gain per axis ({unit})',left,8)
         values = [math.log10(rows[0]['gain']) for _,rows in series]
@@ -60,9 +62,9 @@ class Plot(wx.Panel):
             dc.DrawLine(x,top,x,bottom)
             label = f'{series[i*20][0]:.3g}'
             dc.DrawText(label,min(w-dc.GetTextExtent(label).width,x-10),bottom+3)
-        dc.DrawText('Frequency (Hz)   /   log axes',left,h-19)
-        dc.DrawText(f'{10**hi:.3g}',left,top-19)
-        dc.DrawText(f'{10**lo:.3g}',left,bottom-20)
+        dc.DrawText('Frequency (Hz)   /   log axes',left,h-line-5)
+        dc.DrawText(f'{10**hi:.3g}',left,top-line)
+        dc.DrawText(f'{10**lo:.3g}',left-dc.GetTextExtent(f'{10**lo:.3g}').width-6,bottom-line)
         dc.SetPen(wx.Pen('#59dbba',2))
         dc.DrawLines(points)
         dc.SetBrush(wx.Brush('#fff4b8'))
@@ -89,6 +91,7 @@ class TransducerDialog(ReviewedGeometry, wx.Dialog):
         rail.SetScrollRate(8,12)
         form = wx.BoxSizer(wx.VERTICAL)
         self.shape = wx.Choice(rail,choices=list(MODES))
+        self.shape.SetMinSize((1,-1))
         self.shape.SetSelection(0)
         form.Add(self.shape,0,wx.EXPAND|wx.ALL,8)
         self.fields,self.rows = {},{}
@@ -103,9 +106,15 @@ class TransducerDialog(ReviewedGeometry, wx.Dialog):
                           ('damping_ns_m','Damping (Ns/m)'),('frequency_hz','Study frequency (Hz)'),
                           ('x','X'),('y','Y'),('z','Z'),('origin_x','PCB left X (mm)'),
                           ('origin_y','PCB top Y (mm)')]:
+            section = {'diameter_mm':'Winding geometry','load_ohm':'Electrical load',
+                       'frequency_hz':'Operating point','x':'Axis excitation','origin_x':'PCB position'}.get(key)
+            if section:
+                text=wx.StaticText(rail,label=section)
+                text.SetFont(text.GetFont().Bold())
+                form.Add(text,0,wx.ALL,6)
             row = wx.BoxSizer(wx.HORIZONTAL)
             name = wx.StaticText(rail,label=label)
-            field = wx.TextCtrl(rail,value=str(defaults[key]),size=(92,-1))
+            field = wx.TextCtrl(rail,value=str(defaults[key]),size=self.FromDIP((86,-1)))
             row.Add(name,1,wx.ALIGN_CENTER_VERTICAL)
             row.Add(field)
             form.Add(row,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,6)
@@ -114,6 +123,7 @@ class TransducerDialog(ReviewedGeometry, wx.Dialog):
             field.Bind(wx.EVT_TEXT,self.invalidate)
         form.Add(wx.StaticText(rail,label='PCB winding net'),0,wx.LEFT,6)
         self.net = wx.ComboBox(rail,choices=['<no net>']+parent._nets(),style=wx.CB_READONLY)
+        self.net.SetMinSize((1,-1))
         self.net.SetSelection(0)
         form.Add(self.net,0,wx.EXPAND|wx.ALL,6)
         self.net.Bind(wx.EVT_COMBOBOX,self.invalidate)
@@ -128,14 +138,15 @@ class TransducerDialog(ReviewedGeometry, wx.Dialog):
         view.Add(self.plot,1,wx.EXPAND)
         self.metrics = wx.StaticText(main,label='')
         view.Add(self.metrics,0,wx.EXPAND|wx.ALL,6)
-        self.table = wx.ListCtrl(main,style=wx.LC_REPORT,size=(-1,122))
+        self.table = wx.ListCtrl(main,style=wx.LC_REPORT,size=self.FromDIP((-1,96)))
         view.Add(self.table,0,wx.EXPAND)
         main.SetSizer(view)
-        split.SplitVertically(rail,main,315)
+        split.SetSashGravity(0.)
+        split.SplitVertically(rail,main,self.FromDIP(330))
         root.Add(split,1,wx.EXPAND|wx.ALL,8)
         self.status = wx.StaticText(self,label='')
         root.Add(self.status,0,wx.EXPAND|wx.LEFT,10)
-        actions = wx.WrapSizer()
+        actions = wx.WrapSizer(flags=wx.REMOVE_LEADING_SPACES)
         for label,action in [('Review response',self.review),('Export JSON',self.export),
                              ('Apply one winding',self.apply),('Undo last apply',self.undo),
                              ('Redo',self.redo),('Close',lambda e:self.EndModal(wx.ID_CLOSE))]:
@@ -148,6 +159,8 @@ class TransducerDialog(ReviewedGeometry, wx.Dialog):
                 self.export_button=button
         root.Add(actions,0,wx.EXPAND|wx.ALL,4)
         self.SetSizer(root)
+        from wayricad_runtime.layout import install_accessibility
+        install_accessibility(self)
         self.mode(None)
         self.CentreOnParent()
 
@@ -210,7 +223,7 @@ class TransducerDialog(ReviewedGeometry, wx.Dialog):
         self.metrics.SetLabel(f'{metric}   /   L {coil.inductance_h*1e6:.4g} uH   /   R {coil.resistance_ohm:.4g} ohm')
         for i,title in enumerate(('Axis','Stroke (um)' if index==2 else 'Load (mV)','Phase (°)',
                                   'Current (mA)','Loss (mW)','|Z| (ohm)','Force (N)' if index==2 else 'Open (mV)')):
-            self.table.InsertColumn(i,title,width=54 if i==0 else 104)
+            self.table.InsertColumn(i,title,width=self.table.GetTextExtent(title).width+self.FromDIP(20))
         for i,row in enumerate(series[40][1]):
             self.table.InsertItem(i,row['axis'])
             for j,v in enumerate((row['output_rms']*(1e6 if index==2 else 1e3),row['phase_deg'],

@@ -1,6 +1,7 @@
 """Explicit rail and shared-return study editor with bounded worker lifecycle."""
 from __future__ import annotations
 import copy
+import hashlib
 import json
 from pathlib import Path
 import threading
@@ -19,9 +20,8 @@ class BatchStudyDialog(wx.Dialog):
         self._busy=False;self._closed=False;self._closing=False;self._cancel=threading.Event()
         self._saving_results=False
         root=wx.BoxSizer(wx.VERTICAL)
-        note=wx.StaticText(self,label='1 Add the power rails.  2 Set up ground / return copper.  3 Run and review voltage drop and losses. '
-            'A return setup can serve one rail or several rails sharing the same ground.')
-        note.Wrap(930);root.Add(note,0,wx.EXPAND|wx.ALL,10)
+        from wayricad_runtime.ribbon import heading
+        heading(self,root,'Power rail studies','Add rails, map source and load pads, then review the return path before running.')
         row=wx.WrapSizer(wx.HORIZONTAL)
         self.add=wx.Button(self,label='Add net case…');self.load=wx.Button(self,label='Load JSON…');self.save=wx.Button(self,label='Save study JSON…')
         self.units=wx.Button(self,label='Edit source / load pads…');self.returns=wx.Button(self,label='Set up ground / return…')
@@ -57,13 +57,40 @@ class BatchStudyDialog(wx.Dialog):
         self.result_table.Bind(wx.EVT_LIST_ITEM_SELECTED,self.show_case)
         self.setup=wx.TextCtrl(self.book,value=json.dumps(initial,indent=2,allow_nan=False),style=wx.TE_MULTILINE|wx.TE_DONTWRAP)
         self.book.AddPage(self.setup,'Advanced JSON')
-        catalog=wx.TextCtrl(self.book,value='\n'.join(t.get('net','')+' · '+t.get('label',t['id']) for t in inventory.get('terminals',[])),
-                            style=wx.TE_MULTILINE|wx.TE_READONLY)
+        catalog=wx.Panel(self.book)
+        listing=wx.BoxSizer(wx.VERTICAL)
+        self.pad_search=wx.SearchCtrl(catalog)
+        self.pad_search.SetDescriptiveText('Filter by net, reference or pad · separate terms with spaces')
+        self.pad_search.ShowCancelButton(True)
+        listing.Add(self.pad_search,0,wx.EXPAND|wx.ALL,8)
+        self.pad_count=wx.StaticText(catalog,style=wx.ST_ELLIPSIZE_END)
+        summary=wx.BoxSizer(wx.HORIZONTAL)
+        summary.Add(self.pad_count,1,wx.ALIGN_CENTER_VERTICAL)
+        self.show_ids=wx.CheckBox(catalog,label='Show terminal IDs')
+        summary.Add(self.show_ids,0,wx.ALIGN_CENTER_VERTICAL)
+        listing.Add(summary,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,8)
+        class PadTable(wx.ListCtrl):
+            rows=()
+            def OnGetItemText(self,index,column):
+                return self.rows[index][column] if index<len(self.rows) else ''
+        self.pad_list=PadTable(catalog,style=wx.LC_REPORT|wx.LC_VIRTUAL)
+        for i,(title,width) in enumerate((('Net',300),('Pad',260),('Terminal ID',0))):
+            self.pad_list.InsertColumn(i,title,width=self.FromDIP(width))
+        listing.Add(self.pad_list,1,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,8)
+        self.show_ids.Bind(wx.EVT_CHECKBOX,lambda event:self.pad_list.SetColumnWidth(
+            2,self.FromDIP(330) if self.show_ids.GetValue() else 0))
+        catalog.SetSizer(listing)
+        self._pad_rows=[]
+        for t in inventory.get('terminals',[]):
+            row=tuple(str(t.get(k) or '') for k in ('net','label','id'))
+            self._pad_rows.append((' '.join(row).casefold(),row))
+        self.pad_search.Bind(wx.EVT_TEXT,self._filter_pads)
+        self._filter_pads()
         self.book.AddPage(catalog,'Saved-board pad catalogue')
         root.Add(self.book,1,wx.EXPAND|wx.LEFT|wx.RIGHT,10)
         self.status=wx.StaticText(self,label='Select a rail and Set up ground / return. Advanced numerical and thermal settings remain in the JSON tab.')
         self.status.Wrap(930);root.Add(self.status,0,wx.EXPAND|wx.ALL,10)
-        actions=wx.BoxSizer(wx.HORIZONTAL)
+        actions=wx.WrapSizer(wx.HORIZONTAL,flags=wx.REMOVE_LEADING_SPACES)
         self.run=wx.Button(self,label='Run all cases');self.stop=wx.Button(self,label='Cancel');self.export=wx.Button(self,label='Export HTML / PDF…');close=wx.Button(self,wx.ID_CLOSE,'Close')
         self.insulation=wx.Button(self,label='Spacing screen…');self.insulation.Disable()
         self.insulation.SetToolTip('Post-solve multi-net planar clearance and reviewed surface-creepage screening')
@@ -71,7 +98,7 @@ class BatchStudyDialog(wx.Dialog):
         self.power_flow=wx.Button(self,label='Power flow…')
         self.power_flow.SetToolTip('Source-to-sink power budget; common return losses counted once')
         for control in (self.run,self.stop,self.export,self.power_flow,self.insulation,close):actions.Add(control,0,wx.RIGHT,8)
-        root.Add(actions,0,wx.ALIGN_RIGHT|wx.ALL,10);self.SetSizer(root)
+        root.Add(actions,0,wx.EXPAND|wx.ALL,10);self.SetSizer(root)
         self.setup.Bind(wx.EVT_TEXT,self.changed);self.add.Bind(wx.EVT_BUTTON,self.add_case)
         self.units.Bind(wx.EVT_BUTTON,self.edit_units);self.returns.Bind(wx.EVT_BUTTON,self.add_shared_return)
         self.edit_return.Bind(wx.EVT_BUTTON,self.edit_selected_return);self.remove_return.Bind(wx.EVT_BUTTON,self.remove_selected_return)
@@ -81,6 +108,15 @@ class BatchStudyDialog(wx.Dialog):
         self.export.Bind(wx.EVT_BUTTON,self.export_report);close.Bind(wx.EVT_BUTTON,self.close);self.Bind(wx.EVT_CLOSE,self.close)
         self.power_flow.Bind(wx.EVT_BUTTON,self.show_power_flow)
         self.stop.Disable();self.export.Disable();self.refresh_summary();fit_to_display(self);install_accessibility(self,Path(__file__).with_name('help.html'))
+
+    def _filter_pads(self,event=None):
+        terms=self.pad_search.GetValue().casefold().split()
+        rows=[row for text,row in self._pad_rows if all(t in text for t in terms)]
+        self.pad_list.DeleteAllItems()
+        self.pad_list.rows=rows
+        self.pad_list.SetItemCount(len(rows))
+        self.pad_list.Refresh()
+        self.pad_count.SetLabel(f'{len(rows)} matching pads')
 
     def changed(self,event=None):
         self.result=None;self.export.Disable();self.insulation.Disable();self.result_table.DeleteAllItems();self.details.Clear()

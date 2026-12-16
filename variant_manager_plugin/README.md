@@ -109,3 +109,5 @@ Open [offline help](help.html) for the workflow and troubleshooting. See [readab
 
 - KiCad's official [schematic file format](https://dev-docs.kicad.org/en/file-formats/sexpr-schematic/) defines UUID-based hierarchy instance paths used in identity and reused-sheet handling.
 - Python's [`zipfile`](https://docs.python.org/3/library/zipfile.html) and [`hashlib`](https://docs.python.org/3/library/hashlib.html) document the archive and SHA-256 primitives. The transaction, semantic snapshot and refusal policies are project methods described above.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

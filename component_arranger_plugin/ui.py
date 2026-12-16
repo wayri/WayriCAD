@@ -204,7 +204,7 @@ class ArrangerFrame(wx.Frame):
             controls.Detach(button);button.Reparent(right_panel);button.SetLabel(text);actions.Add(button,1,wx.RIGHT,5)
         right.Add(actions,0,wx.EXPAND|wx.ALL,6)
         right_panel.SetSizer(right)
-        self.settings_splitter.SetMinimumPaneSize(250);self.settings_splitter.SplitVertically(left,right_panel,300);self.settings_splitter.SetSashGravity(0)
+        self.settings_splitter.SetMinimumPaneSize(self.FromDIP(210));self.settings_splitter.SplitVertically(left,right_panel,self.FromDIP(310));self.settings_splitter.SetSashGravity(0)
         layout.Add(self.settings_splitter,1,wx.EXPAND|wx.ALL,8);panel.SetSizer(layout)
         bind_viewport_focus(focus, ((self.settings_splitter,left),(self.results_splitter,self.summary)))
         self.SetMinSize((820,580))

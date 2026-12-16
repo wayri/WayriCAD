@@ -5,6 +5,8 @@ stack, including when KiCad's numeric layer IDs are not sequential.
 """
 from dataclasses import dataclass
 import hashlib
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import math
 import re
 
@@ -102,10 +104,31 @@ class Plan:
     group_name: str
 
 
+def _private_board(pcb):
+    """The stock embedded binding can refuse CreateEmptyBoard."""
+    board = pcb.CreateEmptyBoard()
+    if board is None or not board.this:
+        with TemporaryDirectory(prefix='wayricad-layer-check-') as directory:
+            path = Path(directory) / 'empty.kicad_pcb'
+            path.write_text(
+                '(kicad_pcb (version 20260206) (generator pcbnew) '
+                '(general (thickness 1.6)) (paper "A4") '
+                '(layers (0 "F.Cu" signal) (2 "B.Cu" signal) (25 "Edge.Cuts" user)) '
+                '(setup (pad_to_mask_clearance 0)))',
+                encoding='utf-8')
+            board = pcb.LoadBoard(str(path))
+    if board is None or not board.this:
+        raise RuntimeError('This KiCad build could not allocate an isolated native analysis board.')
+    # Both constructors allocated a new board. The embedded bindings
+    # may return a non-owning SWIG wrapper for LoadBoard.
+    board.thisown = True
+    return board
+
+
 def _item_fingerprint(items, api):
     """Use a temporary native board so all item-specific properties are checked."""
     # Item clones remain independent of both the source board and the preview.
-    temporary = api.BOARD()
+    temporary = _private_board(api)
     temporary.SetCopperLayerCount(32)
     for item in items:
         clone = api.Cast_to_BOARD_ITEM(item.Clone())

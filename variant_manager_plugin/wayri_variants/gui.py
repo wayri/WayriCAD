@@ -298,6 +298,9 @@ class VariantFrame(wx.Frame):
         frame_sizer = wx.BoxSizer(wx.VERTICAL)
         frame_sizer.Add(panel, 1, wx.EXPAND)
         self.SetSizer(frame_sizer)
+        from wayricad_runtime.layout import install_accessibility
+        self._wayri_workspace = True
+        install_accessibility(self)
         self.CreateStatusBar()
         self.SetStatusText(note or 'Saved-file preview. PCB geometry stays unchanged; synchronize promoted footprints in KiCad.')
         self.Bind(wx.EVT_HELP,self.help)

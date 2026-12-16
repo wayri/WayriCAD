@@ -2,7 +2,22 @@
 
 [Install](INSTALLATION.md) · [Choose a tool](#tool-directory) · [Routing](#routing-review) · [Electrical analysis](#electrical-analysis) · [BOM and libraries](#bom-and-project-libraries) · [Troubleshooting](TROUBLESHOOTING.md) · [CLI](CLI_USER_GUIDE.md)
 
-This guide covers the current 27-plugin development catalogue. Released packages and new candidate installers are identified in their individual guides. Quick EMerge is an exploratory beta; Review and Assistant are testing packages. Screenshots are captures of the applications using example or Marble projects; their values are examples, not predictions for your board. Individual tool guides explain additional controls.
+This guide covers the current development catalogue. Released packages and new candidate installers are identified in their individual guides. Quick EMerge is an exploratory beta; Review and Assistant are testing packages. Screenshots are captures of the applications using example or Marble projects; their values are examples, not predictions for your board. Individual tool guides explain additional controls.
+
+## Workspace controls
+
+The native ribbon groups actions available on the current page. **File** covers opening, saving and reports.
+**Analyze** offers previews, checks and runs. **Edit** groups changes and history.
+**View** switches notebook pages and offers display tools. The original controls remain available.
+Disabled actions stay disabled and board changes still require the tool's normal review.
+
+Choose **Find** to focus a visible field or action without running it. Switch to the relevant tab first.
+On a narrow window, open **Commands** for the compact list. **Panels** adjusts visible vertical side
+panes with Compact, Balanced and Wide presets. Drag a divider to fine-tune it. Equal comparisons,
+hidden panes and horizontal result drawers keep their existing sizes.
+
+Analytics Studio uses its web navigation rail. On narrow windows, hover a navigation icon for its name.
+Change project, Save workspace and Export BOM remain in the top action bar.
 
 ## Install and first launch
 

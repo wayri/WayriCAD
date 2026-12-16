@@ -93,6 +93,7 @@ def bind_navigation(root, focus, *, native_f11=False, tables=()):
     if getattr(focus, '_navigation_bound', False):
         return
     focus._navigation_bound = True
+    install_accessibility(root)
     tip = focus.GetToolTipText() or 'Toggle focus view'
     focus.SetToolTip(tip + '\nF11 toggles focus. Right-click or Ctrl+Shift+P to find controls.')
 
@@ -483,5 +484,10 @@ def install_accessibility(frame, help_path=None):
             if window.GetSizer() is not None:
                 window.Layout()
                 if isinstance(window,wx.ScrolledWindow):window.FitInside()
-        walk(frame); relayout(frame); fit_to_display(frame)
+        walk(frame)
+        if isinstance(frame, wx.Frame) or getattr(frame, '_wayri_workspace', False):
+            from .ribbon import install
+            install(frame)
+        relayout(frame)
+        fit_to_display(frame)
     wx.CallAfter(configure)

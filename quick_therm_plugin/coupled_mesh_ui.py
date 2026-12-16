@@ -32,6 +32,8 @@ class CoupledMeshFrame(wx.Frame):
         self._closed = False
         panel = wx.Panel(self)
         layout = wx.BoxSizer(wx.VERTICAL)
+        from wayricad_runtime.ribbon import heading
+        heading(panel,layout,'Coupled 3D thermal study','Open a mesh to solve, or load a saved result to inspect sections and via profiles.')
         actions = wx.WrapSizer(wx.HORIZONTAL)
         self.open_mesh = self._button(panel, actions, "Open mesh…", self._open_mesh)
         self.solve = self._button(panel, actions, "Solve", self._solve)
@@ -71,6 +73,8 @@ class CoupledMeshFrame(wx.Frame):
         self.status = wx.StaticText(panel, label="The mesh supplies material, boundary and contact definitions.")
         layout.Add(self.status, 0, wx.EXPAND | wx.ALL, self.FromDIP(8))
         panel.SetSizer(layout)
+        from wayricad_runtime.layout import install_accessibility
+        install_accessibility(self)
         self._empty_view("The coupled field appears here after a solve or when you open a matching result.")
         self.Bind(wx.EVT_CLOSE, self._close)
         self.Bind(wx.EVT_WINDOW_DESTROY, self._destroyed)

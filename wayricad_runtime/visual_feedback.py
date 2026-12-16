@@ -4,7 +4,10 @@ from __future__ import annotations
 import re
 
 
+from .line_icons import PATHS, artwork
+
 _ART = {
+    **{role: ('ART_NORMAL_FILE',) for role in PATHS},
     'run': ('ART_GO_FORWARD', 'ART_EXECUTABLE_FILE'),
     'preview': ('ART_FIND',),
     'open': ('ART_FILE_OPEN',),
@@ -50,6 +53,12 @@ _HINTS = {
     'zoom': 'Change the view magnification',
 }
 _LABEL_ROLES = (
+    ('generate','run'), ('simulate','run'), ('calculate','run'), ('compute','run'),
+    ('check','validate'), ('verify','validate'), ('compare','preview'),
+    ('edit','edit'), ('rename','edit'), ('change','edit'), ('configure','settings'),
+    ('add','add'), ('create','add'), ('insert','add'), ('new','add'),
+    ('layer','layers'), ('panel','panels'), ('locate','probe'), ('highlight','probe'),
+    ('print','report'), ('plot','report'), ('write','save'), ('paste','import'),
     ('help', 'help'), ('cancel', 'cancel'), ('stop', 'cancel'),
     ('clear', 'clear'), ('remove', 'clear'), ('delete', 'clear'),
     ('preview', 'preview'), ('inspect', 'preview'), ('plan', 'preview'),
@@ -98,9 +107,9 @@ def _theme(wx):
 
 
 def bitmap(role, window=None, size=16):
-    """Return a cached stock bitmap at the window's physical DPI size.
+    """Return a cached vector icon with a stock fallback at the window's physical DPI size.
 
-    ArtProvider supplies platform-native, theme-compatible artwork. Cache entries
+    ArtProvider covers builds without SVG support. Cache entries
     are bounded and keyed by system colours and DPI size, never generated in paint.
     Labels remain usable when a platform lacks a requested stock icon.
     """
@@ -115,7 +124,13 @@ def bitmap(role, window=None, size=16):
     key = (role, dimensions, _theme(wx))
     if key not in _BITMAPS:
         image = wx.NullBitmap
-        for name in _ART[role]:
+        if hasattr(wx, 'BitmapBundle') and role in PATHS:
+            dark = wx.SystemSettings.GetColour(wx.SYS_COLOUR_BTNFACE).GetLuminance() < .45
+            try:
+                image = wx.BitmapBundle.FromSVG(artwork(role, dark), dimensions).GetBitmap(dimensions)
+            except (AttributeError, TypeError, RuntimeError):
+                pass
+        for name in (() if image.IsOk() else _ART[role]):
             art = getattr(wx, name, None)
             if art is None:
                 continue
@@ -174,7 +189,14 @@ def decorate_button(button, role=None):
                 return
             image = bitmap(state['role'], button)
             if image.IsOk():
-                button.SetBitmap(image)
+                # wxMSW scales a plain bitmap a second time on high-DPI displays.
+                # Supply the vector at its nominal DIP size and let wx select pixels.
+                if (hasattr(wx, 'BitmapBundle') and hasattr(wx.BitmapBundle, 'FromSVG')
+                        and state['role'] in PATHS and button.FromDIP(16) > 16):
+                    dark = wx.SystemSettings.GetColour(wx.SYS_COLOUR_BTNFACE).GetLuminance() < .45
+                    button.SetBitmap(wx.BitmapBundle.FromSVG(artwork(state['role'],dark),(16,16)))
+                else:
+                    button.SetBitmap(image)
                 if hasattr(button, 'SetBitmapPosition'):
                     button.SetBitmapPosition(wx.LEFT)
                 if hasattr(button, 'SetBitmapMargins'):

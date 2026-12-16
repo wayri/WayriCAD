@@ -1,2 +1,2 @@
 """WayriCAD Analytics Studio: offline BOM and assembly-variant workbench."""
-__version__ = "5.3.4"
+__version__ = "5.3.5"

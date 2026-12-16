@@ -175,6 +175,9 @@ class StudioFrame(wx.Frame):
         self.SetStatusText('Offline native GUI • staged edits • no live project writes')
         self.SetStatusText('Local lint ≠ native DRC',1)
         root=wx.BoxSizer(wx.VERTICAL);self.SetSizer(root)
+        from wayricad_runtime.layout import install_accessibility
+        self._wayri_workspace = True
+        install_accessibility(self)
         header=wx.Panel(self);header.SetBackgroundColour(INK);hs=wx.WrapSizer(wx.HORIZONTAL,flags=wx.REMOVE_LEADING_SPACES);header.SetSizer(hs)
         title=label(header,'CONSTRAINT STUDIO',True,18);title.SetForegroundColour('white');hs.Add(title,0,wx.ALL|wx.ALIGN_CENTER_VERTICAL,18)
         self.project_label=label(header,'Open a saved board');self.project_label.SetForegroundColour('#D5DFF0');hs.Add(self.project_label,0,wx.LEFT|wx.ALIGN_CENTER_VERTICAL,12)

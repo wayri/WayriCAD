@@ -413,3 +413,5 @@ GPL-3.0 - See [LICENSE](https://github.com/wayri/WayriCAD/blob/develop/LICENSE) 
 
 **Wayri (Yawar)**
 - GitHub: [@wayri](https://github.com/wayri)
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

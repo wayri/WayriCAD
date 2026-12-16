@@ -207,3 +207,5 @@ An 80-solid FreeCAD fixture produced the same nearest distances as an all-pairs 
 ## HTML and PDF reports
 
 Use [the common report workflow](../wayricad_runtime/REPORTS.md) to save HTML as PDF, or render this tool's saved JSON as readable HTML/PDF tables. The direct PDF exporter retains text, tables and embedded PNG/JPEG figures; interactive-only views are listed explicitly and remain available in HTML. Install the optional `reports` extra only in the interpreter performing PDF export.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

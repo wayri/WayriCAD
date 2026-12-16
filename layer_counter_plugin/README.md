@@ -162,3 +162,5 @@ describes native copper text, groups and rule-area zone exclusions.
 Drag the divider between the scrolling counter settings and the layer preview. Widen the settings area to inspect styles, copper layers and core-pair text before adding a counter.
 
 Open [offline help](help.html) for the workflow and troubleshooting. See [readable windows, panels and tables](../docs/UI_ACCESSIBILITY.md) for resizing, complete-row reading and keyboard controls.
+
+[Ribbon, control search and side panels](../docs/USER_GUIDE.md#workspace-controls)

@@ -315,6 +315,9 @@ class AssistantFrame(wx.Frame):
         self.progress_timer = wx.Timer(self)
         self.Bind(wx.EVT_TIMER, self._pulse_progress, self.progress_timer)
         panel.SetSizer(body)
+        from wayricad_runtime.layout import install_accessibility
+        self._wayri_workspace = True
+        install_accessibility(self)
         if board:
             self.set_board(board)
         self.Bind(wx.EVT_CLOSE, self._close)
