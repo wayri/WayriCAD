@@ -119,9 +119,8 @@ def _private_board(pcb):
             board = pcb.LoadBoard(str(path))
     if board is None or not board.this:
         raise RuntimeError('This KiCad build could not allocate an isolated native analysis board.')
-    # Both constructors allocated a new board. The embedded bindings
-    # may return a non-owning SWIG wrapper for LoadBoard.
-    board.thisown = True
+    # Preserve KiCad's ownership policy. Forcing thisown on a borrowed
+    # BOARD can invalidate SWIG wrappers on the next LoadBoard (10.0.6).
     return board
 
 
@@ -303,6 +302,9 @@ def plan(board, api, settings=None):
     zone.SetDoNotAllowZoneFills(True)
     outline=zone.Outline();outline.NewOutline()
     for x,y in ((left,top),(right,top),(right,bottom),(left,bottom)):outline.Append(api.FromMM(x),api.FromMM(y))
+    # Refresh native bounds after editing the polygon through Outline().
+    if hasattr(zone, 'CacheBoundingBox'):
+        zone.CacheBoundingBox()
     items.append(zone)
     existing_names={g.GetName() for g in board.Groups()}
     name='WayriCAD Layer Counter';suffix=1
