@@ -15,6 +15,16 @@ from jsonschema import Draft7Validator
 from PIL import Image
 
 
+def validate_runtime(archive):
+    """Check lazy imports too, even when the validator has the source tree on sys.path."""
+    runtime = ROOT / "wayricad_runtime"
+    expected = {"plugins/wayricad_runtime/" + p.relative_to(runtime).as_posix()
+                for p in runtime.rglob("*.py")}
+    missing = expected.difference(archive.namelist())
+    if missing:
+        raise ValueError(f"{archive.filename} missing runtime modules: {', '.join(sorted(missing))}")
+
+
 def validate_swig_archive(archive, metadata):
     """Validate native action registration without an IPC discovery manifest."""
     names = archive.namelist()
@@ -66,6 +76,7 @@ def validate_candidate_archives(directory):
                    for name in names):
                 raise ValueError(f"Unexpected PCM archive path in {path.name}")
             metadata = json.loads(archive.read("metadata.json"))
+            validate_runtime(archive)
             if metadata["versions"][0].get("runtime") == "swig":
                 Draft7Validator(pcm).validate(metadata)
                 if metadata["identifier"] != identifier or metadata["versions"][0]["version"] != version:
@@ -168,6 +179,7 @@ def validate():
                 assert all(not n.startswith("/") and ".." not in n.split("/") for n in names), path
                 assert all(n == "metadata.json" or n.startswith(("plugins/", "resources/")) for n in names), path
                 metadata = json.loads(archive.read("metadata.json"))
+                validate_runtime(archive)
                 Draft7Validator(pcm).validate(metadata)
                 assert metadata["identifier"] == identifier
                 assert all(not key.startswith("download_") for v in metadata["versions"] for key in v)

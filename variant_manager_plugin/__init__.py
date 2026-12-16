@@ -1,5 +1,5 @@
 """Independent native KiCad variant management."""
-__version__ = '5.3.2'
+__version__ = '5.3.3'
 
 try:
     import pcbnew

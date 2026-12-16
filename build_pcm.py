@@ -13,7 +13,7 @@ PCM_DIR = "pcm"
 RELEASES_DIR = "releases"
 
 DEFAULT_BRANCH = os.environ.get("WAYRICAD_BRANCH", "develop")
-DEFAULT_RELEASE_TAG = os.environ.get("WAYRICAD_RELEASE_TAG", "5.3.2")
+DEFAULT_RELEASE_TAG = os.environ.get("WAYRICAD_RELEASE_TAG", "5.3.3")
 
 REPO_OWNER = "wayri"
 REPO_NAME = "WayriCAD"
@@ -537,24 +537,23 @@ def create_plugin_zip(
             initializer,
         )
 
-        # Installed packages use their own runtime; legacy native editors only
-        # need the shared source watcher and viewport controls.
+        # Native UIs also import runtime helpers lazily. Keep one payload for
+        # both launch modes so a development checkout cannot mask missing files.
         runtime_root = Path(__file__).resolve().parent / "wayricad_runtime"
-        if metadata.get("versions", [{}])[0].get("runtime") != "swig":
-            runtime_sources = sorted(p for p in runtime_root.rglob("*") if p.is_file() and
-                                     (p.suffix in (".py", ".md") or
-                                      (p.is_relative_to(runtime_root / 'assets' / 'thermoelectric') and p.suffix in ('.js','.html','.txt','.png')) or
-                                      p.name == 'THERMOELECTRIC_3D.html'))
-        elif plugin_path.name in {"component_arranger_plugin", "trace_refiner_plugin", "silkscreen_label_plugin"}:
-            runtime_sources = [runtime_root / name for name in ("__init__.py", "editor_refresh.py", "layout.py")]
-        else:
-            runtime_sources = []
-        if runtime_sources:
-            for source in runtime_sources:
-                zipf.writestr(zip_entry("plugins/wayricad_runtime/" + source.relative_to(runtime_root).as_posix(),
-                                       compress_type=zipfile.ZIP_DEFLATED), source.read_bytes())
-            zipf.writestr(zip_entry("plugins/wayricad_runtime/LICENSE"),
-                          (Path(__file__).resolve().parent / "LICENSE").read_bytes())
+        runtime_sources = sorted(
+            p for p in runtime_root.rglob("*") if p.is_file() and (
+                p.suffix in (".py", ".md")
+                or (p.is_relative_to(runtime_root / "assets" / "thermoelectric")
+                    and p.suffix in (".js", ".html", ".txt", ".png"))
+                or p.name == "THERMOELECTRIC_3D.html"
+            )
+        )
+        for source in runtime_sources:
+            name = "plugins/wayricad_runtime/" + source.relative_to(runtime_root).as_posix()
+            zipf.writestr(zip_entry(name, compress_type=zipfile.ZIP_DEFLATED), source.read_bytes())
+        zipf.writestr(zip_entry("plugins/wayricad_runtime/LICENSE"),
+                      (runtime_root.parent / "LICENSE").read_bytes())
+
         if plugin_path.name == "extract_pins_plugin":
             # The automation CLI advertises suite analyses, so its ZIP includes their pure backends.
             backends = {
