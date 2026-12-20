@@ -29,6 +29,13 @@ try:
     from .wayricad_runtime.routing import plan_stitching
 except ImportError:
     from wayricad_runtime.routing import plan_stitching
+try:
+    from .wayricad_runtime.ui_chrome import icon_button
+except ImportError:
+    try:
+        from wayricad_runtime.ui_chrome import icon_button
+    except ImportError:
+        icon_button = None
 
 class ViaStitchingPlugin(pcbnew.ActionPlugin):
     def defaults(self) -> None:
@@ -79,6 +86,82 @@ class ViaFrame(wx.Frame):
 
     def _build_ui(self):
         build_stitching(self, pcbnew, lambda: open_help(self))
+        self._apply_button_icons()
+
+    def _replace_with_icon_button(self, existing: Any, *, art_name: str, tooltip: str, handler: Any, primary: bool = False) -> Any:
+        if existing is None or icon_button is None:
+            return existing
+        if hasattr(existing, "GetBitmap") and existing.GetBitmap().IsOk():
+            return existing
+        sizer = existing.GetContainingSizer()
+        if sizer is None or sizer.GetItem(existing) is None:
+            return existing
+        try:
+            replacement = icon_button(
+                existing.GetParent(),
+                existing.GetLabel(),
+                art_name=art_name,
+                tooltip=tooltip,
+                handler=handler,
+                primary=primary,
+            )
+        except Exception:
+            return existing
+        replacement.Enable(existing.IsEnabled())
+        if existing.GetMinSize().IsFullySpecified():
+            replacement.SetMinSize(existing.GetMinSize())
+        sizer.Replace(existing, replacement)
+        existing.Destroy()
+        return replacement
+
+    def _apply_button_icons(self) -> None:
+        if icon_button is None or not hasattr(self, "commit_button"):
+            return
+        panel = self.commit_button.GetParent()
+        preview_btn = getattr(self, "preview_button", None)
+        if preview_btn is None:
+            preview_btn = next(
+                (child for child in panel.GetChildren()
+                 if isinstance(child, wx.Button) and child.GetLabel() == "Preview"),
+                None,
+            )
+        if preview_btn is not None:
+            self.preview_button = self._replace_with_icon_button(
+                preview_btn,
+                art_name="preview",
+                tooltip="Preview candidate stitching vias without changing the board",
+                handler=self.preview,
+                primary=True,
+            )
+        self.commit_button = self._replace_with_icon_button(
+            self.commit_button,
+            art_name="apply",
+            tooltip="Commit the reviewed stitching vias to the PCB",
+            handler=self.generate,
+            primary=True,
+        )
+        self.commit_button.SetDefault()
+        if hasattr(self, "undo_button"):
+            self.undo_button = self._replace_with_icon_button(
+                self.undo_button,
+                art_name="reset",
+                tooltip="Undo the most recent committed via stitching group",
+                handler=self.undo,
+                primary=False,
+            )
+        panel.Layout()
+
+    @staticmethod
+    def _preferred_default_net(names: List[str]) -> str:
+        if not names:
+            return ""
+        by_upper: Dict[str, str] = {}
+        for name in names:
+            by_upper.setdefault(name.strip().upper(), name)
+        for candidate in ("GND", "AGND", "DGND", "PGND", "VSS"):
+            if candidate in by_upper:
+                return by_upper[candidate]
+        return names[0]
 
     def _load_nets(self) -> None:
         names: Set[str] = set()
@@ -87,9 +170,17 @@ class ViaFrame(wx.Frame):
                 name = pad.GetNetname() if hasattr(pad, "GetNetname") else ""
                 if name:
                     names.add(name)
+        sorted_names = sorted(names)
         self.net_choice.Append("<No net>")
-        for name in sorted(names):
+        for name in sorted_names:
             self.net_choice.Append(name)
+        default_net = self._preferred_default_net(sorted_names)
+        if default_net:
+            index = self.net_choice.FindString(default_net)
+            if index != wx.NOT_FOUND:
+                self.net_choice.SetSelection(index)
+                self.net_choice.SetValue(default_net)
+                return
         self.net_choice.SetSelection(0)
 
     def _selected_net(self) -> tuple[str, int]:

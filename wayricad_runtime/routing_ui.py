@@ -3,6 +3,39 @@ import wx
 from .preview import GeometryPreview
 from .routing import FanoutPlanner, StitchingPlanner, netclass_names, copper_layer_names
 from .fanout_profiles import FANOUT_PATTERNS, SIGNAL_PROFILES, ANGLE_MODES, PAIR_MODES, profile_defaults
+try:
+    from .ui_chrome import icon_button
+except ImportError:
+    try:
+        from wayricad_runtime.ui_chrome import icon_button
+    except ImportError:
+        icon_button = None
+
+
+def _make_button(parent, label, *, art_name='run', tooltip='', handler=None, primary=False, size=wx.DefaultSize):
+    if icon_button is not None:
+        try:
+            return icon_button(parent, label, art_name=art_name, tooltip=tooltip, handler=handler, primary=primary)
+        except Exception:
+            pass
+    btn=wx.Button(parent,label=label,size=size)
+    if tooltip:
+        btn.SetToolTip(tooltip)
+    if handler is not None:
+        btn.Bind(wx.EVT_BUTTON,handler)
+    return btn
+
+
+def _has_pcb_selection(board):
+    if board is None:
+        return False
+    for fp in getattr(board,'GetFootprints',lambda:[])():
+        if bool(getattr(fp,'IsSelected',lambda:False)()):
+            return True
+        for pad in getattr(fp,'Pads',lambda:[])():
+            if bool(getattr(pad,'IsSelected',lambda:False)()):
+                return True
+    return False
 
 
 def _combo(parent, choices, value):
@@ -60,8 +93,9 @@ def _advanced(frame,parent,sizer):
 
 def _footer(frame,panel,root,help_callback):
     row=wx.BoxSizer(wx.HORIZONTAL)
-    frame.undo_button=wx.Button(panel,label='Undo');frame.undo_button.Disable()
-    frame.undo_button.Bind(wx.EVT_BUTTON,frame.undo);row.Add(frame.undo_button,0)
+    frame.undo_button=_make_button(panel,'Undo',art_name='reset',tooltip='Undo the most recent committed group',handler=frame.undo)
+    frame.undo_button.Disable()
+    row.Add(frame.undo_button,0)
     menu=wx.Menu();frame._more_menu=menu
     frame.redo_button=menu.Append(wx.ID_ANY,'Redo last change');frame.redo_button.Enable(False)
     frame.show_button=menu.Append(wx.ID_ANY,'Review placement again');frame.show_button.Enable(False)
@@ -71,16 +105,20 @@ def _footer(frame,panel,root,help_callback):
     frame.Bind(wx.EVT_MENU,lambda event:help_callback(),id=help_item.GetId())
     more=wx.Button(panel,label='More',size=(64,-1));more.Bind(wx.EVT_BUTTON,lambda event:more.PopupMenu(menu))
     row.Add(more,0,wx.LEFT,8);row.AddStretchSpacer()
-    preview=wx.Button(panel,label='Preview',size=(100,-1));preview.Bind(wx.EVT_BUTTON,frame.preview);row.Add(preview,0,wx.RIGHT,8)
-    frame.commit_button=wx.Button(panel,label='Apply to board',size=(128,-1));frame.commit_button.Disable()
-    frame.commit_button.Bind(wx.EVT_BUTTON,frame.generate);frame.commit_button.SetDefault();row.Add(frame.commit_button,0)
+    preview=_make_button(panel,'Preview',art_name='preview',tooltip='Preview candidate geometry without modifying the board',handler=frame.preview,primary=True,size=(100,-1))
+    frame.preview_button=preview
+    row.Add(preview,0,wx.RIGHT,8)
+    frame.commit_button=_make_button(panel,'Apply to board',art_name='apply',tooltip='Commit the reviewed preview to the board',handler=frame.generate,primary=True,size=(128,-1))
+    frame.commit_button.Disable()
+    frame.commit_button.SetDefault();row.Add(frame.commit_button,0)
     root.Add(row,0,wx.EXPAND|wx.ALL,16)
 
 
 def build_fanout(frame,api,help_callback):
     frame._routing_api=api
     panel,root,left,settings=_base(frame,'Fanout')
-    frame.scope=_combo(left,['Selected pads','Selected footprints','Reference wildcard','All SMD pads'],'Selected footprints')
+    default_scope='Selected footprints' if _has_pcb_selection(frame.board) else 'All SMD pads'
+    frame.scope=_combo(left,['Selected pads','Selected footprints','Reference wildcard','All SMD pads'],default_scope)
     frame.netclass_filter=_combo(left,['All netclasses']+netclass_names(frame.board),'All netclasses')
     frame.output_mode=_combo(left,['Escape traces','Via-in-pad'],'Escape traces')
     frame.pattern=_combo(left,list(FANOUT_PATTERNS),'Perimeter pitch expansion')
@@ -90,9 +128,8 @@ def build_fanout(frame,api,help_callback):
     frame.escape_layer=_combo(left,['Pad layer']+copper_layer_names(frame.board),'Pad layer')
     profile_row=wx.BoxSizer(wx.HORIZONTAL)
     profile_row.Add(frame.signal_profile,1,wx.RIGHT,6)
-    load_profile=wx.Button(left,label='Load defaults',size=(100,-1))
-    load_profile.SetToolTip('Explicitly load suggested geometry, net-name filters and pairing. Selecting a family alone preserves all your settings.')
-    frame.signal_profile.SetToolTip('A family label does not select nets. Load defaults for suggested net filters, then review them in advanced settings.')
+    load_profile=_make_button(left,'Load defaults',art_name='settings',tooltip='Re-apply suggested geometry, net-name filters and pairing for the selected signal family',size=(100,-1))
+    frame.signal_profile.SetToolTip('Choosing a signal family automatically applies its suggested net filters, style and pairing defaults.')
     profile_row.Add(load_profile,0)
     _row(left,settings,'Signal family',profile_row)
     for label,control in (('Pads to fan out',frame.scope),('Netclass',frame.netclass_filter),('Output',frame.output_mode),('Fanout style',frame.pattern),('Routing',frame.routing_mode),('Angle (degrees)',frame.escape_angle),('Trace layer',frame.escape_layer)):
@@ -134,21 +171,26 @@ def build_fanout(frame,api,help_callback):
     note.Wrap(235);advanced.Add(note,0,wx.BOTTOM,8)
     for i,(label,width) in enumerate((('Footprint',80),('Pad',45),('Net',120),('Layer',70),('Result',220),('Length (mm)',95),('Pair',120),('Group',110))):frame.preview_list.InsertColumn(i,label,width=width)
     frame._settings_names=tuple(k for k in FanoutPlanner.defaults if k not in ('groups','unmatched'))
-    for name in frame._settings_names:
-        control=getattr(frame,name);event=wx.EVT_COMBOBOX if isinstance(control,wx.ComboBox) else wx.EVT_CHECKBOX if isinstance(control,wx.CheckBox) else wx.EVT_TEXT
-        control.Bind(event,frame.on_config_changed)
-    def load_defaults(_event):
+    def apply_profile_defaults(*, expand_advanced=False):
         values=profile_defaults(frame.signal_profile.GetValue())
         for name,value in values.items():
-            if name not in frame._settings_names:continue
+            if name not in frame._settings_names or name == 'signal_profile':continue
             control=getattr(frame,name)
             if isinstance(control,wx.TextCtrl):control.ChangeValue(str(value))
             elif isinstance(control,wx.CheckBox):control.SetValue(bool(value))
             else:control.SetValue(str(value))
         frame.on_config_changed(None)
-        frame.advanced.Expand();left.FitInside();frame.Layout()
-        frame.status.SetLabel('Loaded suggestions. Review net filters, dimensions and pair handling, then preview.')
-    load_profile.Bind(wx.EVT_BUTTON,load_defaults)
+        if expand_advanced:
+            frame.advanced.Expand()
+        left.FitInside();frame.Layout()
+        frame.status.SetLabel('Loaded suggestions for '+frame.signal_profile.GetValue()+'. Review net filters, dimensions and pair handling, then preview.')
+    for name in frame._settings_names:
+        control=getattr(frame,name);event=wx.EVT_COMBOBOX if isinstance(control,wx.ComboBox) else wx.EVT_CHECKBOX if isinstance(control,wx.CheckBox) else wx.EVT_TEXT
+        if control is frame.signal_profile:
+            control.Bind(event,lambda _event:apply_profile_defaults(expand_advanced=False))
+        else:
+            control.Bind(event,frame.on_config_changed)
+    load_profile.Bind(wx.EVT_BUTTON,lambda _event:apply_profile_defaults(expand_advanced=True))
     frame.load_profile_button=load_profile
     _footer(frame,panel,root,help_callback);frame._update_controls();left.FitInside()
 

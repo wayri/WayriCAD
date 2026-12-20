@@ -196,12 +196,65 @@ class Item:
     def GetFilledPolysList(self,layer): return IPCPolySet(self.raw.filled_polygons.get(layer,[]))
 
 
+def _tessellate_arc_nm(start, mid, end, max_error_nm=50_000, max_segments=64):
+    """Tessellate an integer-nanometre 3-point arc into polyline vertices."""
+    sx, sy = float(start.x), float(start.y)
+    mx, my = float(mid.x), float(mid.y)
+    ex, ey = float(end.x), float(end.y)
+    d = 2.0 * (sx * (my - ey) + mx * (ey - sy) + ex * (sy - my))
+    if abs(d) < 1e-6:
+        return [(int(round(sx)), int(round(sy))), (int(round(mx)), int(round(my))), (int(round(ex)), int(round(ey)))]
+    s2 = sx * sx + sy * sy
+    m2 = mx * mx + my * my
+    e2 = ex * ex + ey * ey
+    cx = (s2 * (my - ey) + m2 * (ey - sy) + e2 * (sy - my)) / d
+    cy = (s2 * (ex - mx) + m2 * (sx - ex) + e2 * (mx - sx)) / d
+    r = math.hypot(sx - cx, sy - cy)
+    if r <= 0.0:
+        return [(int(round(sx)), int(round(sy))), (int(round(ex)), int(round(ey)))]
+    a0 = math.atan2(sy - cy, sx - cx)
+    am = math.atan2(my - cy, mx - cx)
+    a1 = math.atan2(ey - cy, ex - cx)
+    # Determine sweep direction (CCW vs CW) that passes through mid
+    ccw_m = (am - a0) % (2.0 * math.pi)
+    ccw_1 = (a1 - a0) % (2.0 * math.pi)
+    if ccw_m <= ccw_1:
+        sweep = ccw_1
+    else:
+        sweep = ccw_1 - 2.0 * math.pi
+    if abs(sweep) < 1e-9:
+        return [(int(round(sx)), int(round(sy))), (int(round(ex)), int(round(ey)))]
+    cos_arg = max(-1.0, min(1.0, 1.0 - max_error_nm / r))
+    step = 2.0 * math.acos(cos_arg) if r > max_error_nm else math.pi / 4.0
+    n = max(4, min(max_segments, int(math.ceil(abs(sweep) / max(step, 1e-3)))))
+    pts = []
+    for i in range(n + 1):
+        ang = a0 + sweep * (i / n)
+        pts.append((int(round(cx + r * math.cos(ang))), int(round(cy + r * math.sin(ang)))))
+    pts[0] = (int(round(sx)), int(round(sy)))
+    pts[-1] = (int(round(ex)), int(round(ey)))
+    return pts
+
+
 def polygon_points(poly):
     def ring(line):
-        if any(node.has_arc for node in line.nodes):
-            raise UnsupportedCapability('Curved polygon boundaries require polygon tessellation before geometry generation.')
-        return [(node.point.x,node.point.y) for node in line.nodes]
-    return ring(poly.outline),[ring(h) for h in poly.holes]
+        pts = []
+        for node in line.nodes:
+            if getattr(node, 'has_arc', False):
+                arc = node.arc
+                arc_pts = _tessellate_arc_nm(arc.start, arc.mid, arc.end)
+                if pts and arc_pts and pts[-1] == arc_pts[0]:
+                    pts.extend(arc_pts[1:])
+                else:
+                    pts.extend(arc_pts)
+            else:
+                pt = (node.point.x, node.point.y)
+                if not pts or pts[-1] != pt:
+                    pts.append(pt)
+        if len(pts) > 1 and pts[-1] == pts[0]:
+            pts.pop()
+        return pts
+    return ring(poly.outline), [ring(h) for h in poly.holes]
 
 
 class IPCPolySet:

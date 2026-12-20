@@ -6,8 +6,10 @@ Edge creates its child environment asynchronously after WebView.New returns.
 """
 from __future__ import annotations
 import atexit
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
+import secrets
 import shutil
 import sys
 import tempfile
@@ -52,3 +54,71 @@ def try_new_webview(parent, **kwargs):
         advice = ('Install Microsoft Edge WebView2 Runtime.' if sys.platform == 'win32'
                   else 'Install your system wxPython WebKit browser runtime.')
         return None, 'Native visual preview unavailable. '+advice+' Tables and exports remain available. '+str(exc)
+
+
+class LocalHtmlServer:
+    """Loopback HTTP server for large HTML/WebGL documents (avoids WebView2's 2 MiB SetPage limit)."""
+
+    def __init__(self, initial_html: str | bytes = ''):
+        self._lock = threading.Lock()
+        self._token = secrets.token_urlsafe(16)
+        self._version = 0
+        self._payload = self._encode(initial_html)
+        self._closed = False
+        owner = self
+
+        class _Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                path = self.path.split('?', 1)[0]
+                if path != f'/{owner._token}/index.html':
+                    self.send_error(404)
+                    return
+                with owner._lock:
+                    data = owner._payload
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html; charset=utf-8')
+                self.send_header('Content-Length', str(len(data)))
+                self.send_header('Cache-Control', 'no-store')
+                self.end_headers()
+                try:
+                    self.wfile.write(data)
+                except (BrokenPipeError, ConnectionResetError, OSError):
+                    pass
+
+            def log_message(self, format, *args):
+                return
+
+        self._server = ThreadingHTTPServer(('127.0.0.1', 0), _Handler)
+        self._server.daemon_threads = True
+        self._port = int(self._server.server_address[1])
+        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+        self._thread.start()
+        atexit.register(self.close)
+
+    @staticmethod
+    def _encode(html: str | bytes) -> bytes:
+        return html if isinstance(html, bytes) else str(html).encode('utf-8')
+
+    @property
+    def url(self) -> str:
+        with self._lock:
+            ver = self._version
+        return f'http://127.0.0.1:{self._port}/{self._token}/index.html?v={ver}'
+
+    def update(self, html: str | bytes) -> str:
+        with self._lock:
+            self._payload = self._encode(html)
+            self._version += 1
+            ver = self._version
+        return f'http://127.0.0.1:{self._port}/{self._token}/index.html?v={ver}'
+
+    def close(self):
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
+        try:
+            self._server.shutdown()
+            self._server.server_close()
+        except Exception:
+            pass

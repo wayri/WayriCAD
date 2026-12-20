@@ -235,11 +235,17 @@ class CopperBalancerDialog(wx.Dialog):
         form.Add(advanced,0,wx.EXPAND|wx.BOTTOM,8)
         self.section(sidebar,form,"Layers and region")
         self.layer_check = wx.CheckListBox(sidebar,choices=[name for _,name in self.layers],size=self.FromDIP((-1,88)))
-        self.layer_check.Check(0)
+        for idx in range(len(self.layers)):
+            self.layer_check.Check(idx)
         self.layer_check.Bind(wx.EVT_CHECKLISTBOX,self.on_change)
         form.Add(self.layer_check,0,wx.EXPAND|wx.BOTTOM,10)
         self.region_choice = wx.Choice(sidebar,choices=["Entire board","Selected items bounds","Manual rectangle"])
-        self.region_choice.SetSelection(0)
+        try:
+            backend.selected_bounds(self.board)
+            has_selection = True
+        except Exception:
+            has_selection = False
+        self.region_choice.SetSelection(1 if has_selection else 0)
         self.region_choice.Bind(wx.EVT_CHOICE,self.on_change)
         form.Add(self.region_choice,0,wx.EXPAND|wx.BOTTOM,10)
         region_grid = wx.FlexGridSizer(cols=4,hgap=5,vgap=6)

@@ -16,6 +16,7 @@ class ConflictScene {
     canvas.onpointerup=()=>drag=null;canvas.oncontextmenu=e=>e.preventDefault();
     canvas.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(drag[2]){const a=this.span/canvas.clientHeight/this.zoom;this.center[0]+=(-Math.sin(this.yaw)*dx+Math.cos(this.yaw)*Math.sin(this.pitch)*dy)*a;this.center[1]+=(Math.cos(this.yaw)*dx+Math.sin(this.yaw)*Math.sin(this.pitch)*dy)*a;this.center[2]+=Math.cos(this.pitch)*dy*a;}else{this.yaw-=dx*.008;this.pitch=Math.max(-1.5,Math.min(1.5,this.pitch+dy*.008));}drag=[e.clientX,e.clientY,drag[2]];this.draw()};
     canvas.onwheel=e=>{e.preventDefault();this.zoom=Math.max(.1,Math.min(30,this.zoom*Math.exp(-e.deltaY*.001)));this.draw()};
+    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();},false);
     new ResizeObserver(()=>this.draw()).observe(canvas);this.fit();
   }
   buffer(mesh){
@@ -28,14 +29,14 @@ class ConflictScene {
     const low=[0,1,2].map(i=>Math.min(...bodies.map(b=>b.bounds[i]))),high=[0,1,2].map(i=>Math.max(...bodies.map(b=>b.bounds[i+3])));
     this.center=low.map((x,i)=>(x+high[i])/2);this.span=Math.max(4,Math.hypot(...high.map((x,i)=>x-low[i])));this.zoom=1;this.draw();
   }
-  select(issue){this.selected=issue;if(!this.gl)return;if(issue&&!this.cache.has(issue.id))this.cache.set(issue.id,this.buffer(issue.conflict_mesh));if(issue?.points?.length&&!this.cache.has(issue.id+'points')){const g=this.gl,buffer=g.createBuffer(),data=[];for(const p of issue.points[0])data.push(...p,0,0,1);g.bindBuffer(g.ARRAY_BUFFER,buffer);g.bufferData(g.ARRAY_BUFFER,new Float32Array(data),g.STATIC_DRAW);this.cache.set(issue.id+'points',{buffer,count:2});}this.fit(issue?issue.refs:null);}
+  select(issue){this.selected=issue;if(!this.gl)return;if(issue&&!this.cache.has(issue.id))this.cache.set(issue.id,this.buffer(issue.conflict_mesh));if(issue?.points?.length&&!this.cache.has(issue.id+'points')){const g=this.gl,buffer=g.createBuffer(),data=[];for(const p of issue.points[0])data.push(...p,0,0,1);g.bindBuffer(g.ARRAY_BUFFER,buffer);g.bufferData(g.ARRAY_BUFFER,new Float32Array(data),g.STATIC_DRAW);this.cache.set(issue.id+'points',{buffer,count:issue.points[0].length});}this.fit(issue?issue.refs:null);}
   focus(){const b=this.selected?.conflict_bounds;if(b){this.center=[0,1,2].map(i=>(b[i]+b[i+3])/2);this.span=Math.max(2,Math.hypot(...[0,1,2].map(i=>b[i+3]-b[i])));this.zoom=1.4;this.draw()}else if(this.selected?.points?.length){const ps=this.selected.points[0];this.center=[0,1,2].map(i=>(ps[0][i]+ps[1][i])/2);this.span=Math.max(3,Math.hypot(...ps[0].map((v,i)=>v-ps[1][i]))*4);this.zoom=1.4;this.draw();}}
   view(top){this.yaw=top?-Math.PI/2:-1;this.pitch=top?Math.PI/2-.0001:.75;this.draw()}
   draw(){
     if(!this.gl)return;const g=this.gl,c=this.canvas,dpr=window.devicePixelRatio||1;c.width=Math.max(1,c.clientWidth*dpr);c.height=Math.max(1,c.clientHeight*dpr);g.viewport(0,0,c.width,c.height);g.clearColor(.91,.94,.965,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);g.useProgram(this.program);
     const distance=this.span*1.8/this.zoom,eye=this.center.map((v,i)=>v+distance*[Math.cos(this.yaw)*Math.cos(this.pitch),Math.sin(this.yaw)*Math.cos(this.pitch),Math.sin(this.pitch)][i]);
-    const norm=a=>{const n=Math.hypot(...a);return a.map(v=>v/n)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
-    const z=norm(eye.map((v,i)=>v-this.center[i])),x=norm(cross([0,0,1],z)),y=cross(z,x),view=[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1];
+    const norm=a=>{const n=Math.hypot(...a);return n>1e-12?a.map(v=>v/n):[0,0,1]},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+    const z=norm(eye.map((v,i)=>v-this.center[i])),up=Math.abs(z[2])>0.999?[0,1,0]:[0,0,1],x=norm(cross(up,z)),y=cross(z,x),view=[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1];
     const n=Math.max(.001,distance/1000),far=Math.max(10000,distance*100),f=1/Math.tan(18*Math.PI/180),projection=[f/(c.width/c.height),0,0,0,0,f,0,0,0,0,(far+n)/(n-far),-1,0,0,2*far*n/(n-far),0],m=new Float32Array(16);
     for(let col=0;col<4;col++)for(let row=0;row<4;row++)for(let k=0;k<4;k++)m[col*4+row]+=projection[k*4+row]*view[col*4+k];
     g.uniformMatrix4fv(this.uniforms.m,false,m);g.uniform3fv(this.uniforms.eye,eye);g.uniform1f(this.uniforms.unlit,0);g.uniform1f(this.uniforms.cut,0);g.uniform1f(this.uniforms.cutY,this.center[1]);

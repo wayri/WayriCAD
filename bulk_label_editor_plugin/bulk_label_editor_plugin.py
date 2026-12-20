@@ -37,7 +37,7 @@ class BulkLabelEditorPlugin(pcbnew.ActionPlugin):
         self.show_toolbar_button = True
         self.icon_file_name = os.path.join(os.path.dirname(__file__), "resources", "icon-24.png")
         self.dark_icon_file_name = self.icon_file_name.replace("icon-24.png", "icon-dark-24.png")
-        self.version = "3.4.0"
+        self.version = "3.5.0"
 
     def Run(self) -> None:
         try:
@@ -68,8 +68,10 @@ class BulkLabelEditorFrame(wx.Frame):
         self.reviewed_changes = []
         self.undo_stack: List[List[tuple[EditableItem, str, str]]] = []
         self.redo_stack: List[List[tuple[EditableItem, str, str]]] = []
+        self._applying_preset = False
         self._build_ui()
         self.refresh_items()
+        self._seed_from_selection()
         self.Centre()
 
     def _build_ui(self) -> None:
@@ -86,11 +88,19 @@ class BulkLabelEditorFrame(wx.Frame):
         options_heading = wx.StaticText(panel, label="Rename Rule")
         options_heading.SetFont(options_heading.GetFont().Bold())
         options.Add(options_heading, 0, wx.LEFT | wx.RIGHT | wx.TOP, 4)
+        preset_row = wx.BoxSizer(wx.HORIZONTAL)
+        self.preset_choice = wx.Choice(
+            panel,
+            choices=["Custom", "Add Prefix SUB_", "Add Suffix _ALT", "Replace MAIN -> ALT"],
+        )
+        self.preset_choice.SetSelection(0)
+        self.preset_choice.Bind(wx.EVT_CHOICE, self.on_preset)
+        preset_row.Add(wx.StaticText(panel, label="Preset:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 4)
+        preset_row.Add(self.preset_choice, 0, wx.ALL, 4)
+        options.Add(preset_row, 0, wx.EXPAND)
         row1 = wx.BoxSizer(wx.HORIZONTAL)
         self.match_text = wx.TextCtrl(panel)
-        self.match_text.SetValue("CH*_MAIN")
         self.replacement_text = wx.TextCtrl(panel)
-        self.replacement_text.SetValue("CH*_REDUNDANT")
         row1.Add(wx.StaticText(panel, label="Find:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 4)
         row1.Add(self.match_text, 1, wx.EXPAND | wx.ALL, 4)
         row1.Add(wx.StaticText(panel, label="Replace:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.ALL, 4)
@@ -140,8 +150,59 @@ class BulkLabelEditorFrame(wx.Frame):
         self.status = wx.StaticText(panel, label="Ready.")
         root.Add(self.status, 0, wx.EXPAND | wx.ALL, 6)
         panel.SetSizer(root)
-        self.match_text.Bind(wx.EVT_TEXT, self.on_preview)
-        self.replacement_text.Bind(wx.EVT_TEXT, self.on_preview)
+        self.match_text.Bind(wx.EVT_TEXT, self.on_rule_text_changed)
+        self.replacement_text.Bind(wx.EVT_TEXT, self.on_rule_text_changed)
+
+    def _selected_seed(self) -> str:
+        for drawing in getattr(self.board, "GetDrawings", lambda: [])():
+            if bool(getattr(drawing, "IsSelected", lambda: False)()):
+                get_text = getattr(drawing, "GetText", None)
+                if callable(get_text):
+                    text = str(get_text()).strip()
+                    if text:
+                        return text
+        for fp in getattr(self.board, "GetFootprints", lambda: [])():
+            if bool(getattr(fp, "IsSelected", lambda: False)()):
+                ref = str(fp.GetReference()).strip()
+                if ref:
+                    return ref
+            for pad in getattr(fp, "Pads", lambda: [])():
+                if bool(getattr(pad, "IsSelected", lambda: False)()):
+                    ref = str(fp.GetReference()).strip()
+                    if ref:
+                        return ref
+        return ""
+
+    def _seed_from_selection(self) -> None:
+        seed = self._selected_seed()
+        self.match_text.ChangeValue(seed)
+        self.replacement_text.ChangeValue("")
+        self.preset_choice.SetSelection(0)
+        self.on_preview(None)
+
+    def on_preset(self, _event: Any) -> None:
+        presets = {
+            "Add Prefix SUB_": ("*", "SUB_*"),
+            "Add Suffix _ALT": ("*", "*_ALT"),
+            "Replace MAIN -> ALT": ("*MAIN*", "*ALT*"),
+        }
+        selected = self.preset_choice.GetStringSelection()
+        if selected not in presets:
+            return
+        pattern, replacement = presets[selected]
+        self._applying_preset = True
+        try:
+            self.use_regex.SetValue(False)
+            self.match_text.ChangeValue(pattern)
+            self.replacement_text.ChangeValue(replacement)
+        finally:
+            self._applying_preset = False
+        self.on_preview(None)
+
+    def on_rule_text_changed(self, event: Any) -> None:
+        if not self._applying_preset and self.preset_choice.GetSelection() != 0:
+            self.preset_choice.SetSelection(0)
+        self.on_preview(event)
 
     def refresh_items(self) -> None:
         self.items = []

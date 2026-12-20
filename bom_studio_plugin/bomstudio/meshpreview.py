@@ -249,14 +249,22 @@ def convert(raw,ext,cancel=None):
     # No shell command or model-supplied path. Parser isolated and time bounded.
     with tempfile.TemporaryDirectory(prefix='wayricad-preview-') as temp:
         inp=Path(temp)/('model'+ext);out=Path(temp)/'mesh.json';inp.write_bytes(raw)
-        proc=subprocess.Popen([sys.executable,'-m','bomstudio.meshworker',str(inp),str(out)],cwd=str(Path(__file__).resolve().parent.parent),stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        proc=subprocess.Popen([sys.executable,'-m','bomstudio.meshworker',str(inp),str(out)],cwd=str(Path(__file__).resolve().parent.parent),stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
         try:
             start=time.monotonic()
             while proc.poll() is None:
                 if cancel and cancel():raise InterruptedError('3D preview canceled; stored originals unchanged.')
                 if time.monotonic()-start>60:raise ValueError('3D conversion exceeded 60-second limit; original remains stored.')
                 time.sleep(.08)
-            if not out.exists():raise ValueError('3D worker failed. STEP/IGES/BREP previews need the optional requirements-preview.txt installed in this interpreter; original files remain stored.')
+            err_detail = ''
+            if proc.stderr is not None:
+                try:
+                    err_detail = proc.stderr.read(1024).decode('utf-8', errors='replace').strip()
+                except Exception:
+                    err_detail = ''
+            if not out.exists():
+                suffix = f' ({err_detail.splitlines()[-1]})' if err_detail else ''
+                raise ValueError('3D worker failed' + suffix + '. STEP/IGES/BREP previews need the optional requirements-preview.txt installed in this interpreter; original files remain stored.')
             if out.stat().st_size>64*1024*1024:raise ValueError('Generated mesh exceeds preview memory limit.')
             result=json.loads(out.read_text())
             if 'error' in result:raise ValueError(result['error'])
@@ -264,3 +272,6 @@ def convert(raw,ext,cancel=None):
         finally:
             if proc.poll() is None:proc.kill()
             proc.wait()
+            if proc.stderr is not None:
+                try:proc.stderr.close()
+                except Exception:pass

@@ -124,8 +124,11 @@ class TraceFrame(wx.Frame):
         export.Bind(wx.EVT_BUTTON, self.export_csv)
         more = wx.Button(panel, label="More")
         more.Bind(wx.EVT_BUTTON, self._more)
+        self.webview_3d_button = wx.Button(panel, label="3D View")
+        self.webview_3d_button.SetToolTip("Open the unified dark 3D field & KiCad WebView viewer")
+        self.webview_3d_button.Bind(wx.EVT_BUTTON, self.open_3d_view)
         row = wx.BoxSizer(wx.HORIZONTAL)
-        row.Add(self.measure_button, 0, wx.ALL, 5); row.Add(export, 0, wx.ALL, 5); row.Add(more, 0, wx.ALL, 5)
+        row.Add(self.measure_button, 0, wx.ALL, 5); row.Add(export, 0, wx.ALL, 5); row.Add(self.webview_3d_button, 0, wx.ALL, 5); row.Add(more, 0, wx.ALL, 5)
         self.measure_button.SetDefault()
         root.Add(row, 0, wx.ALIGN_RIGHT)
         self.summary = wx.StaticText(panel, label="Select a net and optional start/end pads.")
@@ -331,6 +334,23 @@ class TraceFrame(wx.Frame):
             self.workflow.set_step(2, "Review geometry, per-section estimates and notes; export when ready." if self.saved_board else "Review route geometry, skew, and notes; cross-select or highlight the pair; then export if appropriate.")
         except Exception as exc:
             wx.MessageBox(str(exc), "Trace analysis failed", wx.OK | wx.ICON_ERROR)
+
+    def open_3d_view(self, _event=None) -> None:
+        board_path = self.board.GetFileName() if hasattr(self.board, "GetFileName") else None
+        if not board_path:
+            wx.MessageBox("Save the PCB file before opening the 3D view.", "WayriCAD QuickRLCG", wx.OK | wx.ICON_INFORMATION, self)
+            return
+        try:
+            from wayricad_runtime.webview_3d import open_3d_analysis_window
+            badges = {
+                "Net": self.net.GetValue() if hasattr(self, "net") else "",
+                "Reference": self.reference.GetValue() if hasattr(self, "reference") else "",
+                "Mode": "Trace RLC / Impedance 3D",
+            }
+            open_3d_analysis_window(self, board_path=board_path, result_payload=None,
+                                    title="WayriCAD QuickRLCG — 3D View", profile_badges=badges)
+        except Exception as exc:
+            wx.MessageBox(str(exc), "WayriCAD QuickRLCG 3D View", wx.OK | wx.ICON_ERROR, self)
 
     def _on_route_pick(self, data: Any) -> None:
         """Click a preview segment: cross-select it and highlight its net."""

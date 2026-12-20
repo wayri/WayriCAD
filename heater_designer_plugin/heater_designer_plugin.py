@@ -291,6 +291,7 @@ class HeaterFrame(ReviewedGeometry, wx.Frame):
             button.Bind(wx.EVT_BUTTON,handler)
             if label == "Preview":button.SetDefault()
             actions.Add(button,0,wx.LEFT,6)
+        view3d_btn=wx.Button(panel,label="3D View");view3d_btn.SetToolTip("Open the unified dark 3D thermal & transient viewer");view3d_btn.Bind(wx.EVT_BUTTON,self.open_3d_view);actions.Add(view3d_btn,0,wx.LEFT,6)
         actions.Add(more_button(panel, [("Review placement",self.show_pcb),("Clear placement",self.clear_preview),
                                        ("Undo last apply",self.undo),("Redo",self.redo),
                                        ("Export CSV…",self.export_csv),("Export JSON…",self.export_json)]),0,wx.LEFT,6)
@@ -430,6 +431,15 @@ class HeaterFrame(ReviewedGeometry, wx.Frame):
             try:return list(getattr(group,name)())
             except Exception:pass
         return []
+    def open_3d_view(self,_event=None):
+        board_path=self.board.GetFileName() if hasattr(self.board,"GetFileName") else None
+        try:
+            from wayricad_runtime.webview_3d import open_3d_analysis_window
+            open_3d_analysis_window(self,board_path=board_path,result_payload=None,
+                                    title="WayriCAD Heater Designer — 3D Thermal View",
+                                    profile_badges={"Mode":"Resistive Heater 3D","Environment":"air"})
+        except Exception as exc:
+            wx.MessageBox(str(exc),"WayriCAD Heater Designer 3D View",wx.OK|wx.ICON_ERROR,self)
     def export_csv(self,_e):
         if not self.result:return
         with wx.FileDialog(self,"Export heater geometry",wildcard="CSV (*.csv)|*.csv",style=wx.FD_SAVE|wx.FD_OVERWRITE_PROMPT) as d:

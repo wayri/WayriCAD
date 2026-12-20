@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 PLUGIN_CAPABILITIES = (
+    ("engineering-workbench", "WayriCAD Engineering Workbench (Preview)", ("saved-design-review", "report", "symbol-candidate"), False, "saved-design"),
     ("copper-balancer", "WayriCAD Copper Balancer", ("preview", "apply", "export"), True, "saved-board"),
     ("mechanical-check", "WayriCAD Mechanical Check", ("inspect", "validate", "report"), False, "saved-board"),
     ("bom-studio", "WayriCAD BOM Studio", ("inspect", "export", "variants"), True, "project"),
@@ -29,9 +30,12 @@ PLUGIN_CAPABILITIES = (
     ("manufacturing-readiness", "WayriCAD Manufacturing Readiness Manager", ("audit", "release"), True, "project"),
     ("planar-magnetics", "WayriCAD Planar Magnetics & Actuator Workbench", ("analyze", "simulate", "apply"), True, "model"),
     ("quick-pi", "WayriCAD Quick PI", ("inspect", "mesh", "solve", "report", "decoupling"), False, "saved-board"),
+    ("quick-therm", "WayriCAD QuickTherm", ("inspect", "analyze", "report"), False, "saved-board"),
     ("protocol-constraints", "WayriCAD Protocol Constraint Composer", ("detect", "compose", "apply"), True, "nets"),
     ("signal-integrity", "WayriCAD Quick SI", ("i2c-pullup", "impedance", "eye", "protocol-suites", "return-path", "test-points", "fixture"), True, "board"),
     ("trace-impedance", "WayriCAD Trace RLC / Impedance Analyzer", ("measure",), False, "board"),
+    ("graph-studio", "WayriCAD Graph Studio (beta)", ("plot", "render", "export"), True, "schematic"),
+    ("portable-web-export", "WayriCAD Portable Web Export", ("scan", "preview", "export"), False, "project"),
     ("via-stitching", "WayriCAD Via Stitching", ("plan", "preview", "apply"), True, "board"),
 )
 
@@ -48,6 +52,7 @@ def capabilities() -> dict[str, Any]:
         ],
         "operations": sorted(HANDLERS),
         "additional_cli": {
+            "engineering-workbench": "wayricad-engineering --list (eleven saved-file review engines; no live edits)",
             "trace-impedance": "wayricad-rlc --help (KiCad 10 Python; trace/via/hybrid and filled-zone estimates)",
             "copper-balancer": "wayricad-copper --help (KiCad 10 native geometry required)",
             "mechanical-check": "wayricad-mechanical --help (KiCad and FreeCAD required for solid checks)",
@@ -55,6 +60,8 @@ def capabilities() -> dict[str, Any]:
             "via-stitching": "python -m wayricad_runtime.cli stitching --help (KiCad 10 Python)",
             "embed-3d": "wayricad-library --help (project-local libraries and embedding)",
             "quick-pi": "wayricad-pi --help (local 2.5D DC copper conduction, native KiCad Python)",
+            "quick-therm": "wayricad-therm --help (saved-board thermal screening and explicit RC transients)",
+            "graph-studio": "wayricad-graph --help (native schematic graph symbols and 42-type plot catalogue)",
             "bom-studio": "python -m bomstudio --help (from bom_studio_plugin in the source checkout)",
         },
     }

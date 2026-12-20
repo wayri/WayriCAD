@@ -3,7 +3,7 @@ from wayricad_runtime.help import open_help as open_native_help
 import json,os,subprocess,sys,webbrowser,threading,tempfile
 from pathlib import Path
 import pcbnew,wx
-from .analysis import BoardMetrics,FabricatorProfile,audit_metrics,build_release,load_profile,save_profile
+from .analysis import BUILTIN_FABRICATOR_PROFILES,BoardMetrics,FabricatorProfile,audit_metrics,build_release,load_profile,save_profile
 from .verification import capture_inputs,VerificationSnapshot,find_cli,drc_evidence
 from .guided_ui import add_workflow, mark_primary
 
@@ -31,6 +31,31 @@ def make_sortable(table):
         column=event.GetColumn();state["reverse"]=not state["reverse"] if column==state["column"] else False;state["column"]=column;rows=[[table.GetItemText(r,c) for c in range(table.GetColumnCount())] for r in range(table.GetItemCount())];rows.sort(key=lambda row:row[column].casefold(),reverse=state["reverse"]);table.DeleteAllItems()
         for row in rows:i=table.InsertItem(table.GetItemCount(),row[0]);[table.SetItem(i,c,v) for c,v in enumerate(row[1:],1)]
     table.Bind(wx.EVT_LIST_COL_CLICK,sort)
+def _discover_jobset(project_dir: str | Path, board_stem: str = "") -> str:
+    if not project_dir:
+        return ""
+    root = Path(project_dir)
+    if not root.is_dir():
+        return ""
+    candidates = sorted(
+        path for path in root.glob("*.kicad_jobset")
+        if path.is_file() and not path.is_symlink()
+    )
+    if not candidates:
+        candidates = sorted(
+            path for path in root.rglob("*.kicad_jobset")
+            if path.is_file() and not path.is_symlink()
+            and not any(part.startswith(".") or part.endswith("-backups") for part in path.relative_to(root).parts)
+        )
+    if not candidates:
+        return ""
+    if board_stem:
+        for candidate in candidates:
+            if candidate.stem == board_stem:
+                return str(candidate)
+    return str(candidates[0])
+
+
 class ManufacturingReadinessPlugin(pcbnew.ActionPlugin):
     def defaults(self):self.name="WayriCAD Manufacturing Readiness Manager";self.category="Fabrication";self.description="Audit fabricator capabilities and gate deterministic manufacturing releases.";self.show_toolbar_button=True;self.icon_file_name=os.path.join(os.path.dirname(__file__),"resources","icon-24.png");self.dark_icon_file_name=os.path.join(os.path.dirname(__file__),"resources","icon-dark-24.png");self.version=VERSION
     def Run(self):
@@ -41,7 +66,7 @@ class ManufacturingFrame(wx.Frame):
     def __init__(self,parent,board):
         super().__init__(parent,title="WayriCAD Manufacturing Readiness Manager",size=(1200,820))
         self.SetIcon(wx.Icon(str(Path(__file__).with_name("resources") / "icon-48.png"), wx.BITMAP_TYPE_PNG))
-        self.board=board;self.profile=FabricatorProfile();self.checks=[];self.snapshot=None
+        self.board=board;self.profile=BUILTIN_FABRICATOR_PROFILES.get("JLCPCB Standard 2/4L",FabricatorProfile());self.checks=[];self.snapshot=None
         self.busy=False;self.closing=False;self.process=None
         self._build();self.Centre();self.Bind(wx.EVT_CLOSE,self.on_close)
         for control in [*self.fields.values(),self.project,self.jobset]:control.Bind(wx.EVT_TEXT,self.invalidate)
@@ -70,6 +95,14 @@ class ManufacturingFrame(wx.Frame):
         source=wx.StaticText(p,label=Path(self.board.GetFileName()).name or 'Save a PCB to begin')
         source.SetToolTip('Audit and verification use saved design copies. The editor must match the saved PCB.')
         r.Add(source,0,wx.LEFT|wx.RIGHT|wx.TOP,10)
+        preset_row=wx.BoxSizer(wx.HORIZONTAL)
+        preset_row.Add(wx.StaticText(p,label='Fabricator preset:'),0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,8)
+        self.profile_preset=wx.Choice(p,choices=list(BUILTIN_FABRICATOR_PROFILES))
+        if self.profile.name in BUILTIN_FABRICATOR_PROFILES:self.profile_preset.SetStringSelection(self.profile.name)
+        else:self.profile_preset.SetSelection(0)
+        self.profile_preset.Bind(wx.EVT_CHOICE,self.on_profile_preset)
+        preset_row.Add(self.profile_preset,0,wx.ALIGN_CENTER_VERTICAL)
+        r.Add(preset_row,0,wx.LEFT|wx.RIGHT|wx.TOP,10)
         row=wx.BoxSizer(wx.HORIZONTAL)
         self.actions={}
         for label,handler,tip in [('Audit saved design',self.audit,'Capture saved files and check manufacturing limits'),('Run DRC',self.run_drc,'Verify the audited snapshot with KiCad'),('Run jobset',self.run_jobset,'Run the selected optional jobset after DRC'),('Export release…',self.package,'Package the exact verified snapshot and generated artifacts')]:
@@ -83,10 +116,22 @@ class ManufacturingFrame(wx.Frame):
         make_sortable(self.audit_table)
         r.Add(self.audit_table,1,wx.EXPAND|wx.ALL,10);p.SetSizer(r);return p
     def release_page(self,parent):
-        p=wx.Panel(parent);r=wx.BoxSizer(wx.VERTICAL);self.project=wx.TextCtrl(p,value=str(Path(self.board.GetFileName()).parent if self.board.GetFileName() else ""));self.jobset=wx.TextCtrl(p);g=wx.FlexGridSizer(2,3,7,8);g.AddGrowableCol(1,1);g.Add(wx.StaticText(p,label="Project directory"));g.Add(self.project,1,wx.EXPAND);g.Add(wx.StaticText(p,label=""));g.Add(wx.StaticText(p,label="Optional .kicad_jobset"));g.Add(self.jobset,1,wx.EXPAND);browse=wx.Button(p,label="Browse…");browse.Bind(wx.EVT_BUTTON,self.pick_jobset);g.Add(browse);r.Add(g,0,wx.EXPAND|wx.ALL,10)
+        p=wx.Panel(parent);r=wx.BoxSizer(wx.VERTICAL)
+        board_path=Path(self.board.GetFileName()) if self.board.GetFileName() else None
+        project_dir=str(board_path.parent if board_path else "")
+        self.project=wx.TextCtrl(p,value=project_dir)
+        self.jobset=wx.TextCtrl(p,value=_discover_jobset(project_dir,board_path.stem if board_path else ""))
+        g=wx.FlexGridSizer(2,3,7,8);g.AddGrowableCol(1,1);g.Add(wx.StaticText(p,label="Project directory"));g.Add(self.project,1,wx.EXPAND);g.Add(wx.StaticText(p,label=""));g.Add(wx.StaticText(p,label="Optional .kicad_jobset"));g.Add(self.jobset,1,wx.EXPAND);browse=wx.Button(p,label="Browse…");browse.Bind(wx.EVT_BUTTON,self.pick_jobset);g.Add(browse);r.Add(g,0,wx.EXPAND|wx.ALL,10)
         self.log=wx.TextCtrl(p,style=wx.TE_MULTILINE|wx.TE_READONLY);r.Add(self.log,1,wx.EXPAND|wx.ALL,10);p.SetSizer(r);return p
     def current_profile(self):
         f=self.fields;return FabricatorProfile(f['name'].GetValue(),float(f['minimum_track_mm'].GetValue()),float(f['minimum_clearance_mm'].GetValue()),float(f['minimum_drill_mm'].GetValue()),float(f['minimum_annular_ring_mm'].GetValue()),float(f['maximum_via_aspect_ratio'].GetValue()),int(f['maximum_layers'].GetValue()),float(f['minimum_routed_edge_mm'].GetValue()))
+    def on_profile_preset(self,_e):
+        name=self.profile_preset.GetStringSelection()
+        if name not in BUILTIN_FABRICATOR_PROFILES:return
+        self.profile=BUILTIN_FABRICATOR_PROFILES[name]
+        for k,v in vars(self.profile).items():
+            if k in self.fields:self.fields[k].ChangeValue(str(v))
+        self.invalidate()
     def load(self,_e):
         with wx.FileDialog(self,"Load profile",wildcard="JSON (*.json)|*.json",style=wx.FD_OPEN|wx.FD_FILE_MUST_EXIST) as d:
             if d.ShowModal()!=wx.ID_OK:return
@@ -170,7 +215,7 @@ class ManufacturingFrame(wx.Frame):
             error=None;details={};passed=False
             try:
                 flags={'creationflags':subprocess.CREATE_NO_WINDOW} if os.name=='nt' else {}
-                self.process=subprocess.Popen(cmd,cwd=snapshot.root,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,**flags)
+                self.process=subprocess.Popen(cmd,cwd=snapshot.root,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,**flags)
                 try:stdout,stderr=self.process.communicate(timeout=300)
                 except subprocess.TimeoutExpired:
                     self.process.kill();self.process.communicate();raise ValueError('KiCad CLI exceeded five minutes and was stopped.')

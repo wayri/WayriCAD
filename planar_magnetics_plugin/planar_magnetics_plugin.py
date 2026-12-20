@@ -150,6 +150,7 @@ class MagneticsFrame(ReviewedGeometry, wx.Frame):
             button=wx.Button(panel,label=label);button.Bind(wx.EVT_BUTTON,handler)
             if label=="Preview":button.SetDefault()
             actions.Add(button,0,wx.RIGHT,6)
+        view3d_btn=wx.Button(panel,label="3D View");view3d_btn.SetToolTip("Open the unified dark 3D field & transient viewer");view3d_btn.Bind(wx.EVT_BUTTON,self.open_3d_view);actions.Add(view3d_btn,0,wx.RIGHT,6)
         actions.Add(more_button(panel,[("Review placement",self.show_pcb),("Clear placement",self.clear_preview),
                                       ("Undo last apply",self.undo),("Redo",self.redo),
                                       ("Equivalent model & report…",self.equivalent_model),
@@ -305,6 +306,15 @@ class MagneticsFrame(ReviewedGeometry, wx.Frame):
             try:return list(getattr(group,name)())
             except Exception:pass
         return []
+    def open_3d_view(self,_event=None):
+        board_path=self.board.GetFileName() if hasattr(self.board,"GetFileName") else None
+        try:
+            from wayricad_runtime.webview_3d import open_3d_analysis_window
+            open_3d_analysis_window(self,board_path=board_path,result_payload=None,
+                                    title="WayriCAD Quick Magnetics — 3D View",
+                                    profile_badges={"Mode":"Winding & Core 3D"})
+        except Exception as exc:
+            wx.MessageBox(str(exc),"WayriCAD Quick Magnetics 3D View",wx.OK|wx.ICON_ERROR,self)
     def export_json(self,_e):
         if not self.result:return
         with wx.FileDialog(self,"Export magnetic model",wildcard="JSON (*.json)|*.json",style=wx.FD_SAVE|wx.FD_OVERWRITE_PROMPT) as d:

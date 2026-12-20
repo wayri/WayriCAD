@@ -166,7 +166,8 @@ def run(server, on_ready=None):
                 result = getattr(self.api, data['method'])(*data['args'])
             except Exception as exc:
                 result = {'ok': False, 'error': str(exc)}
-            self.view.RunScript('window.wayricadReply(' + json.dumps(identifier) + ',' + json.dumps(result) + ');')
+            script = 'window.wayricadReply(' + json.dumps(identifier) + ',' + json.dumps(result) + ');'
+            wx.CallAfter(lambda s=script: self.view and self.view.RunScript(s))
 
         def close(self, event):
             if event.CanVeto() and not closing.is_set():

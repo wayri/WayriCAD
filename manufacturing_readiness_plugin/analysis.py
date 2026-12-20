@@ -25,6 +25,51 @@ class FabricatorProfile:
     minimum_routed_edge_mm: float = 0.25
 
 
+BUILTIN_FABRICATOR_PROFILES: dict[str, FabricatorProfile] = {
+    "JLCPCB Standard 2/4L": FabricatorProfile(
+        name="JLCPCB Standard 2/4L",
+        minimum_track_mm=0.127,
+        minimum_clearance_mm=0.127,
+        minimum_drill_mm=0.30,
+        minimum_annular_ring_mm=0.13,
+        maximum_via_aspect_ratio=10.0,
+        maximum_layers=4,
+        minimum_routed_edge_mm=0.30,
+    ),
+    "PCBWay Standard": FabricatorProfile(
+        name="PCBWay Standard",
+        minimum_track_mm=0.15,
+        minimum_clearance_mm=0.15,
+        minimum_drill_mm=0.30,
+        minimum_annular_ring_mm=0.15,
+        maximum_via_aspect_ratio=10.0,
+        maximum_layers=10,
+        minimum_routed_edge_mm=0.30,
+    ),
+    "OSH Park 2/4L": FabricatorProfile(
+        name="OSH Park 2/4L",
+        minimum_track_mm=0.1524,
+        minimum_clearance_mm=0.1524,
+        minimum_drill_mm=0.254,
+        minimum_annular_ring_mm=0.127,
+        maximum_via_aspect_ratio=10.0,
+        maximum_layers=4,
+        minimum_routed_edge_mm=0.381,
+    ),
+    "IPC-2221 Class 2": FabricatorProfile(
+        name="IPC-2221 Class 2",
+        minimum_track_mm=0.15,
+        minimum_clearance_mm=0.15,
+        minimum_drill_mm=0.25,
+        minimum_annular_ring_mm=0.125,
+        maximum_via_aspect_ratio=8.0,
+        maximum_layers=12,
+        minimum_routed_edge_mm=0.25,
+    ),
+    "Demo standard capability": FabricatorProfile(),
+}
+
+
 @dataclass
 class BoardMetrics:
     minimum_track_mm: float
@@ -274,6 +319,24 @@ def saved_metrics(board_bytes,project_bytes):
             rings_unknown=True
         else:exact_rings.append((number(via,'size')-drill)/2)
     for footprint in children(root,'footprint')+children(root,'module'):
+        transforms=children(footprint,'transform')
+        if transforms:
+            if len(transforms)!=1 or children(footprint,'at'):
+                raise ValueError('Ambiguous saved footprint placement: at and transform cannot be combined.')
+            transform=transforms[0]
+            if any(not isinstance(part,list) or not part or part[0] not in ('translate','rotate','scale') for part in transform[1:]):
+                raise ValueError('Unsupported saved footprint transform operation.')
+            for name,count in (('translate',2),('rotate',1),('scale',2)):
+                parts=children(transform,name)
+                if len(parts)!=1 or len(parts[0])!=count+1:
+                    raise ValueError('Saved footprint transform requires one explicit '+name+'.')
+                values=[float(v) for v in parts[0][1:]]
+                if not all(math.isfinite(v) for v in values):
+                    raise ValueError('Saved footprint transform values must be finite.')
+                # Unit reflections preserve scalar drill/ring dimensions. This
+                # audit does not project footprint coordinates onto the outline.
+                if name=='scale' and any(abs(v)!=1 for v in values):
+                    raise ValueError('Non-unit footprint scale is unsupported for manufacturing drill/ring dimensions.')
         for pad in children(footprint,'pad'):
             if len(pad)<4 or pad[2] not in ('thru_hole','np_thru_hole'):continue
             hole=children(pad,'drill');size=children(pad,'size')
