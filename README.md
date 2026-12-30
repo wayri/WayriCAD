@@ -25,7 +25,25 @@ Web quick starts for [trace impedance and RLC extraction](https://wayri.github.i
 
 <sub>Actual plugin captures and computed examples, not measured hardware. [Showcase](#showcase) · [Image sources and model limits](docs/images/SHOWCASE_SOURCES.md)</sub>
 
-[Guides](#documentation-and-guides) · [Benchmarks](#measured-local-benchmarks) · [CLI and development](#automation-and-development) · [Release history](#release-history) · [Project website](https://wayri.github.io/wayricad/)
+[Guides](#documentation-and-guides) · [Validation](VALIDATION.md) · [Roadmap](ROADMAP.md) · [Benchmarks](#measured-local-benchmarks) · [CLI and development](#automation-and-development) · [Release history](#release-history) · [Project website](https://wayri.github.io/wayricad/)
+
+---
+
+## Module maturity
+
+WayriCAD separates usable KiCad 10 plugins from experimental/testing packages and KiCad 11 retirement candidates:
+
+| Tier | Scope | Reference |
+| --- | --- | --- |
+| **Stable / usable on KiCad 10** | Core PI, SI, thermal, RLCG, fanout, BoM, silkscreen, mechanical check, and layout helpers (`Quick PI`, `QuickTherm`, `QuickRLCG`, `Quick SI`, `Fanout Generator`, `Portable Web Export`, etc.) | [All 27 plugins](#all-27-plugins) · [Compatibility](docs/COMPATIBILITY.md) |
+| **Active on KiCad 10 · planned retirement for KiCad 11** | 8 plugins overlapping upcoming native KiCad 11 features (`Via Stitching`, `Trace Refiner`, `Copper Balancer`, `Project Fusion`, `Variant Manager`, `Embed3D`, `Bulk Label Editor`, `Constraint Studio`) | [ROADMAP.md](ROADMAP.md) |
+| **Experimental / testing** | `Quick EMerge` (beta, opt-in external EMerge runtime), `WayriCAD Review`, `WayriCAD Assistant` | [ROADMAP.md](ROADMAP.md) |
+
+## Architecture & validation
+
+- **Analytical verification:** Run `python -m quick_pi_plugin.cli --verify` locally to check DC resistance, current conservation, energy balance, and annulus mesh convergence against closed-form solutions — see [VALIDATION.md](VALIDATION.md) for recorded `v5.5.0` results.
+- **Methods & audits:** Formulation boundaries, solver references, and dated validation records live in [docs/METHODS_AND_RESEARCH.md](docs/METHODS_AND_RESEARCH.md), [docs/PI_REFERENCE_BENCHMARKS.md](docs/PI_REFERENCE_BENCHMARKS.md), and [docs/audits/](docs/audits/).
+- **Continuous integration:** Automated checks run on `develop` via [GitHub Actions](https://github.com/wayri/WayriCAD/actions/workflows/ci.yml); interactive browser result previews are hosted at [wayri.github.io/assets/demos/wayricad-results.html](https://wayri.github.io/assets/demos/wayricad-results.html).
 
 ---
 
