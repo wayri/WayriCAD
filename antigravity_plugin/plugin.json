@@ -2,7 +2,7 @@
   "name": "wayricad",
   "displayName": "WayriCAD for KiCad",
   "version": "3.5.0",
-  "description": "Run WayriCAD KiCad PCB analyses (QuickTherm, Quick PI, Quick SI, Quick RLGC, Quick Magnetics), inspect saved boards, and view results in an offline 3D HUD.",
+  "description": "Full WayriCAD KiCad suite in Antigravity: Quick Suite solvers (QuickTherm + Transient, Quick PI + Electrothermal, Quick SI, Quick RLGC, Quick Magnetics, Heater Designer), DFM/BOM/Constraints, layout/system CLIs, and an offline interactive 3D HUD.",
   "logo": "assets/logo.svg",
   "author": {
     "name": "Wayri",
@@ -14,8 +14,8 @@
     "url": "https://github.com/wayri/WayriCAD"
   },
   "suggestedPrompts": [
-    "Run a QuickTherm thermal check on my KiCad board and open the 3D HUD",
-    "Analyze 3.3V power rail IR drop and copper loss with Quick PI",
-    "Design a 10 uH planar PCB inductor with Quick Magnetics and inspect it in 3D"
+    "Run QuickTherm steady & transient RC on my KiCad board and open the 3D HUD",
+    "Analyze 3.3V power rail IR drop and electrothermal rise with Quick PI",
+    "Audit manufacturing readiness, trace impedance, and BOM health for this PCB"
   ]
 }

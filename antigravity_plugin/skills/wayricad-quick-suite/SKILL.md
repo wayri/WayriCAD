@@ -1,28 +1,32 @@
 ---
 name: wayricad-quick-suite
-description: Run WayriCAD KiCad Quick Suite analyses (QuickTherm, Quick PI, Quick SI, Quick RLGC, Quick Magnetics), inspect saved KiCad boards, and open the offline 3D HUD MCP App via wayricad_mcp. Use when analyzing KiCad PCBs or planar magnetics with WayriCAD. Do not use for native KiCad GUI editing or commercial CAD suites.
+description: Run WayriCAD Quick Suite analyses (QuickTherm steady & transient RC, Quick PI DC & coupled electrothermal, Quick SI protocol/eye screening, Quick RLGC impedance, Quick Magnetics planar coils/actuators, and PCB Heater Designer) and visualize results in the offline 3D HUD MCP App. Use for any KiCad PCB electrical, thermal, impedance, magnetic, or heater analysis. Do not use for native KiCad GUI editing or commercial CAD suites.
 ---
 
 # WayriCAD Quick Suite Skill
 
-Use the `wayricad_mcp` server tools to inspect saved `.kicad_pcb` files, run Quick Suite electrical/thermal/magnetic analyses, and visualize results in the offline **WayriCAD 3D HUD** side-pane app (`ui://wayricad/inspector.html`).
+Use `wayricad_mcp` to run preset-first, read-only electrical, thermal, impedance, magnetic, and heater analyses and inspect them in the offline **WayriCAD 3D HUD** (`ui://wayricad/inspector.html`).
 
-## Workflow
+## Standard Workflow
 
-1. **Probe runtime first** (once per session):
-   - Call `wayricad_capabilities` to verify Python, `numpy`/`scipy`/`matplotlib`, and WayriCAD package availability.
-2. **Inspect the saved board** (for PCB-backed studies):
-   - Call `wayricad_inspect_board(board_path=...)` to read board outline, thickness, copper layers, footprints, and nets (read-only, SHA-256 checked).
-3. **Run the matching Quick Suite solver**:
-   - **Thermal (`wayricad_quick_therm`)**: Supply `board_path` + `power_map` (e.g. `{"U1": 1.5}`) + `preset` (`"natural_air"`, `"forced_air"`, `"sealed"`, `"vacuum"`, `"potting"`), or run standalone transient RC check.
-   - **Power Integrity (`wayricad_quick_pi`)**: Supply `board_path`, `net`, `source_terminal`, `sink_terminal`, `source_voltage` (default `3.3`), and `sink_current` (default `1.0`).
-   - **Signal Integrity (`wayricad_quick_si`)**: Supply `board_path`, `net`, and optional `preset` (`"cmos_3v3"`, `"spi"`, `"usb2_hs"`, `"pcie"`, `"ddr4"`).
-   - **Trace Impedance / RLGC (`wayricad_quick_rlc`)**: Supply `board_path`, `net`, and optional `frequency_mhz` / `target_z0_ohm`.
-   - **Planar Magnetics (`wayricad_quick_magnetics`)**: Works **without** a board file — choose `preset` (`"power_inductor_10uh"`, `"planar_transformer_1to1"`, `"nfc_13_56mhz"`, `"voice_coil"`) or pass explicit `CoilSpec` fields (`turns`, `layers`, `outer_width_mm`, `trace_width_mm`, `spacing_mm`, `frequency_khz`, `current_a`).
-4. **Open the 3D HUD**:
-   - Call `wayricad_open_3d_hud` with the solver's `result_id` (or `board_path` + inline `result_payload`) to render the interactive dark glassmorphic 3D scene in the side pane.
+1. **Probe once**: Call `wayricad_capabilities` to confirm Python, `numpy`/`scipy`/`matplotlib`, and installed WayriCAD modules. Use `wayricad_list_presets` if you need exact preset parameters.
+2. **Inspect saved PCB** (for board-backed studies): Call `wayricad_inspect_board(board_path=...)` to verify `source_sha256` and discover valid net names, copper layers, and component references. Never invent net names or refs.
+3. **Run the matching Quick Suite tool** (pick the closest preset, then override only what the user tuned):
 
-## Honesty & Guardrails
+| Tool | Presets | Key Inputs | Model Scope |
+|---|---|---|---|
+| `wayricad_quick_therm` | `natural_air`, `forced_air`, `sealed`, `vacuum`, `potting` | `board_path`, `power_map` (`{"U1": 1.5}`), `ambient_c`, `board_airflow_m_s` | 2.5D/multilayer thermal network (no CFD signoff) |
+| `wayricad_quick_therm_transient` | `step_100s`, `pulse_10s`, `soak_600s` | `components` (`[{"reference":"U1","step_power_W":2.0,"r_th_k_per_w":18.0,"c_th_j_per_k":1.5}]`), `duration_s`, `ambient_c` | Lumped RC transient ODE (spatial plume illustrative) |
+| `wayricad_quick_pi` | `logic_3v3`, `bus_5v`, `core_1v2`, `power_12v` | `board_path`, `net`, `source_terminal`, `sink_terminal`, `source_voltage`, `sink_current` | 2.5D DC IR-drop & copper loss |
+| `wayricad_quick_pi_electrothermal` | `fr4_natural_air`, `fr4_forced_air`, `vacuum` | `board_path`, `net`, `source_terminal`, `sink_terminal`, `source_voltage`, `sink_current`, `ambient_c` | Coupled 2.5D DC-thermal iteration |
+| `wayricad_quick_si` | `cmos_3v3`, `spi_qspi`, `usb2_hs`, `pcie_gen3`, `ddr4` | `board_path`, `net`, `rise_time_ns`, `target_z0_ohm` | Saved-copper route & return-path screening |
+| `wayricad_quick_rlc` | `se_50`, `diff_90_usb`, `diff_100_eth`, `diff_85_pcie` | `board_path`, `net`, `frequency_mhz` | Quasi-static/EMerge section RLGC & $Z_0$ |
+| `wayricad_quick_magnetics` | `power_inductor_10uh`, `planar_transformer_1to1`, `nfc_13_56mhz`, `voice_coil` | `turns`, `layers`, `outer_width_mm`, `trace_width_mm`, `spacing_mm`, `frequency_khz`, `current_a` (no board required) | Analytical planar winding & actuator estimator |
+| `wayricad_heater_designer` | `serpentine_12v`, `compact_5v`, `high_power_24v` | `width_mm`, `height_mm`, `trace_width_mm`, `spacing_mm`, `voltage_v`, `layers`, `ambient_c` (no board required) | Resistive trace geometry & steady thermal estimate |
 
-- Always report model assumptions, units, and non-qualification disclaimers returned by the tool.
-- Never claim a solver ran if a required scientific package (`numpy`/`scipy`) is missing; report the exact missing package from `wayricad_capabilities`.
+4. **Visualize in 3D HUD**: Call `wayricad_open_3d_hud(result_id=...)` right after a solve to open/update the dark glassmorphic 3D HUD in Antigravity's side pane (supports grids, triangle meshes, multilayer copper/coil segments, iso-contours, AirSlice plume, probe readout, and transient scrubber).
+
+## Guardrails
+
+- Report the exact preset assumptions, units, and `model_status` verbatim.
+- Never claim full-wave 3D EM, CFD, or flight/production qualification from Quick Suite screening results.
