@@ -19,8 +19,9 @@ from .placement import validate_placement
 
 VERSION="3.4.0";LAYER_COLORS=("#c43c35","#2b8cbe","#3a9d5d","#9b59b6","#d68b28","#455a73")
 def point(x,y):return pcbnew.VECTOR2I(pcbnew.FromMM(x),pcbnew.FromMM(y))
-def copper_layer(index,count):
+def copper_layer(index,count,total_layers=None):
     if index<=0:return int(pcbnew.F_Cu)
+    if total_layers==2 and index==1:return int(pcbnew.B_Cu)
     if index>=count-1:return int(pcbnew.B_Cu)
     return int(getattr(pcbnew, f"In{index}_Cu"))
 
@@ -111,6 +112,43 @@ except ImportError:
     from wayricad_runtime.generated import ReviewedGeometry
 
 
+MAGNETICS_PRESETS = {
+    "10 µH Power Inductor": {
+        "shape": "Rectangular spiral",
+        "connection": "Series",
+        "core": "Planar E 18 - N87",
+        "fields": {"width": "18", "height": "18", "turns": "6", "trace": "0.5", "spacing": "0.2",
+                   "copper": "70", "layers": "2", "frequency": "200", "current": "1.5",
+                   "voltage": "12", "secondary": "0", "secondary_layers": "1", "coupling": "0.90"},
+    },
+    "1:1 Planar Transformer": {
+        "shape": "Rectangular spiral",
+        "connection": "Series",
+        "core": "Planar E 22 - 3C95",
+        "fields": {"width": "22", "height": "22", "turns": "6", "trace": "0.45", "spacing": "0.2",
+                   "copper": "70", "layers": "2", "frequency": "250", "current": "1.0",
+                   "voltage": "24", "secondary": "6", "secondary_layers": "2", "coupling": "0.96"},
+    },
+    "13.56 MHz NFC Coil": {
+        "shape": "Rectangular spiral",
+        "connection": "Series",
+        "core": "Air / no core",
+        "fields": {"width": "45", "height": "30", "turns": "5", "trace": "0.4", "spacing": "0.4",
+                   "copper": "35", "layers": "1", "frequency": "13560", "current": "0.1",
+                   "voltage": "3.3", "secondary": "0", "secondary_layers": "1", "coupling": "0.90"},
+    },
+    "Voice-Coil Actuator": {
+        "shape": "Circular spiral",
+        "connection": "Series",
+        "core": "Air / no core",
+        "actuator": "Voice coil",
+        "fields": {"width": "28", "height": "28", "turns": "10", "trace": "0.35", "spacing": "0.2",
+                   "copper": "35", "layers": "2", "frequency": "10", "current": "0.5",
+                   "voltage": "5", "secondary": "0", "secondary_layers": "1", "coupling": "0.90"},
+    },
+}
+
+
 class MagneticsFrame(ReviewedGeometry, wx.Frame):
     group_prefix = 'WayriCAD Planar Magnetics Commit'
     def __init__(self,parent,board):
@@ -122,7 +160,27 @@ class MagneticsFrame(ReviewedGeometry, wx.Frame):
             from .wayricad_runtime.ui import form_page, field, choice, more_button
         except ImportError:
             from wayricad_runtime.ui import form_page, field, choice, more_button
-        panel=wx.Panel(parent);root=wx.BoxSizer(wx.HORIZONTAL)
+        panel=wx.Panel(parent);page_root=wx.BoxSizer(wx.VERTICAL)
+        try:
+            from .wayricad_runtime.ui_chrome import icon_button, make_preset_bar
+        except ImportError:
+            try:
+                from wayricad_runtime.ui_chrome import icon_button, make_preset_bar
+            except ImportError:
+                icon_button=None;make_preset_bar=None
+        preset_names=list(MAGNETICS_PRESETS)
+        icon_path=Path(__file__).with_name("resources")/"icon-24.png"
+        if make_preset_bar is not None:
+            preset_bar,self.preset_choice=make_preset_bar(panel,preset_names,self._apply_preset,title="Quick Preset:",icon_path=icon_path)
+            page_root.Add(preset_bar,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.TOP,12)
+        else:
+            preset_bar=wx.BoxSizer(wx.HORIZONTAL)
+            preset_bar.Add(wx.StaticText(panel,label="Quick Preset:"),0,wx.RIGHT|wx.ALIGN_CENTER_VERTICAL,6)
+            self.preset_choice=wx.Choice(panel,choices=preset_names);self.preset_choice.SetSelection(0)
+            self.preset_choice.Bind(wx.EVT_CHOICE,lambda evt:self._apply_preset(self.preset_choice.GetStringSelection()))
+            preset_bar.Add(self.preset_choice,0,wx.RIGHT|wx.ALIGN_CENTER_VERTICAL,8)
+            page_root.Add(preset_bar,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.TOP,12)
+        root=wx.BoxSizer(wx.HORIZONTAL)
         controls=wx.Notebook(panel);controls.SetMinSize((330,-1))
         geometry,_,grid=form_page(controls,"Winding")
         drive,drive_layout,drive_grid=form_page(controls,"Drive")
@@ -146,18 +204,25 @@ class MagneticsFrame(ReviewedGeometry, wx.Frame):
         root.Add(controls,0,wx.EXPAND|wx.ALL,12)
         right=wx.BoxSizer(wx.VERTICAL);self.preview=MagneticPreview(panel);right.Add(self.preview,1,wx.EXPAND)
         actions=wx.BoxSizer(wx.HORIZONTAL)
-        for label,handler in (("Preview",self.analyze),("Apply to PCB",self.commit)):
-            button=wx.Button(panel,label=label);button.Bind(wx.EVT_BUTTON,handler)
-            if label=="Preview":button.SetDefault()
-            actions.Add(button,0,wx.RIGHT,6)
-        view3d_btn=wx.Button(panel,label="3D View");view3d_btn.SetToolTip("Open the unified dark 3D field & transient viewer");view3d_btn.Bind(wx.EVT_BUTTON,self.open_3d_view);actions.Add(view3d_btn,0,wx.RIGHT,6)
+        def _mk_btn(label,handler,art_name,tooltip="",primary=False):
+            if icon_button is not None:
+                return icon_button(panel,label,art_name=art_name,tooltip=tooltip,handler=handler,primary=primary)
+            btn=wx.Button(panel,label=label);btn.Bind(wx.EVT_BUTTON,handler)
+            if tooltip:btn.SetToolTip(tooltip)
+            return btn
+        preview_btn=_mk_btn("Preview",self.analyze,"preview","Analyze winding geometry and electrical model",primary=True)
+        preview_btn.SetDefault();actions.Add(preview_btn,0,wx.RIGHT,6)
+        view3d_btn=_mk_btn("3D View",self.open_3d_view,"run","Open the unified dark 3D field & transient viewer")
+        actions.Add(view3d_btn,0,wx.RIGHT,6)
+        apply_btn=_mk_btn("Apply to PCB",self.commit,"apply","Commit reviewed winding copper and vias to the PCB")
+        actions.Add(apply_btn,0,wx.RIGHT,6)
         actions.Add(more_button(panel,[("Review placement",self.show_pcb),("Clear placement",self.clear_preview),
                                       ("Undo last apply",self.undo),("Redo",self.redo),
                                       ("Equivalent model & report…",self.equivalent_model),
                                       ("Export JSON…",self.export_json),("Export geometry CSV…",self.export_csv)]))
         right.Add(actions,0,wx.TOP,10)
         self.status=wx.StaticText(panel,label="Configure the winding, then preview.");right.Add(self.status,0,wx.TOP,8)
-        root.Add(right,1,wx.EXPAND|wx.ALL,12);panel.SetSizer(root);return panel
+        root.Add(right,1,wx.EXPAND|wx.ALL,12);page_root.Add(root,1,wx.EXPAND);panel.SetSizer(page_root);return panel
     def model_page(self,parent):
         p=wx.Panel(parent);root=wx.BoxSizer(wx.VERTICAL);self.results=wx.ListCtrl(p,style=wx.LC_REPORT);self.results.InsertColumn(0,"Metric",width=270);self.results.InsertColumn(1,"Result",width=250);self.results.InsertColumn(2,"Model / review note",width=680);root.Add(self.results,1,wx.EXPAND|wx.ALL,10);p.SetSizer(root);return p
     def actuator_page(self,parent):
@@ -177,10 +242,73 @@ class MagneticsFrame(ReviewedGeometry, wx.Frame):
     def _nets(self):
         try:return sorted(str(n) for n in self.board.GetNetsByName().keys() if str(n))
         except Exception:return []
+    def _parse_float(self,key,label,fields=None):
+        src=fields if fields is not None else self.fields
+        raw=src[key].GetValue().strip()
+        try:value=float(raw)
+        except ValueError as exc:raise ValueError(f"Invalid number for '{label}': {raw!r}. Enter a valid numeric value.") from exc
+        if not math.isfinite(value):raise ValueError(f"'{label}' must be a finite number, got {raw!r}.")
+        return value
+    def _parse_int(self,key,label,fields=None):
+        src=fields if fields is not None else self.fields
+        raw=src[key].GetValue().strip()
+        try:value=float(raw)
+        except ValueError as exc:raise ValueError(f"Invalid integer for '{label}': {raw!r}. Enter a whole number.") from exc
+        if not math.isfinite(value) or value!=int(value):raise ValueError(f"'{label}' must be a whole number, got {raw!r}.")
+        return int(value)
+    def _apply_preset(self,name):
+        preset=MAGNETICS_PRESETS.get(name)
+        if not preset:return
+        for key,value in preset["fields"].items():
+            if key in self.fields:self.fields[key].SetValue(value)
+        if "shape" in preset and self.shape.FindString(preset["shape"])!=wx.NOT_FOUND:
+            self.shape.SetStringSelection(preset["shape"])
+        if "connection" in preset and self.connection.FindString(preset["connection"])!=wx.NOT_FOUND:
+            self.connection.SetStringSelection(preset["connection"])
+        if "core" in preset and preset["core"] in self.catalog:
+            self.core.SetValue(preset["core"])
+        if "actuator" in preset and hasattr(self,"actuator") and self.actuator.FindString(preset["actuator"])!=wx.NOT_FOUND:
+            self.actuator.SetStringSelection(preset["actuator"])
+        self.status.SetLabel(f"Loaded preset: {name}. Click Preview to analyze.")
     def _spec(self):
-        f=self.fields;return CoilSpec(shape=self.shape.GetStringSelection(),outer_width_mm=float(f['width'].GetValue()),outer_height_mm=float(f['height'].GetValue()),turns=int(f['turns'].GetValue()),trace_width_mm=float(f['trace'].GetValue()),spacing_mm=float(f['spacing'].GetValue()),copper_um=float(f['copper'].GetValue()),layers=int(f['layers'].GetValue()),layer_connection=self.connection.GetStringSelection(),frequency_khz=float(f['frequency'].GetValue()),current_a=float(f['current'].GetValue()),voltage_v=float(f['voltage'].GetValue()),core_name=self.core.GetValue(),secondary_turns=int(f['secondary'].GetValue()),secondary_layers=int(f['secondary_layers'].GetValue()),coupling=float(f['coupling'].GetValue()),external_field_ut=float(self.external.GetValue()))
+        return CoilSpec(
+            shape=self.shape.GetStringSelection(),
+            outer_width_mm=self._parse_float('width','Width (mm)'),
+            outer_height_mm=self._parse_float('height','Height (mm)'),
+            turns=self._parse_int('turns','Turns / layer'),
+            trace_width_mm=self._parse_float('trace','Trace width (mm)'),
+            spacing_mm=self._parse_float('spacing','Spacing (mm)'),
+            copper_um=self._parse_float('copper','Copper (µm)'),
+            layers=self._parse_int('layers','Primary layers'),
+            layer_connection=self.connection.GetStringSelection(),
+            frequency_khz=self._parse_float('frequency','Frequency (kHz)'),
+            current_a=self._parse_float('current','Current (A)'),
+            voltage_v=self._parse_float('voltage','Voltage (V)'),
+            core_name=self.core.GetValue(),
+            secondary_turns=self._parse_int('secondary','Secondary turns'),
+            secondary_layers=self._parse_int('secondary_layers','Secondary layers'),
+            coupling=self._parse_float('coupling','Coupling'),
+            external_field_ut=self._parse_float('external','External field (uT)',fields={'external':self.external}),
+        )
     def _motion_spec(self):
-        f=self.motion_fields;return MotionSpec(moving_mass_kg=float(f["mass_ng"].GetValue())*1e-12,spring_n_m=float(f["spring"].GetValue()),mechanical_q=float(f["mech_q"].GetValue()),damping_ns_m=float(f["damping"].GetValue()),initial_gap_m=float(f["gap_um"].GetValue())*1e-6,stroke_limit_m=float(f["stroke_um"].GetValue())*1e-6,load_force_n=float(f["load_un"].GetValue())*1e-6,static_friction_n=float(f["friction_un"].GetValue())*1e-6,drive_mode=self.drive_mode.GetStringSelection(),drive_frequency_hz=float(f["drive_hz"].GetValue()),duration_s=float(f["duration_ms"].GetValue())*1e-3,time_step_s=float(f["step_us"].GetValue())*1e-6,temperature_k=float(f["temperature"].GetValue()),rotor_inertia_kg_m2=float(f["inertia"].GetValue()),angular_stiffness_nm_rad=float(f["angular_stiffness"].GetValue()))
+        mf=self.motion_fields
+        return MotionSpec(
+            moving_mass_kg=self._parse_float('mass_ng','Moving mass (ng)',mf)*1e-12,
+            spring_n_m=self._parse_float('spring','Spring stiffness (N/m)',mf),
+            mechanical_q=self._parse_float('mech_q','Mechanical Q',mf),
+            damping_ns_m=self._parse_float('damping','Damping (N s/m)',mf),
+            initial_gap_m=self._parse_float('gap_um','Initial magnetic gap (um)',mf)*1e-6,
+            stroke_limit_m=self._parse_float('stroke_um','Travel limit (um or urad)',mf)*1e-6,
+            load_force_n=self._parse_float('load_un','Opposing load (uN)',mf)*1e-6,
+            static_friction_n=self._parse_float('friction_un','Static friction (uN)',mf)*1e-6,
+            drive_mode=self.drive_mode.GetStringSelection(),
+            drive_frequency_hz=self._parse_float('drive_hz','Drive frequency (Hz)',mf),
+            duration_s=self._parse_float('duration_ms','Duration (ms)',mf)*1e-3,
+            time_step_s=self._parse_float('step_us','Requested step (us)',mf)*1e-6,
+            temperature_k=self._parse_float('temperature','Temperature (K)',mf),
+            rotor_inertia_kg_m2=self._parse_float('inertia','Rotor inertia (kg m2)',mf),
+            angular_stiffness_nm_rad=self._parse_float('angular_stiffness','Angular stiffness (N m/rad)',mf),
+        )
     def _motion_preset(self,nano):
         values={"mass_ng":"1","spring":"0.1","mech_q":"100","damping":"0","gap_um":"0.5","stroke_um":"0.2","load_un":"0","friction_un":"0","drive_hz":"100000","duration_ms":"0.2","step_us":"0.001","temperature":"293.15","inertia":"1e-24","angular_stiffness":"1e-12"} if nano else {"mass_ng":"1000000","spring":"1","mech_q":"20","damping":"0","gap_um":"500","stroke_um":"1000","load_un":"0","friction_un":"0","drive_hz":"100","duration_ms":"20","step_us":"2","temperature":"293.15","inertia":"1e-10","angular_stiffness":"0"}
         for key,value in values.items():self.motion_fields[key].SetValue(value)
@@ -270,7 +398,7 @@ class MagneticsFrame(ReviewedGeometry, wx.Frame):
             if d.ShowModal()==wx.ID_OK:save_core_catalog(d.GetPath(),self.catalog)
     def _make_items(self):
         if not self.result:return []
-        ox=float(self.fields['origin_x'].GetValue());oy=float(self.fields['origin_y'].GetValue());items=[];net=None
+        ox=self._parse_float('origin_x','Origin X (mm)');oy=self._parse_float('origin_y','Origin Y (mm)');items=[];net=None
         secondary_net=None
         if self.net.GetValue()!="<no net>":
             try:net=self.board.GetNetsByName()[self.net.GetValue()]
@@ -282,13 +410,15 @@ class MagneticsFrame(ReviewedGeometry, wx.Frame):
         required=self.result.spec.layers+(self.result.spec.secondary_layers if self.result.spec.secondary_turns else 0)
         if required>copper:raise ValueError(f"The windings require {required} copper layers, but this PCB exposes {copper}.")
         for s in self.result.segments:
-            track=pcbnew.PCB_TRACK(self.board);track.SetStart(point(ox+s.x1_mm,oy+s.y1_mm));track.SetEnd(point(ox+s.x2_mm,oy+s.y2_mm));track.SetWidth(pcbnew.FromMM(s.width_mm));track.SetLayer(copper_layer(s.layer,copper));selected_net=secondary_net if s.winding=="Secondary" else net
+            track=pcbnew.PCB_TRACK(self.board);track.SetStart(point(ox+s.x1_mm,oy+s.y1_mm));track.SetEnd(point(ox+s.x2_mm,oy+s.y2_mm));track.SetWidth(pcbnew.FromMM(s.width_mm));track.SetLayer(copper_layer(s.layer,copper,total_layers=required));selected_net=secondary_net if s.winding=="Secondary" else net
             if selected_net is not None:track.SetNet(selected_net)
             items.append(track)
+        outer_layers={int(pcbnew.F_Cu),int(pcbnew.B_Cu)}
         for v in self.result.vias:
             via=pcbnew.PCB_VIA(self.board);via.SetPosition(point(ox+v.x_mm,oy+v.y_mm));via.SetWidth(pcbnew.FromMM(max(.6,self.result.spec.trace_width_mm*1.8)));via.SetDrill(pcbnew.FromMM(max(.3,self.result.spec.trace_width_mm*.7)))
-            via.SetViaType(pcbnew.VIATYPE_THROUGH if {v.from_layer,v.to_layer} == {0,copper-1} else (pcbnew.VIATYPE_BLIND if {v.from_layer,v.to_layer} & {0,copper-1} else pcbnew.VIATYPE_BURIED))
-            via.SetLayerPair(copper_layer(v.from_layer,copper),copper_layer(v.to_layer,copper))
+            la=copper_layer(v.from_layer,copper,total_layers=required);lb=copper_layer(v.to_layer,copper,total_layers=required)
+            via.SetViaType(pcbnew.VIATYPE_THROUGH if {la,lb} == outer_layers else (pcbnew.VIATYPE_BLIND if {la,lb} & outer_layers else pcbnew.VIATYPE_BURIED))
+            via.SetLayerPair(la,lb)
             selected_net=secondary_net if v.winding=="Secondary" else net
             if selected_net is not None:via.SetNet(selected_net)
             items.append(via)
@@ -308,9 +438,10 @@ class MagneticsFrame(ReviewedGeometry, wx.Frame):
         return []
     def open_3d_view(self,_event=None):
         board_path=self.board.GetFileName() if hasattr(self.board,"GetFileName") else None
+        payload={"magnetic_result":asdict(self.result)} if self.result is not None else None
         try:
             from wayricad_runtime.webview_3d import open_3d_analysis_window
-            open_3d_analysis_window(self,board_path=board_path,result_payload=None,
+            open_3d_analysis_window(self,board_path=board_path,result_payload=payload,
                                     title="WayriCAD Quick Magnetics — 3D View",
                                     profile_badges={"Mode":"Winding & Core 3D"})
         except Exception as exc:

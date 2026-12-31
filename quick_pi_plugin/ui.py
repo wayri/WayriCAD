@@ -12,6 +12,28 @@ from .report import (METRICS,draw_view,layer_rows,write_report,via_markers,
                      terminal_ids,metric_name,feasibility_text,sink_results_text)
 import json
 
+try:
+    from wayricad_runtime.ui_chrome import icon_button, make_preset_bar
+except Exception:
+    icon_button = None
+    make_preset_bar = None
+
+
+def _make_button(parent, label, handler=None, *, art_name='run', tooltip='', primary=False):
+    """Create an icon button when ui_chrome is available, falling back to wx.Button."""
+    if icon_button is not None:
+        try:
+            return icon_button(parent, label, art_name=art_name, tooltip=tooltip,
+                               handler=handler, primary=primary)
+        except Exception:
+            pass
+    button = wx.Button(parent, label=label)
+    if tooltip:
+        button.SetToolTip(tooltip)
+    if handler is not None:
+        button.Bind(wx.EVT_BUTTON, handler)
+    return button
+
 
 def load_values(terminal,current,minimum='',maximum=''):
     """Validate editable sink fields; a blank voltage field is unbounded."""
@@ -33,6 +55,7 @@ class QuickPIFrame(wx.Frame):
         self.SetMinSize((940,680));self.board_path=str(Path(board_path).resolve())
         self._archived_result=False
         self.bundle={};self.inventory={};self._busy=False;self._closed=False;self._closing=False
+        self.last_electrothermal_result=None;self.last_transient_result=None
         self._series_request=None;self._extra_sinks=[]
         self._inspection=None;self._finding_rows=[];self._saved_source_current=True
         self._board_scene={};self._board_scene_hash=None
@@ -45,6 +68,25 @@ class QuickPIFrame(wx.Frame):
         title.Add(label,1,wx.ALIGN_CENTER_VERTICAL)
         filename=wx.StaticText(panel,label=Path(self.board_path).name);filename.SetToolTip(self.board_path)
         title.Add(filename,0,wx.ALIGN_CENTER_VERTICAL);root.Add(title,0,wx.EXPAND|wx.ALL,12)
+        preset_names=['3.3V / 1A Logic','5V / 2A Bus','1.2V / 5A Core','12V / 3A Power']
+        if make_preset_bar is not None:
+            try:
+                self.rail_preset_bar,self.rail_preset=make_preset_bar(panel,preset_names,self._apply_rail_preset,title='Rail Preset:')
+            except Exception:
+                self.rail_preset_bar=wx.BoxSizer(wx.HORIZONTAL)
+                self.rail_preset_bar.Add(wx.StaticText(panel,label='Rail Preset:'),0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,6)
+                self.rail_preset=wx.Choice(panel,choices=preset_names)
+                self.rail_preset.SetSelection(0)
+                self.rail_preset.Bind(wx.EVT_CHOICE,lambda e:self._apply_rail_preset(self.rail_preset.GetStringSelection()))
+                self.rail_preset_bar.Add(self.rail_preset,0)
+        else:
+            self.rail_preset_bar=wx.BoxSizer(wx.HORIZONTAL)
+            self.rail_preset_bar.Add(wx.StaticText(panel,label='Rail Preset:'),0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,6)
+            self.rail_preset=wx.Choice(panel,choices=preset_names)
+            self.rail_preset.SetSelection(0)
+            self.rail_preset.Bind(wx.EVT_CHOICE,lambda e:self._apply_rail_preset(self.rail_preset.GetStringSelection()))
+            self.rail_preset_bar.Add(self.rail_preset,0)
+        root.Add(self.rail_preset_bar,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,8)
         form=wx.FlexGridSizer(2,6,7,10);form.AddGrowableCol(1,1);form.AddGrowableCol(3,1);form.AddGrowableCol(5,1)
         self.net=wx.ComboBox(panel,style=wx.CB_READONLY)
         self.net_search=wx.SearchCtrl(panel);self.net_search.SetDescriptiveText('Search net names…')
@@ -137,14 +179,17 @@ class QuickPIFrame(wx.Frame):
         self.help_button=wx.Button(panel,wx.ID_HELP,label='Help')
         self.help_button.Bind(wx.EVT_BUTTON,self.on_help)
         footer.Add(self.help_button,0,wx.RIGHT,8)
-        self.more=wx.Button(panel,label='More…');self.preview=wx.Button(panel,label='Preview copper');self.run=wx.Button(panel,label='Run analysis')
+        self.more=wx.Button(panel,label='More…')
+        self.preview=_make_button(panel,'Preview copper',art_name='preview')
+        self.run=_make_button(panel,'Run analysis',art_name='run',primary=True)
         self.save_result_button=wx.Button(panel,label='Save result…')
         self.open_result_button=wx.Button(panel,label='Open result…')
         self.save_result_button.Bind(wx.EVT_BUTTON,self.on_save_result)
         self.open_result_button.Bind(wx.EVT_BUTTON,self.on_open_result)
-        self.export=wx.Button(panel,label='Export report…');self.webview_3d=wx.Button(panel,label='3D WebView');self.cancel=wx.Button(panel,label='Cancel')
-        self.webview_3d.SetToolTip('Open hardware-accelerated KiCad WebView 3D with IR-drop & current-density overlay')
-        self.webview_3d.Bind(wx.EVT_BUTTON,self.on_open_3d_webview)
+        self.export=_make_button(panel,'Export report…',art_name='export')
+        self.webview_3d=_make_button(panel,'3D WebView',self.on_open_3d_webview,art_name='preview',
+            tooltip='Open hardware-accelerated KiCad WebView 3D with IR-drop & current-density overlay')
+        self.cancel=wx.Button(panel,label='Cancel')
         self.gauge=wx.Gauge(panel,range=100,size=(140,-1))
         for control in (self.more,self.preview):footer.Add(control,0,wx.RIGHT,8)
         footer.Add(self.gauge,0,wx.ALIGN_CENTER_VERTICAL);footer.AddStretchSpacer()
@@ -174,6 +219,21 @@ class QuickPIFrame(wx.Frame):
         else:
             self.status.SetLabel('Open a saved result to review it without a source PCB or solver.')
 
+    def _apply_rail_preset(self,name):
+        presets={
+            '3.3V / 1A Logic':('3.3','1'),
+            '5V / 2A Bus':('5','2'),
+            '1.2V / 5A Core':('1.2','5'),
+            '12V / 3A Power':('12','3'),
+        }
+        if name not in presets or self._busy or self._archived_result:
+            return
+        v,i=presets[name]
+        self.voltage.ChangeValue(v)
+        self.current.ChangeValue(i)
+        self._invalidate()
+        self.status.SetLabel(f'Applied rail preset: {name}. Click Run analysis to solve.')
+
     def _buttons(self):
         self.decoupling_load.Enable(not self._busy and not self._archived_result)
         if self.decoupling is not None:self.decoupling.Enable(not self._busy and not self._archived_result)
@@ -185,7 +245,8 @@ class QuickPIFrame(wx.Frame):
         self.dc_form.ShowItems(not placement);self.dc_viewer.ShowItems(not placement)
         self.load_controls.ShowItems(not placement)
         self.visibility_controls.ShowItems(not placement)
-        for window in (self.options,self.console,self.summary,self.preview,self.run,self.export,self.status):window.Show(not placement)
+        if hasattr(self,'rail_preset_bar'):self.rail_preset_bar.ShowItems(not placement)
+        for window in (self.net_search,self.options,self.console,self.summary,self.preview,self.run,self.webview_3d,self.save_result_button,self.open_result_button,self.export,self.status):window.Show(not placement)
         self.main_panel.Layout()
         for control in self._controls:control.Enable(not self._busy)
         self.preview.Enable(not self._busy and not self._archived_result and bool(self.net.GetValue()))
@@ -879,7 +940,10 @@ class QuickPIFrame(wx.Frame):
             dialog=ElectrothermalStudyDialog(self,initial_studies(request,self._terminals),
                 lambda payload,cancel:run_job(payload,cancelled=cancel),
                 (FigureCanvasWxAgg,NavigationToolbar2WxAgg),self.board_path,sha)
-            try:dialog.ShowModal()
+            try:
+                dialog.ShowModal()
+                if getattr(dialog,'result',None):
+                    self.last_electrothermal_result=dialog.result
             finally:dialog.Destroy()
         except (ValueError,OSError) as exc:self.status.SetLabel(str(exc))
 
@@ -898,7 +962,10 @@ class QuickPIFrame(wx.Frame):
             dialog=TransientStudyDialog(self,'pi',initial_study(request,self._terminals),
                 lambda payload,cancel:run_job(payload,cancelled=cancel),
                 (FigureCanvasWxAgg,NavigationToolbar2WxAgg),self.board_path,sha)
-            try:dialog.ShowModal()
+            try:
+                dialog.ShowModal()
+                if getattr(dialog,'result',None):
+                    self.last_transient_result=dialog.result
             finally:dialog.Destroy()
         except (ValueError,OSError) as exc:self.status.SetLabel(str(exc))
 
@@ -1044,8 +1111,19 @@ class QuickPIFrame(wx.Frame):
             from wayricad_runtime.analysis_results import archive_result
             from wayricad_runtime.webview_3d import open_3d_analysis_window
             payload = archive_result(self.bundle, 'quick_pi') if self.bundle.get('result') else None
+            extra = {}
+            if getattr(self, 'last_electrothermal_result', None):
+                extra['electrothermal_study'] = self.last_electrothermal_result
+            if getattr(self, 'last_transient_result', None):
+                extra['transient_study'] = self.last_transient_result
+            if extra:
+                if isinstance(payload, dict):
+                    payload = dict(payload)
+                    payload.update(extra)
+                else:
+                    payload = extra.get('electrothermal_study') or extra.get('transient_study')
             badges = {
-                'Net': self.net.GetStringSelection() if hasattr(self, 'net') else '',
+                'Net': self.net.GetValue() if hasattr(self, 'net') else '',
                 'Source (V)': self.voltage.GetValue().strip() if hasattr(self, 'voltage') else '',
                 'Load (A)': self.current.GetValue().strip() if hasattr(self, 'current') else '',
                 'Mode': '2.5D DC IR-Drop 3D',

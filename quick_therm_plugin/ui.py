@@ -15,9 +15,10 @@ from matplotlib.figure import Figure
 from .plot_canvas import FigureCanvasWxAgg, NavigationToolbar2WxAgg
 
 try:
-    from wayricad_runtime.ui_chrome import icon_button
+    from wayricad_runtime.ui_chrome import icon_button, make_preset_bar
 except Exception:
     icon_button = None
+    make_preset_bar = None
 
 
 def _make_button(parent, label, handler=None, *, art_name='run', tooltip='', primary=False):
@@ -217,6 +218,7 @@ class QuickThermFrame(wx.Frame):
         self.board_path = str(Path(board_path).resolve())
         self._archived_result = False
         self.thermal_bundle = {}
+        self.last_transient_result = None
         self.inventory = {}
         self.virtual_heatsinks = {}
         self.manual_values = {}
@@ -655,7 +657,6 @@ class QuickThermFrame(wx.Frame):
         model_layout.Add(self.therm_mount_mechanical,0,wx.TOP,5)
         model_pane.SetSizer(model_layout);layout.Add(self.therm_model,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.BOTTOM,10)
         self.therm_model.Bind(wx.EVT_COLLAPSIBLEPANE_CHANGED,lambda e:(page.FitInside(),page.Layout()))
-        self.therm_env.Bind(wx.EVT_CHOICE,lambda e:self._therm_controls())
         self._therm_controls()
         scope=wx.BoxSizer(wx.HORIZONTAL)
         scope.Add(wx.StaticText(page,label='Dissipating parts in scope'),1,wx.ALIGN_CENTER_VERTICAL)
@@ -673,6 +674,21 @@ class QuickThermFrame(wx.Frame):
 
         workspace=wx.Panel(self.therm_splitter)
         work=wx.BoxSizer(wx.VERTICAL)
+        preset_names=['Natural Air 25°C','Forced Air 2 m/s','Sealed Enclosure','Vacuum + Mounts','Potted']
+        if make_preset_bar is not None:
+            try:
+                preset_bar,self.therm_preset=make_preset_bar(workspace,preset_names,self._apply_thermal_preset,title='Thermal Preset:')
+                work.Add(preset_bar,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.TOP,8)
+            except Exception:
+                self.therm_preset=None
+        else:
+            preset_bar=wx.BoxSizer(wx.HORIZONTAL)
+            preset_bar.Add(wx.StaticText(workspace,label='Thermal Preset:'),0,wx.ALIGN_CENTER_VERTICAL|wx.RIGHT,6)
+            self.therm_preset=wx.Choice(workspace,choices=preset_names)
+            self.therm_preset.SetSelection(0)
+            self.therm_preset.Bind(wx.EVT_CHOICE,lambda e:self._apply_thermal_preset(self.therm_preset.GetStringSelection()))
+            preset_bar.Add(self.therm_preset,0)
+            work.Add(preset_bar,0,wx.EXPAND|wx.LEFT|wx.RIGHT|wx.TOP,8)
         actions=wx.WrapSizer(wx.HORIZONTAL)
         self.therm_run=_make_button(workspace,'Run QuickTherm',self.on_quick_therm,art_name='run',primary=True)
         self.therm_whole_board=_make_button(workspace,'Whole-board study…',self.on_whole_board_setup,art_name='preview',
@@ -812,8 +828,58 @@ class QuickThermFrame(wx.Frame):
         self.book.AddPage(container,'QuickTherm')
 
 
+    def _apply_thermal_preset(self,name):
+        if self._busy or self._archived_result:
+            return
+        if name=='Natural Air 25°C':
+            self.therm_env.SetSelection(0)
+            self.therm_ambient.ChangeValue('25')
+            self.therm_air_board.ChangeValue('0')
+            self.therm_air_sink.ChangeValue('0')
+            self.therm_model_enabled.SetValue(False)
+        elif name=='Forced Air 2 m/s':
+            self.therm_env.SetSelection(2)
+            self.therm_ambient.ChangeValue('25')
+            self.therm_model_enabled.SetValue(True)
+            self.therm_boundary_h.ChangeValue('25')
+            self.therm_air_board.ChangeValue('2')
+            self.therm_air_sink.ChangeValue('2')
+        elif name=='Sealed Enclosure':
+            self.therm_env.SetSelection(4)
+            self.therm_ambient.ChangeValue('40')
+            self.therm_model_enabled.SetValue(True)
+            self.therm_boundary_h.ChangeValue('5')
+            self.therm_boundary_temp.ChangeValue('50')
+            self.therm_air_board.ChangeValue('0')
+            self.therm_air_sink.ChangeValue('0')
+        elif name=='Vacuum + Mounts':
+            self.therm_env.SetSelection(1)
+            self.therm_ambient.ChangeValue('20')
+            self.therm_model_enabled.SetValue(True)
+            self.therm_model_kind.SetSelection(1)
+            self.therm_emissivity.ChangeValue('0.85')
+            self.therm_air_board.ChangeValue('0')
+            self.therm_air_sink.ChangeValue('0')
+        elif name=='Potted':
+            self.therm_env.SetSelection(3)
+            self.therm_ambient.ChangeValue('25')
+            self.therm_model_enabled.SetValue(True)
+            self.therm_boundary_temp.ChangeValue('25')
+            self.therm_potting_k.ChangeValue('1.5')
+            self.therm_potting_depth.ChangeValue('5')
+            self.therm_air_board.ChangeValue('0')
+            self.therm_air_sink.ChangeValue('0')
+        else:
+            return
+        self._therm_controls()
+        self._invalidate_thermal()
+        self.therm_status.SetLabel(f'Applied preset: {name}. Review fields and click Run QuickTherm.')
+
     def _therm_controls(self):
-        vacuum=self.therm_env.GetSelection()==1
+        env_idx=self.therm_env.GetSelection()
+        vacuum=env_idx==1
+        is_potting=env_idx==3
+        no_airflow=env_idx in (1,3)
         manual=self.therm_input_mode.GetSelection()==0
         selected=self.therm_model_kind.GetSelection() if self.therm_model_enabled.GetValue() else -1
         calculix=selected==2
@@ -827,11 +893,14 @@ class QuickThermFrame(wx.Frame):
         for ctrl in (self.therm_transient_duration,self.therm_transient_step,self.therm_transient_dielectric_capacity,
                      self.therm_transient_copper_capacity,self.therm_transient_events):
             ctrl.Enable(layered and self.therm_spatial_transient.GetValue() and not self._busy)
-        for ctrl in (self.therm_boundary_h,self.therm_boundary_temp,self.therm_potting_k,self.therm_potting_depth):
-            ctrl.Enable(self.therm_env.GetSelection()>1 and selected in (0,1) and not self._busy)
+        self.therm_boundary_h.Enable(env_idx in (2,4) and selected in (0,1) and not self._busy)
+        self.therm_boundary_temp.Enable(env_idx in (3,4) and selected in (0,1) and not self._busy)
+        for ctrl in (self.therm_potting_k,self.therm_potting_depth):
+            ctrl.Enable(is_potting and selected in (0,1) and not self._busy)
         self.therm_k.Enable(selected==0 and not self._busy)
         for ctrl in (self.therm_dielectric_k,self.therm_copper_k):ctrl.Enable(selected in (1,2) and not self._busy)
-        for ctrl in (self.therm_emissivity,self.therm_air_board,self.therm_air_sink,self.therm_grid,self.therm_sink_area):ctrl.Enable(selected in (0,1) and not self._busy)
+        for ctrl in (self.therm_emissivity,self.therm_grid,self.therm_sink_area):ctrl.Enable(selected in (0,1) and not self._busy)
+        for ctrl in (self.therm_air_board,self.therm_air_sink):ctrl.Enable(selected in (0,1) and not no_airflow and not self._busy)
         if hasattr(self,'therm_sink_button'):self.therm_sink_button.Enable(not calculix and not self._busy)
         for ctrl in (self.therm_plating,self.therm_blur,
                      self.therm_mounts,self.therm_mount_temp,self.therm_mount_r,self.therm_mount_mechanical):
@@ -1078,7 +1147,10 @@ class QuickThermFrame(wx.Frame):
                 lambda payload,cancel:run_job(payload,cancelled=cancel),
                 (FigureCanvasWxAgg,NavigationToolbar2WxAgg),self.board_path,
                 hashlib.sha256(Path(self.board_path).read_bytes()).hexdigest())
-            try:dialog.ShowModal()
+            try:
+                dialog.ShowModal()
+                if getattr(dialog,'result',None):
+                    self.last_transient_result=dialog.result
             finally:dialog.Destroy()
         except (ValueError,OSError) as exc:self.therm_status.SetLabel(str(exc))
 
@@ -1412,8 +1484,19 @@ class QuickThermFrame(wx.Frame):
             from wayricad_runtime.analysis_results import archive_result
             from wayricad_runtime.webview_3d import open_3d_analysis_window
             payload = archive_result(self.thermal_bundle, 'quick_therm') if self.thermal_bundle.get('quick_therm') else None
+            if getattr(self, 'last_transient_result', None):
+                if isinstance(payload, dict):
+                    payload = dict(payload)
+                    payload['transient_study'] = self.last_transient_result
+                else:
+                    payload = self.last_transient_result
             env_name = self.therm_env.GetStringSelection() if hasattr(self, 'therm_env') else ''
-            airflow = self.therm_airflow.GetValue().strip() if hasattr(self, 'therm_airflow') else ''
+            board_air = self.therm_air_board.GetValue().strip() if hasattr(self, 'therm_air_board') else ''
+            sink_air = self.therm_air_sink.GetValue().strip() if hasattr(self, 'therm_air_sink') else ''
+            if board_air and sink_air and board_air != sink_air:
+                airflow = f'Board {board_air} / Sink {sink_air}'
+            else:
+                airflow = board_air or sink_air
             ambient = self.therm_ambient.GetValue().strip() if hasattr(self, 'therm_ambient') else ''
             badges = {
                 'Environment': env_name,

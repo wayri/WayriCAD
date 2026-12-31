@@ -118,6 +118,8 @@ class FieldDialog(wx.Dialog):
         if self.busy:return
         try:
             values={key:float(control.GetValue()) for key,control in self.fields.items()}
+            for key in ('turns','radial_cells','axial_cells'):
+                if key in values:values[key]=int(round(float(values[key])))
             spec=AxisymmetricSpec(**values);validate(spec)
         except ValueError as exc:wx.MessageBox(str(exc),'Check geometry',parent=self);return
         self.busy=True;self.result=None;self.canvas.result=None;self.canvas.Refresh();self.run_button.Disable();self.review_button.Disable()

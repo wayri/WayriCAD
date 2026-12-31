@@ -20,7 +20,8 @@ class MotorDialog(wx.Dialog):
         super().__init__(parent,title='Motor winding studio · model, review, simulate',size=(1180,800),style=wx.DEFAULT_DIALOG_STYLE|wx.RESIZE_BORDER)
         self.SetIcon(wx.Icon(str(Path(__file__).with_name('resources')/'icon-48.png'),wx.BITMAP_TYPE_PNG))
         self.SetSize(self.FromDIP((1120,800)));self.SetMinSize(self.FromDIP((980,650)))
-        self.board_path=Path(board_path);self.source_hash=self._hash();self.model=None;self.simulation=None;self.review=None;self.layout_paths=None;self.generation=0;self.fields={};self.busy=False
+        raw_board=str(board_path).strip() if board_path else ''
+        self.board_path=Path(raw_board) if raw_board else None;self.source_hash=self._hash();self.model=None;self.simulation=None;self.review=None;self.layout_paths=None;self.generation=0;self.fields={};self.busy=False
         root=wx.BoxSizer(wx.VERTICAL)
         note=wx.StaticText(self,label='1 Configure a winding   →   2 Review layout and EMF   →   3 Simulate with KiCad SPICE\nGenerated two-layer coil layout and sinusoidal machine model; no PCB copper is changed.')
         root.Add(note,0,wx.ALL,10)
@@ -64,7 +65,7 @@ class MotorDialog(wx.Dialog):
         for button,handler in ((self.review_button,self.on_review),(self.sim_button,self.on_simulate),(self.export_button,self.on_export)):
             actions.Add(button,0,wx.ALL,6);button.Bind(wx.EVT_BUTTON,handler)
         root.Add(actions,0,wx.ALIGN_RIGHT);self.SetSizer(root);self.invalidate();self.Bind(wx.EVT_CLOSE,self.close)
-    def _hash(self):return hashlib.sha256(self.board_path.read_bytes()).hexdigest() if self.board_path.is_file() else None
+    def _hash(self):return hashlib.sha256(self.board_path.read_bytes()).hexdigest() if self.board_path and self.board_path.is_file() else None
     def close(self,event):
         self.generation+=1
         if self.IsModal():self.EndModal(wx.ID_CANCEL)
@@ -112,7 +113,7 @@ class MotorDialog(wx.Dialog):
             wave.append(dict(electrical_angle_deg=math.degrees(angle),**evaluate(model,position,speed,currents)))
         self.model=model;self.layout_paths=layout_paths
         self.phase_view.SetItems(['All phases']+[f"Phase {chr(65+phase)}" for phase in range(winding['phases'])]);self.phase_view.SetSelection(0)
-        self.review=dict(model=model,flux_estimate=flux,timing=timing,waveforms=wave,inputs={key:(control.GetStringSelection() if isinstance(control,wx.Choice) else control.GetValue()) for key,control in self.fields.items()},source_board=str(self.board_path),source_sha256=self.source_hash,
+        self.review=dict(model=model,flux_estimate=flux,timing=timing,waveforms=wave,inputs={key:(control.GetStringSelection() if isinstance(control,wx.Choice) else control.GetValue()) for key,control in self.fields.items()},source_board=str(self.board_path) if self.board_path else '',source_sha256=self.source_hash,
             layout_note='Annular phase/slot projection; radial phase lanes are for visual separation only, not a copper pattern, spacing check, or manufacturable layout.' if kind=='rotary' else 'Linear logical coil connections; not manufactured geometry.')
         self.draw_review();self.sim_button.Enable(True);self.export_button.Enable(True)
         self.status.SetLabel(f"Balanced · {winding['phase_topology']} · kw {winding['phase_data'][0]['kw']:.5f} · B₁ {b:.4g} T. Timing is a reference, not PWM.")
@@ -192,7 +193,7 @@ class MotorDialog(wx.Dialog):
         self.canvases['Mechanics'].draw();self.tabs.SetSelection(2);self.status.SetLabel(f"{result['engine_version']} · {len(rows)} samples · ideal quadrature-current mechanics, not inverter switching.");self.status.SetToolTip(result['engine_path'])
     def export_review(self):
         if not self.review:raise ValueError('Review current inputs before exporting.')
-        if self.source_hash is None or self._hash()!=self.source_hash:raise ValueError('Saved board changed or is unavailable; review again before export.')
+        if not self.board_path or self.source_hash is None or self._hash()!=self.source_hash:raise ValueError('Saved board changed or is unavailable; review again before export.')
         base=self.board_path.parent/'reports'/'wayricad-magnetics'
         if not base.resolve().is_relative_to(self.board_path.parent.resolve()):raise ValueError('Report directory is redirected outside the project.')
         folder=base/('motor-'+uuid.uuid4().hex[:12]);folder.mkdir(parents=True)

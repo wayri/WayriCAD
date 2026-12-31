@@ -213,7 +213,6 @@ class SignalIntegrityFrame(wx.Frame):
             self.mate.SetSelection(0)
         pair = next((p for p in diff_pairs.detect_pairs(names) if self.net.GetValue() in (p.positive, p.negative)), None)
         if pair is not None:
-            self.preview.set_legend(list(self.preview.legend_items) + [])  # keep legend stable
             self.status_pair.SetLabel(f"Pair detected ({pair.rule}): {pair.positive} + {pair.negative}")
         else:
             self.status_pair.SetLabel("No differential mate pattern detected for the primary net.")
@@ -235,7 +234,7 @@ class SignalIntegrityFrame(wx.Frame):
         net=next((name for name,_pad in selected_pads if name), next((name for name in selected_nets if name), ""))
         if not net:
             wx.MessageBox("Select a routed track or one or more pads in PCB Editor first.","No routed selection",wx.OK|wx.ICON_INFORMATION); return
-        self.net.SetValue(net); self._pads(self.net,self.start,self.end)
+        self.net.SetValue(net); self._pads(self.net,self.start,self.end); self._auto_mate()
         endpoints=[pad for name,pad in selected_pads if name==net]
         if endpoints:
             self.start.SetValue(endpoints[0]); self.end.SetValue(endpoints[-1])

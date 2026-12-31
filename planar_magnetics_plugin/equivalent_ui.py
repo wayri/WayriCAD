@@ -28,9 +28,9 @@ class ModelPlot(wx.Panel):
 class EquivalentDialog(wx.Dialog):
     def __init__(self,parent,result,board_path):
         super().__init__(parent,title='Magnetic equivalent · review and export',size=parent.FromDIP((1000,730)),style=wx.DEFAULT_DIALOG_STYLE|wx.RESIZE_BORDER)
-        self.result=result;self.board_path=board_path;self.model=None;self.field_model=None;self.simulation=None;self.capacitance_evidence={};self.capacitance_fields={}
-        source=Path(board_path)
-        self.source_hash=hashlib.sha256(source.read_bytes()).hexdigest() if source.is_file() else None
+        self.result=result;self.board_path=str(board_path).strip() if board_path else '';self.model=None;self.field_model=None;self.simulation=None;self.capacitance_evidence={};self.capacitance_fields={}
+        source=Path(self.board_path) if self.board_path else None
+        self.source_hash=hashlib.sha256(source.read_bytes()).hexdigest() if source and source.is_file() else None
         root=wx.BoxSizer(wx.VERTICAL)
         root.Add(wx.StaticText(self,label='Review the winding model, supply known parasitics, then export a project-local report and SPICE subcircuit.'),0,wx.ALL,12)
         body=wx.BoxSizer(wx.HORIZONTAL);inputs=wx.BoxSizer(wx.VERTICAL)
@@ -111,7 +111,7 @@ class EquivalentDialog(wx.Dialog):
     def export_model(self,event):
         if not self.model:return
         try:
-            if not self.source_hash or hashlib.sha256(Path(self.board_path).read_bytes()).hexdigest()!=self.source_hash:
+            if not self.board_path or not self.source_hash or hashlib.sha256(Path(self.board_path).read_bytes()).hexdigest()!=self.source_hash:
                 raise ValueError('Saved board changed or is unavailable. Reopen model review to refresh project context.')
             files=export_bundle(self.model,self.board_path,field_model=self.field_model,simulation=self.simulation,capacitance_fields=self.capacitance_fields)
             self.status.SetLabel('Saved HTML, JSON and SPICE:\n'+str(Path(files['html']).parent));self.status.SetToolTip(files['html'])

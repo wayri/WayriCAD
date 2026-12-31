@@ -292,7 +292,7 @@ def extract_scene_data(
                     "h": h,
                     "z": 1.8 if str(comp.get("reference", "")).startswith("U") else 1.1,
                     "side": comp.get("side") or "top",
-                    "temp": _finite(comp.get("junction_c") or comp.get("body_c")),
+                    "temp": _finite(comp.get("junction_c") or comp.get("body_c") or comp.get("board_site_c")),
                     "power_w": _finite(comp.get("power_w")),
                 })
 
@@ -308,10 +308,16 @@ def extract_scene_data(
 
         hb = tn.get("heat_balance") or {}
         if hb:
-            for k in ("input_W", "convection_W", "radiation_W", "conduction_W", "mounting_W"):
-                val = _finite(hb.get(k))
+            hb_map = (
+                ("Input", ("input_W", "input_w")),
+                ("Convection", ("convection_W", "board_convection_w", "convection_w")),
+                ("Radiation", ("radiation_W", "board_radiation_w", "radiation_w")),
+                ("Conduction", ("conduction_W", "conduction_w")),
+                ("Mounts", ("mounting_W", "mount_flux_w", "mounting_w")),
+            )
+            for label, keys in hb_map:
+                val = next((_finite(hb.get(k)) for k in keys if _finite(hb.get(k)) is not None), None)
                 if val is not None:
-                    label = k.replace("_W", "").replace("_", " ").capitalize()
                     summary_lines.append(f"{label}: {val:.3f} W")
         if tn.get("model"):
             summary_lines.append(str(tn["model"]))
@@ -319,7 +325,7 @@ def extract_scene_data(
         model_note = "Rasterized board field · interpolated contours · no CFD signoff"
 
         # Mounting / chassis contacts (explicitly extracted if present)
-        for mc in tn.get("contacts") or tn.get("mounting_holes") or []:
+        for mc in tn.get("contacts") or tn.get("mounting_holes") or tn.get("mounts") or []:
             px = _finite(mc.get("x_mm") or (mc.get("position_mm") or [None])[0])
             py = _finite(mc.get("y_mm") or (mc.get("position_mm") or [None, None])[1])
             if px is not None and py is not None:
@@ -328,11 +334,31 @@ def extract_scene_data(
                     "y": py,
                     "r": _finite(mc.get("radius_mm"), 2.2),
                     "label": str(mc.get("name") or "Contact"),
-                    "w": _finite(mc.get("power_W")),
+                    "w": _finite(mc.get("power_W") or mc.get("flux_w")),
                 })
 
-    # 2. QuickTherm / generic transient RC series
+        # Multilayer spatial transient frames (if present inside thermal_network)
+        ml_tr = tn.get("transient") or {}
+        if isinstance(ml_tr.get("frames"), list) and ml_tr["frames"]:
+            for fi, fr in enumerate(ml_tr["frames"]):
+                t_val = _finite(fr.get("time_s"), float(fi))
+                peak_c = _finite(fr.get("max_c") or fr.get("peak_c"), ambient_c)
+                min_c = _finite(fr.get("min_c"), ambient_c)
+                mean_c = _finite(fr.get("mean_c"), (peak_c + min_c) * 0.5)
+                frames.append({
+                    "t": round(t_val, 4),
+                    "label": f"t = {t_val:.2f} s",
+                    "peak": round(peak_c, 4),
+                    "min": round(min_c, 4),
+                    "mean": round(mean_c, 4),
+                    "part_temps": {},
+                })
+
+    # 2. QuickTherm / generic transient RC series (direct or merged via transient_study)
     tr = payload.get("transient") or {}
+    if not tr and isinstance(payload.get("transient_study"), dict):
+        ts = payload["transient_study"]
+        tr = ts.get("transient") if isinstance(ts.get("transient"), dict) else ts
     if tr and isinstance(tr.get("times_s"), list) and tr.get("components"):
         tool = "QUICKTHERM" if tool == "WAYRICAD" else tool
         subtitle = "Transient Temperature (°C)"
@@ -480,10 +506,119 @@ def extract_scene_data(
         if not outline and pts:
             xs, ys = [p[0] for p in pts], [p[1] for p in pts]
             outline = [[min(xs), min(ys)], [max(xs), min(ys)], [max(xs), max(ys)], [min(xs), max(ys)]]
+        vdrop = _finite(res.get("voltage_drop_V"))
+        tpow = _finite(res.get("total_power_W"))
+        maxj = _finite(res.get("max_current_density_A_mm2"))
+        if vdrop is not None:
+            summary_lines.append(f"Voltage drop: {vdrop*1000:.2f} mV")
+        if maxj is not None:
+            summary_lines.append(f"Max J: {maxj:.2f} A/mm²")
+        if tpow is not None:
+            summary_lines.append(f"Copper loss: {tpow:.3f} W")
+        feas = (res.get("feasibility") or {}).get("status")
+        if feas:
+            summary_lines.append(f"Status: {feas}")
         summary_lines.append(f"{len(tris):,} exterior triangles · 2.5D DC")
         if res.get("model"):
             summary_lines.append(str(res["model"]))
+        # Extract 3D via barrels
+        for v in mesh.get("vias") or []:
+            vx, vy = _finite(v.get("x_mm")), _finite(v.get("y_mm"))
+            if vx is not None and vy is not None:
+                contacts.append({"x": vx, "y": vy, "r": max(0.35, _finite(v.get("drill_mm"), 0.4)), "label": str(v.get("id") or "Via"), "w": None})
         model_note = "Fixed-temperature DC conduction mesh · offline"
+
+    # 3a. Standalone or merged Quick PI electrothermal coupled thermal layers
+    et = payload.get("electrothermal") or {}
+    if isinstance(et, dict) and et:
+        et_layers = (et.get("thermal") or {}).get("layers") or []
+        for li, layer in enumerate(et_layers):
+            z_off = thickness * (1.0 - li / max(1, len(et_layers) - 1)) if len(et_layers) > 1 else thickness
+            f = _grid_to_field(layer, f"Electrothermal: {layer.get('name', li)}", "°C", z=z_off)
+            if f:
+                fields.append(f)
+        if tool == "WAYRICAD" and et_layers:
+            tool = "QUICK PI"
+            subtitle = "Electrothermal (°C)"
+            unit = "°C"
+            palette = "inferno"
+        if et.get("status"):
+            summary_lines.append(f"Electrothermal: {et['status']}")
+        hot_drop = _finite((et.get("hot") or {}).get("voltage_drop_V"))
+        if hot_drop is not None:
+            summary_lines.append(f"Hot IR drop: {hot_drop * 1000:.2f} mV")
+
+    # 3b. Quick SI / Quick RLGC routed copper segments & findings
+    si_sections = payload.get("sections") or (payload.get("trace_rlc") or {}).get("sections") or []
+    if si_sections and isinstance(si_sections, list):
+        is_rlc = "trace_rlc" in payload
+        tool = "QUICKRLCG" if is_rlc else "QUICK SI"
+        subtitle = "Trace Impedance & RLC (Ω)" if is_rlc else "Signal & Return Path (Ω)"
+        unit = "Ω"
+        palette = "viridis" if is_rlc else "turbo"
+        segs = []
+        for sec in si_sections:
+            a = sec.get("start_mm") or sec.get("start")
+            b = sec.get("end_mm") or sec.get("end")
+            if not (isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)) and len(a) >= 2 and len(b) >= 2):
+                continue
+            val = _finite(sec.get("z0_ohm") or sec.get("impedance_ohm") or sec.get("r_ac_ohm") or sec.get("r_dc_ohm"), 50.0)
+            layer = str(sec.get("layer") or "F.Cu")
+            z_seg = 0.04 if layer.startswith("B.") else thickness + 0.05
+            segs.append({"a": [float(a[0]), float(a[1]), z_seg], "b": [float(b[0]), float(b[1]), z_seg], "v": val, "label": layer})
+        if segs:
+            fields.append({"kind": "segments", "name": "Section Z0 / R (Ω)", "unit": "Ω", "z": thickness, "segments": segs, "source_cells": f"{len(segs)} segs"})
+            if not outline:
+                xs = [p for s in segs for p in (s["a"][0], s["b"][0])]
+                ys = [p for s in segs for p in (s["a"][1], s["b"][1])]
+                pad = max(5.0, (max(xs) - min(xs) + max(ys) - min(ys)) * 0.15)
+                outline = [[min(xs) - pad, min(ys) - pad], [max(xs) + pad, min(ys) - pad], [max(xs) + pad, max(ys) + pad], [min(xs) - pad, max(ys) + pad]]
+        rep = payload.get("trace_rlc") or payload
+        for k, lbl, u in (("z0_ohm", "Z0", "Ω"), ("r_dc_ohm", "R_dc", "Ω"), ("r_ac_ohm", "R_ac", "Ω"), ("l_nh", "L", "nH"), ("c_pf", "C", "pF"), ("delay_ps", "Delay", "ps")):
+            v = _finite(rep.get(k))
+            if v is not None:
+                summary_lines.append(f"{lbl}: {v:.3f} {u}")
+        if rep.get("status"):
+            summary_lines.append(f"Screen: {rep['status']}")
+        model_note = "Saved copper route screening · offline"
+
+    # 3c. Quick Magnetics multilayer spiral coil & actuator dynamics
+    mag = payload.get("magnetic_result") or {}
+    if mag and isinstance(mag, dict):
+        tool = "QUICK MAGNETICS"
+        subtitle = "Multilayer Coil & Field"
+        unit = "mT"
+        palette = "plasma"
+        raw_segs = mag.get("segments") or []
+        segs = []
+        layers_seen = sorted({int(s.get("layer", 0)) for s in raw_segs if isinstance(s, dict)}) or [0]
+        for s in raw_segs:
+            if not isinstance(s, dict):
+                continue
+            x0, y0 = _finite(s.get("x1_mm") if "x1_mm" in s else (s.get("start") or [None])[0]), _finite(s.get("y1_mm") if "y1_mm" in s else (s.get("start") or [None, None])[1])
+            x1, y1 = _finite(s.get("x2_mm") if "x2_mm" in s else (s.get("end") or [None])[0]), _finite(s.get("y2_mm") if "y2_mm" in s else (s.get("end") or [None, None])[1])
+            if None in (x0, y0, x1, y1):
+                continue
+            li = int(s.get("layer", 0))
+            frac = layers_seen.index(li) / max(1, len(layers_seen) - 1) if len(layers_seen) > 1 else 0.0
+            z_seg = thickness * (1.0 - frac) + 0.06
+            segs.append({"a": [x0, y0, z_seg], "b": [x1, y1, z_seg], "v": float(li + 1), "label": f"L{li}"})
+        if segs:
+            fields.append({"kind": "segments", "name": "Coil Winding Layer", "unit": "layer", "z": thickness, "segments": segs, "source_cells": f"{len(segs)} segs"})
+            xs = [p for s in segs for p in (s["a"][0], s["b"][0])]
+            ys = [p for s in segs for p in (s["a"][1], s["b"][1])]
+            pad = max(4.0, (max(xs) - min(xs)) * 0.18)
+            outline = [[min(xs) - pad, min(ys) - pad], [max(xs) + pad, min(ys) - pad], [max(xs) + pad, max(ys) + pad], [min(xs) - pad, max(ys) + pad]]
+        for k, lbl, u in (("inductance_uh", "L", "µH"), ("resistance_dc_ohm", "R_dc", "Ω"), ("resistance_ac_ohm", "R_ac", "Ω"), ("q_factor", "Q", ""), ("self_resonance_mhz", "SRF", "MHz"), ("peak_flux_density_mt", "B_peak", "mT")):
+            v = _finite(mag.get(k))
+            if v is not None:
+                summary_lines.append(f"{lbl}: {v:.3f} {u}".strip())
+        dyn = mag.get("dynamics") or {}
+        for si, sample in enumerate(dyn.get("samples") or []):
+            t_val = _finite(sample.get("time_s"), float(si))
+            disp = _finite(sample.get("displacement_mm"), 0.0)
+            frames.append({"t": round(t_val, 5), "label": f"t = {t_val*1000:.2f} ms", "peak": round(disp, 4), "min": 0.0, "mean": round(disp, 4), "part_temps": {}})
+        model_note = "Planar magnetics multilayer coil & dynamics · offline"
 
     # 4. Generic history[] transient snapshots (supports electrothermal / custom tools)
     if not frames and isinstance(payload.get("history"), list) and payload["history"]:
@@ -879,6 +1014,17 @@ function fieldStats(f) {{
     if (!Number.isFinite(mn)) {{ mn = 0; mx = 1; }}
     return {{ min: mn, max: Math.max(mn + 1e-9, mx), peakVal: mx, minVal: mn, peakPt, minPt }};
   }}
+  if (f.kind === 'segments') {{
+    let mn = Infinity, mx = -Infinity, minPt = null, peakPt = null;
+    (f.segments || []).forEach(s => {{
+      if (!Number.isFinite(s.v)) return;
+      const cx = (s.a[0]+s.b[0])*0.5, cy = (s.a[1]+s.b[1])*0.5, cz = (s.a[2]+s.b[2])*0.5;
+      if (s.v < mn) {{ mn = s.v; minPt = [cx, cy, cz, s.v]; }}
+      if (s.v > mx) {{ mx = s.v; peakPt = [cx, cy, cz, s.v]; }}
+    }});
+    if (!Number.isFinite(mn)) {{ mn = 0; mx = 1; }}
+    return {{ min: mn, max: Math.max(mn + 1e-6, mx), peakVal: mx, minVal: mn, peakPt, minPt }};
+  }}
   return {{ min: 0, max: 1, peakPt: null, minPt: null }};
 }}
 
@@ -1113,6 +1259,24 @@ function draw() {{
     }}
     tris.sort((a,b)=>b.z-a.z);
     for (const t of tris) drawPoly(t.pr, t.col, state.edges ? 'rgba(255,255,255,0.10)' : t.col, 0.5);
+  }} else if (f && f.kind === 'segments') {{
+    const segs = [];
+    for (const s of (f.segments || [])) {{
+      const cx = (s.a[0]+s.b[0])*0.5, cy = (s.a[1]+s.b[1])*0.5, cz = (s.a[2]+s.b[2])*0.5;
+      if (!clipPass(cx, cy, cz)) continue;
+      const u = (s.v - mn) / Math.max(1e-9, mx - mn);
+      const pa = project(s.a[0], s.a[1], s.a[2]);
+      const pb = project(s.b[0], s.b[1], s.b[2]);
+      segs.push({{ pa, pb, col: palCss(state.palette, u, 0.98), z: (pa.z+pb.z)*0.5 }});
+    }}
+    segs.sort((a,b)=>b.z-a.z);
+    ctx.lineCap = 'round';
+    for (const s of segs) {{
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 6.0;
+      ctx.beginPath(); ctx.moveTo(s.pa.sx, s.pa.sy); ctx.lineTo(s.pb.sx, s.pb.sy); ctx.stroke();
+      ctx.strokeStyle = s.col; ctx.lineWidth = 3.6;
+      ctx.beginPath(); ctx.moveTo(s.pa.sx, s.pa.sy); ctx.lineTo(s.pb.sx, s.pb.sy); ctx.stroke();
+    }}
   }}
 
   // 5. Vertical AirSlice thermal plume (properly scaled inside viewport)

@@ -94,6 +94,29 @@ def inspector_preview(preview_class):
     return SectionPreview
 
 
+def _make_icon_button(parent, label, *, art_name='run', tooltip='', handler=None, primary=False):
+    """Use shared icon_button chrome with a safe wx.Button fallback."""
+    try:
+        from wayricad_runtime.ui_chrome import icon_button
+        return icon_button(parent, label, art_name=art_name, tooltip=tooltip, handler=handler, primary=primary)
+    except Exception:
+        btn = wx.Button(parent, label=label)
+        if tooltip:
+            btn.SetToolTip(tooltip)
+        if handler is not None:
+            btn.Bind(wx.EVT_BUTTON, handler)
+        return btn
+
+
+QUICK_SI_PRESETS = (
+    ('CMOS 3.3V (1 ns)', {'rise_ns': '1', 'source_ohm': '20', 'z0_ohm': ''}),
+    ('SPI / QSPI (0.5 ns)', {'rise_ns': '0.5', 'source_ohm': '22', 'z0_ohm': '50'}),
+    ('USB 2.0 HS (90 Ω)', {'rise_ns': '0.5', 'source_ohm': '45', 'z0_ohm': '90'}),
+    ('PCIe / SerDes (85 Ω)', {'rise_ns': '0.1', 'source_ohm': '42.5', 'z0_ohm': '85'}),
+    ('DDR4 (50 Ω)', {'rise_ns': '0.2', 'source_ohm': '34', 'z0_ohm': '50'}),
+)
+
+
 class QuickSIPanel(wx.Panel):
     def __init__(self,parent,board,preview_class,saved_board=False):
         super().__init__(parent);self.board=board;self.saved_board=saved_board;self.report=None;self.path=None
@@ -116,6 +139,16 @@ class QuickSIPanel(wx.Panel):
         form.Add(self.net_search,0,wx.EXPAND|wx.TOP,7)
         self.net_search.Bind(wx.EVT_TEXT,self.filter_nets)
         row('net','Net',choices=nets);row('start','Source pad',choices=[]);row('end','Receiver pad',choices=[])
+        preset_lbl=wx.StaticText(left,label='Signal quick presets')
+        preset_font=preset_lbl.GetFont();preset_font.SetWeight(wx.FONTWEIGHT_BOLD);preset_lbl.SetFont(preset_font)
+        form.Add(preset_lbl,0,wx.TOP,9)
+        preset_bar=wx.WrapSizer(wx.HORIZONTAL)
+        for preset_name,preset_values in QUICK_SI_PRESETS:
+            pbtn=wx.Button(left,label=preset_name,style=wx.BU_EXACTFIT)
+            pbtn.SetToolTip(f"Rise {preset_values['rise_ns']} ns · R_src {preset_values['source_ohm']} Ω · Z0 {preset_values['z0_ohm'] or 'geometry'}")
+            pbtn.Bind(wx.EVT_BUTTON,lambda evt,n=preset_name,v=preset_values:self.apply_quick_preset(n,v))
+            preset_bar.Add(pbtn,0,wx.RIGHT|wx.BOTTOM,4)
+        form.Add(preset_bar,0,wx.EXPAND|wx.TOP,3)
         row('rise_ns','Driver rise time (ns)','1');row('source_ohm','Driver resistance (ohm)','20')
         pane=wx.CollapsiblePane(left,label='Line and load assumptions');details=wx.BoxSizer(wx.VERTICAL);host=pane.GetPane()
         for name,label,value in [('frequency_mhz','Frequency (MHz)','100'),('load_ohm','Load resistance (ohm; blank = open)',''),('z0_ohm','Assumed uniform Z0 (ohm; blank = geometry)',''),('epsilon_eff','Assumed effective Er (blank = stackup)','')]:row(name,label,value,parent=host,sizer=details)
@@ -130,9 +163,9 @@ class QuickSIPanel(wx.Panel):
         eye_pane.Bind(wx.EVT_COLLAPSIBLEPANE_CHANGED,lambda e:(left.FitInside(),self.Layout()))
         self.eye_enabled.Bind(wx.EVT_CHECKBOX,self.changed)
         note=wx.StaticText(left,label='Inputs are assumptions. The optional eye uses a uniform lossless line, ideal clock and resistive endpoints. No IBIS, coupling or protocol signoff.');note.Wrap(300);form.Add(note,0,wx.EXPAND|wx.TOP,10)
-        run=wx.Button(left,label='Screen selected path');run.Bind(wx.EVT_BUTTON,self.run);form.Add(run,0,wx.EXPAND|wx.TOP,12)
-        self.export=wx.Button(left,label='Export local HTML report');self.export.Disable();self.export.Bind(wx.EVT_BUTTON,self.export_report);form.Add(self.export,0,wx.EXPAND|wx.TOP,6)
-        self.webview_3d=wx.Button(left,label='Open 3D WebView');self.webview_3d.SetToolTip('Open hardware-accelerated KiCad WebView 3D with signal & return-path overlay');self.webview_3d.Bind(wx.EVT_BUTTON,self.open_3d_webview);form.Add(self.webview_3d,0,wx.EXPAND|wx.TOP,6)
+        run=_make_icon_button(left,'Screen selected path',art_name='run',handler=self.run,primary=True);form.Add(run,0,wx.EXPAND|wx.TOP,12)
+        self.export=_make_icon_button(left,'Export local HTML report',art_name='export',handler=self.export_report);self.export.Disable();form.Add(self.export,0,wx.EXPAND|wx.TOP,6)
+        self.webview_3d=_make_icon_button(left,'Open 3D WebView',art_name='preview',tooltip='Open hardware-accelerated KiCad WebView 3D with signal & return-path overlay',handler=self.open_3d_webview);form.Add(self.webview_3d,0,wx.EXPAND|wx.TOP,6)
         self.save_result_button=wx.Button(left,label='Save numerical result');self.save_result_button.Disable()
         self.save_result_button.Bind(wx.EVT_BUTTON,self.save_result);form.Add(self.save_result_button,0,wx.EXPAND|wx.TOP,6)
         open_button=wx.Button(left,label='Open saved result');open_button.Bind(wx.EVT_BUTTON,self.open_result)
@@ -412,8 +445,18 @@ class QuickSIPanel(wx.Panel):
             else:self.status.SetLabel('PCB selection has no exact route match or does not identify one saved signal net.')
         except Exception as exc:self.status.SetLabel('Read PCB selection unavailable: '+str(exc))
 
+    def apply_quick_preset(self, name, values):
+        for key, value in values.items():
+            if key in self.fields:
+                self.fields[key].SetValue(str(value))
+        self.status.SetLabel(f"Preset applied: {name} (rise {values['rise_ns']} ns, R_src {values['source_ohm']} Ω, Z0 {values['z0_ohm'] or 'geometry'}).")
+
     def open_3d_webview(self, _event=None):
-        board_path = getattr(self, 'board_path', None)
+        board_path = None
+        if getattr(self, 'reopened', False) and isinstance(getattr(self, 'report', None), dict):
+            board_path = self.report.get('board') or None
+        if not board_path:
+            board_path = getattr(self, 'board_path', None)
         if not board_path and hasattr(self, 'board') and hasattr(self.board, 'GetFileName'):
             board_path = self.board.GetFileName()
         if not board_path:
@@ -422,8 +465,16 @@ class QuickSIPanel(wx.Panel):
         try:
             from wayricad_runtime.analysis_results import archive_result
             from wayricad_runtime.webview_3d import open_3d_analysis_window
-            payload = archive_result(self.report, 'quick_si') if getattr(self, 'report', None) else None
-            net_name = self.net.GetStringSelection() if hasattr(self, 'net') else ''
+            payload = None
+            if getattr(self, 'report', None):
+                try:
+                    payload = dict(archive_result(self.report, 'quick_si'))
+                except Exception:
+                    payload = dict(self.report)
+                payload['sections'] = list(self.sections)
+                payload['findings'] = list(self.findings)
+            net_control = self.fields.get('net')
+            net_name = net_control.GetValue() if net_control is not None else ''
             badges = {
                 'Signal Net': net_name,
                 'Status': (self.report or {}).get('status', 'Preview'),
@@ -480,7 +531,7 @@ class QuickSIPanel(wx.Panel):
         self.preview.board_scene=None;self.preview.visible_layers=None;self.preview.copper_layer_name=None
         self.layer_selector.SetSelection(0)
         if self.path is not None:
-            self.preview.result=SimpleNamespace(primary=self.path,mate=None)
+            self.preview.show_result(SimpleNamespace(primary=self.path,mate=None))
             self.populate_inspector(report,self.path)
         for key in ('status','delay_ns','z0_ohm','source_reflection','load_reflection','center_opening_v'):
             if key in report:

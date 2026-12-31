@@ -167,8 +167,13 @@ def draw_matplotlib(ax, scene, visible_layers=None, highlight_ids=(), alpha=.45,
                 vertices.extend(ring+[ring[0]])
                 codes.extend([Path.MOVETO]+[Path.LINETO]*(len(ring)-1)+[Path.CLOSEPOLY])
             if not vertices: continue
-            key = (color, round(opacity * alpha, 4), 1.2 if highlighted else .4, 6 if highlighted else (2 if row['role'] == 'drill' else 0))
-            groups.setdefault(key, []).append(PathPatch(Path(vertices, codes)))
+            if highlighted:
+                patch = PathPatch(Path(vertices, codes), facecolor=color, edgecolor=color,
+                                  linewidth=1.2, alpha=opacity*alpha, zorder=6)
+                ax.add_patch(patch); artists.append(patch)
+            else:
+                key = (color, round(opacity * alpha, 4), .4, 2 if row['role'] == 'drill' else 0)
+                groups.setdefault(key, []).append(PathPatch(Path(vertices, codes)))
         elif row['kind'] == 'text':
             artists.append(ax.text(*row['center'], row['text'], fontsize=6, color=color,
                                    alpha=alpha, clip_on=True, zorder=1))

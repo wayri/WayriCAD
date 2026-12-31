@@ -21,6 +21,27 @@ from .preview_kit import PanZoomCanvas, add_zoom_toolbar, TEXT, pcb_select_items
 
 LAYER_COLOURS = ("#e34a43", "#3fa56b", "#d4a62a", "#3399cc", "#a45ac7", "#d67142", "#4fb3bf")
 
+TARGET_Z0_PRESETS = (
+    ("50 Ω SE", {"mode": 0, "auto_pair": False, "frequency": "100"}),
+    ("90 Ω USB Diff", {"mode": 0, "auto_pair": True, "frequency": "240"}),
+    ("100 Ω Ethernet/LVDS", {"mode": 0, "auto_pair": True, "frequency": "125"}),
+    ("85 Ω PCIe", {"mode": 0, "auto_pair": True, "frequency": "2500"}),
+)
+
+
+def _make_icon_button(parent: Any, label: str, *, art_name: str = "run", tooltip: str = "", handler: Any = None, primary: bool = False) -> wx.Button:
+    """Use shared icon_button chrome with a safe wx.Button fallback."""
+    try:
+        from wayricad_runtime.ui_chrome import icon_button
+        return icon_button(parent, label, art_name=art_name, tooltip=tooltip, handler=handler, primary=primary)
+    except Exception:
+        btn = wx.Button(parent, label=label)
+        if tooltip:
+            btn.SetToolTip(tooltip)
+        if handler is not None:
+            btn.Bind(wx.EVT_BUTTON, handler)
+        return btn
+
 
 class TraceImpedancePlugin(pcbnew.ActionPlugin):
     def defaults(self) -> None:
@@ -116,21 +137,33 @@ class TraceFrame(wx.Frame):
             control.Bind(wx.EVT_COMBOBOX, self._invalidate)
         for control in (self.frequency, self.corridor_width):
             control.Bind(wx.EVT_TEXT, self._invalidate)
-        self.measure_button = wx.Button(panel, label="Analyze")
-        self.measure_button.Bind(wx.EVT_BUTTON, self.analyze)
-        export = wx.Button(panel, label="Export CSV")
+        self.measure_button = _make_icon_button(panel, "Analyze", art_name="run", handler=self.analyze, primary=True)
+        export = _make_icon_button(panel, "Export CSV", art_name="export", handler=self.export_csv)
         self.export_button = export
         export.Disable()
-        export.Bind(wx.EVT_BUTTON, self.export_csv)
         more = wx.Button(panel, label="More")
         more.Bind(wx.EVT_BUTTON, self._more)
-        self.webview_3d_button = wx.Button(panel, label="3D View")
-        self.webview_3d_button.SetToolTip("Open the unified dark 3D field & KiCad WebView viewer")
-        self.webview_3d_button.Bind(wx.EVT_BUTTON, self.open_3d_view)
+        self.webview_3d_button = _make_icon_button(
+            panel,
+            "3D View",
+            art_name="preview",
+            tooltip="Open the unified dark 3D field & KiCad WebView viewer",
+            handler=self.open_3d_view,
+        )
+        preset_bar = wx.BoxSizer(wx.HORIZONTAL)
+        preset_label = wx.StaticText(panel, label="Target Z0:")
+        preset_font = preset_label.GetFont(); preset_font.SetWeight(wx.FONTWEIGHT_BOLD); preset_label.SetFont(preset_font)
+        preset_bar.Add(preset_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6)
+        for preset_name, preset_cfg in TARGET_Z0_PRESETS:
+            pbtn = wx.Button(panel, label=preset_name, style=wx.BU_EXACTFIT)
+            pbtn.SetToolTip(f"Set {'differential' if preset_cfg['auto_pair'] else 'single-ended'} mode at {preset_cfg['frequency']} MHz")
+            pbtn.Bind(wx.EVT_BUTTON, lambda evt, n=preset_name, c=preset_cfg: self._apply_z0_preset(n, c))
+            preset_bar.Add(pbtn, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 4)
         row = wx.BoxSizer(wx.HORIZONTAL)
+        row.Add(preset_bar, 1, wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 10)
         row.Add(self.measure_button, 0, wx.ALL, 5); row.Add(export, 0, wx.ALL, 5); row.Add(self.webview_3d_button, 0, wx.ALL, 5); row.Add(more, 0, wx.ALL, 5)
         self.measure_button.SetDefault()
-        root.Add(row, 0, wx.ALIGN_RIGHT)
+        root.Add(row, 0, wx.EXPAND)
         self.summary = wx.StaticText(panel, label="Select a net and optional start/end pads.")
         root.Add(self.summary, 0, wx.EXPAND | wx.ALL, 8)
         notebook = wx.Notebook(panel)
@@ -289,7 +322,19 @@ class TraceFrame(wx.Frame):
         if self.zone_options:
             self.zone_layer.SetSelection(0)
         self._zone_changed(None)
-        self._auto_mate()
+        if self.mode.GetSelection() != 1:
+            self._auto_mate()
+
+    def _apply_z0_preset(self, name: str, config: dict) -> None:
+        if self.mode.GetSelection() != config["mode"]:
+            self.mode.SetSelection(config["mode"])
+            self._mode_changed(None)
+        self.auto_pair.SetValue(bool(config["auto_pair"]))
+        self.frequency.SetValue(str(config["frequency"]))
+        if config["auto_pair"]:
+            self._auto_mate()
+        self._invalidate(None)
+        self.summary.SetLabel(f"Target preset: {name} · {config['frequency']} MHz · pair detection {'on' if config['auto_pair'] else 'off'}.")
 
     def _auto_mate(self) -> None:
         """Fill the differential-mate combo automatically from pair patterns."""
@@ -327,7 +372,17 @@ class TraceFrame(wx.Frame):
             if mate:
                 pads = self.engine.pads_for_net(mate)
                 if len(pads) >= 2:
-                    self.mate_result = self.engine.measure(mate, pads[0], pads[-1], frequency, self.reference.GetValue())
+                    def _match_ref_pad(candidates: list[str], target_pad: str, fallback: str) -> str:
+                        ref = target_pad.split(".", 1)[0] if "." in target_pad else ""
+                        if ref:
+                            for candidate in candidates:
+                                if candidate.split(".", 1)[0] == ref:
+                                    return candidate
+                        return fallback
+
+                    mate_start = _match_ref_pad(pads, self.start.GetValue(), pads[0])
+                    mate_end = _match_ref_pad([p for p in pads if p != mate_start] or pads, self.end.GetValue(), pads[-1])
+                    self.mate_result = self.engine.measure(mate, mate_start, mate_end, frequency, self.reference.GetValue())
                 elif pads:
                     self.current.notes.append(f"Mate {mate} has fewer than two terminals; pair measurement unavailable.")
             self._show(self.current)
@@ -342,12 +397,17 @@ class TraceFrame(wx.Frame):
             return
         try:
             from wayricad_runtime.webview_3d import open_3d_analysis_window
+            payload = (
+                {"trace_rlc": self.current.as_report(), "mate": self.mate_result.as_report() if self.mate_result else None}
+                if self.current is not None
+                else None
+            )
             badges = {
                 "Net": self.net.GetValue() if hasattr(self, "net") else "",
                 "Reference": self.reference.GetValue() if hasattr(self, "reference") else "",
                 "Mode": "Trace RLC / Impedance 3D",
             }
-            open_3d_analysis_window(self, board_path=board_path, result_payload=None,
+            open_3d_analysis_window(self, board_path=board_path, result_payload=payload,
                                     title="WayriCAD QuickRLCG — 3D View", profile_badges=badges)
         except Exception as exc:
             wx.MessageBox(str(exc), "WayriCAD QuickRLCG 3D View", wx.OK | wx.ICON_ERROR, self)
@@ -412,6 +472,11 @@ class TraceFrame(wx.Frame):
 
     def _show(self, result: PathMeasurement) -> None:
         self.export_button.Enable()
+        skew_mm = None
+        if self.mate_result:
+            skew_mm = abs(result.length_mm - self.mate_result.length_mm)
+            result.notes.append(f"Pair {result.net_name} + {self.mate_result.net_name}: intra-pair skew {skew_mm:.4f} mm.")
+            result.notes.append("Individual trace Z0 values are single-ended; they cannot establish the pair's odd-mode or differential impedance.")
         self.frequency_panel.set_path(result.as_report())
         self.table.DeleteAllItems()
         for key, value in result.as_dict().items():
@@ -429,8 +494,7 @@ class TraceFrame(wx.Frame):
         index = self.zone_layer.GetSelection()
         selected_zone = self.zone_options[index] if self.mode.GetSelection() == 1 and index != wx.NOT_FOUND else None
         self.route_preview.show_measurement(result, self.mate_result, selected_zone)
-        if self.mate_result:
-            skew_mm = abs(result.length_mm - self.mate_result.length_mm)
+        if self.mate_result and skew_mm is not None:
             extra = (
                 ("Differential mate", f"{self.mate_result.net_name} ({self.mate_result.length_mm:.3f} mm)"),
                 ("Intra-pair skew", f"{skew_mm:.4f} mm"),
@@ -439,8 +503,6 @@ class TraceFrame(wx.Frame):
             )
             for key, value in extra:
                 index = self.table.InsertItem(self.table.GetItemCount(), key); self.table.SetItem(index, 1, str(value))
-            result.notes.append(f"Pair {result.net_name} + {self.mate_result.net_name}: intra-pair skew {skew_mm:.4f} mm.")
-            result.notes.append("Individual trace Z0 values are single-ended; they cannot establish the pair's odd-mode or differential impedance.")
         self._show_model(result)
         self.notes.SetValue("\n".join(result.notes))
         self.Layout()
@@ -529,11 +591,14 @@ class TraceFrame(wx.Frame):
     def export_csv(self, _event: Any) -> None:
         if not self.current:
             wx.MessageBox("Analyze copper first.", "WayriCAD", wx.OK | wx.ICON_INFORMATION); return
-        source=Path(self.board.GetFileName()).resolve()
-        with wx.FileDialog(self, "Export trace measurement", defaultDir=str(source.parent), defaultFile=source.stem+"-trace-rlc.csv", wildcard="CSV files (*.csv)|*.csv", style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT) as dialog:
+        raw_name = self.board.GetFileName() if hasattr(self.board, "GetFileName") else ""
+        source = Path(raw_name).resolve() if raw_name else None
+        default_dir = str(source.parent) if source is not None else ""
+        default_file = (source.stem + "-trace-rlc.csv") if source is not None else "trace-rlc.csv"
+        with wx.FileDialog(self, "Export trace measurement", defaultDir=default_dir, defaultFile=default_file, wildcard="CSV files (*.csv)|*.csv", style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT) as dialog:
             if dialog.ShowModal() != wx.ID_OK: return
             target=Path(dialog.GetPath()).resolve()
-            if target==source or target.suffix.lower()!=".csv":
+            if (source is not None and target==source) or target.suffix.lower()!=".csv":
                 wx.MessageBox("Choose a separate .csv report.", "Export", parent=self); return
             row = self.current.as_dict()
             try:
