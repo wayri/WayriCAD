@@ -19,9 +19,9 @@ import subprocess
 import sys
 import uuid
 
-# Ensure repository root is importable when launched directly from antigravity_plugin/
+# Ensure repository root is importable when launched directly from integrations/antigravity/
 _HERE = Path(__file__).resolve()
-for _cand in (_HERE.parents[2], _HERE.parents[1]):
+for _cand in (_HERE.parents[3], _HERE.parents[2], _HERE.parents[1]):
     if (_cand / "wayricad_runtime").is_dir() and str(_cand) not in sys.path:
         sys.path.insert(0, str(_cand))
 

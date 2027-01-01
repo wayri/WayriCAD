@@ -8,7 +8,7 @@ import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGIN_DIR = ROOT / "antigravity_plugin"
+PLUGIN_DIR = ROOT / "integrations" / "antigravity"
 SERVER_PY = PLUGIN_DIR / "mcp_server" / "server.py"
 ALLOWED_MANIFEST_KEYS = {
     "name", "description", "logo", "suggestedPrompts", "displayName",

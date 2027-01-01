@@ -2,7 +2,7 @@
 
 ## Highlights
 
-- **Official Antigravity Plugin (`antigravity_plugin/`)**:
+- **Official Antigravity Plugin (`integrations/antigravity/`)**:
   - Ships a zero-dependency stdio MCP server (`wayricad_mcp`) exposing **18 tools** across the Quick Suite (`QuickTherm` steady + transient RC, `Quick PI` DC + coupled electrothermal, `Quick SI`, `Quick RLGC`, `Quick Magnetics`, `Heater Designer`), Manufacturing Readiness, Constraint Studio protocol detection, BOM Studio review, Portable Web Export, allowlisted CLI runners, and read-only `.kicad_pcb` inspection.
   - Includes **4 focused skills** (`wayricad-quick-suite`, `wayricad-bom-and-constraints`, `wayricad-layout-and-mechanical`, `wayricad-systems-and-export`), always-on operating rules (`rules/AGENTS.md`), and the offline interactive **WayriCAD 3D HUD** MCP App (`ui://wayricad/inspector.html`).
 - **Unified Dark 3D HUD & Preset-First Runtime (`wayricad_runtime/`)**:
