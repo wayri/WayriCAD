@@ -68,6 +68,7 @@ class AntigravityPluginTests(unittest.TestCase):
             [sys.executable, str(SERVER_PY)],
             input=stdin_data,
             text=True,
+            encoding="utf-8",
             capture_output=True,
             timeout=45,
             check=True,

@@ -1064,6 +1064,10 @@ def handle_request(req: dict) -> dict | None:
 
 
 def main() -> None:
+    if hasattr(sys.stdin, "reconfigure"):
+        sys.stdin.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     for raw in sys.stdin:
         line = raw.strip()
         if not line:
@@ -1074,7 +1078,7 @@ def main() -> None:
             continue
         resp = handle_request(req)
         if resp is not None:
-            sys.stdout.write(json.dumps(resp, ensure_ascii=False) + "\n")
+            sys.stdout.write(json.dumps(resp, ensure_ascii=True) + "\n")
             sys.stdout.flush()
 
 
