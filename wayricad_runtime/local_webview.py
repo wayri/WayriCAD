@@ -52,3 +52,51 @@ def try_new_webview(parent, **kwargs):
         advice = ('Install Microsoft Edge WebView2 Runtime.' if sys.platform == 'win32'
                   else 'Install your system wxPython WebKit browser runtime.')
         return None, 'Native visual preview unavailable. '+advice+' Tables and exports remain available. '+str(exc)
+
+
+class LocalHtmlServer:
+    """Serve large self-contained HTML documents over 127.0.0.1 to avoid WebView2 SetPage limits."""
+
+    def __init__(self, html_text: str):
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        self._lock = threading.Lock()
+        self._body = html_text.encode('utf-8')
+        self._rev = 0
+        owner = self
+
+        class _Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                with owner._lock:
+                    data = owner._body
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html; charset=utf-8')
+                self.send_header('Content-Length', str(len(data)))
+                self.send_header('Cache-Control', 'no-store')
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, _fmt, *_args):
+                return
+
+        self._server = ThreadingHTTPServer(('127.0.0.1', 0), _Handler)
+        self._port = self._server.server_address[1]
+        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+        self._thread.start()
+
+    @property
+    def url(self) -> str:
+        return f'http://127.0.0.1:{self._port}/?v={self._rev}'
+
+    def update(self, html_text: str) -> str:
+        with self._lock:
+            self._body = html_text.encode('utf-8')
+            self._rev += 1
+            rev = self._rev
+        return f'http://127.0.0.1:{self._port}/?v={rev}'
+
+    def close(self) -> None:
+        try:
+            self._server.shutdown()
+            self._server.server_close()
+        except Exception:
+            pass

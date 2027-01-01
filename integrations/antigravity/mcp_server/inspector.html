@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>WayriCAD 3D HUD</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: rgba(15, 23, 42, 0.86);
+    --border: rgba(148, 163, 184, 0.24);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --hot: #fb923c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font-sans, system-ui, -apple-system, Segoe UI, sans-serif); }
+  #viewport { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #viewport:active { cursor: grabbing; }
+  .topbar {
+    position: fixed; top: 10px; left: 10px; right: 10px; z-index: 10;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 6px 10px; backdrop-filter: blur(10px);
+  }
+  .brand { font-weight: 700; font-size: 12px; letter-spacing: 0.08em; color: var(--accent); }
+  .subtitle { font-size: 11.5px; color: var(--muted); margin-right: auto; }
+  .btn, select {
+    background: rgba(30, 41, 59, 0.92); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 7px; font-size: 11px; cursor: pointer;
+  }
+  .btn:hover, select:hover { border-color: var(--accent); }
+  .btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); }
+  .hud-card {
+    position: fixed; top: 56px; left: 10px; z-index: 10; width: 252px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; backdrop-filter: blur(10px); font-size: 11.5px; line-height: 1.48;
+  }
+  .hud-peak { font-size: 18px; font-weight: 700; color: #38bdf8; margin-bottom: 4px; }
+  .hud-line { color: #cbd5e1; }
+  .hud-note { margin-top: 6px; font-size: 10.5px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 5px; }
+  .layers-card {
+    position: fixed; top: 56px; right: 10px; z-index: 10; width: 158px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 10px; backdrop-filter: blur(10px); font-size: 11px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .layers-title { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+  .layers-card label { display: flex; align-items: center; gap: 6px; cursor: pointer; color: #cbd5e1; }
+  .probe-pill {
+    position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 10;
+    background: var(--panel); border: 1px solid var(--accent); border-radius: 999px;
+    padding: 4px 12px; font-size: 11px; color: #e0f2fe; display: none;
+  }
+  .legend {
+    position: fixed; bottom: 12px; left: 10px; z-index: 10; width: 218px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 10px; font-size: 11px;
+  }
+  .cbar { height: 10px; border-radius: 5px; margin: 5px 0 3px; }
+  .cbar-ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+  .scrubber {
+    position: fixed; bottom: 12px; left: 238px; right: 10px; z-index: 10;
+    display: none; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px;
+    font-size: 11px;
+  }
+  .scrubber.visible { display: flex; }
+  .scrubber input[type=range] { flex: 1; accent-color: var(--accent); }
+  #sparkline { width: 92px; height: 24px; background: rgba(15,23,42,0.7); border: 1px solid var(--border); border-radius: 4px; }
+  .empty {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 8px; pointer-events: none; color: var(--muted); font-size: 13px; padding: 24px;
+  }
+</style>
+</head>
+<body>
+<canvas id="viewport"></canvas>
+
+<div class="topbar">
+  <span class="brand" id="toolBrand">WAYRICAD 3D HUD</span>
+  <span class="subtitle" id="toolSub">Ready Â· offline MCP App</span>
+  <select id="fieldSelect" title="Active field"></select>
+  <select id="paletteSelect" title="Color palette">
+    <option value="inferno">Inferno</option>
+    <option value="viridis">Viridis</option>
+    <option value="plasma">Plasma</option>
+    <option value="turbo">Turbo</option>
+  </select>
+  <select id="depthSelect" title="Depth exaggeration">
+    <option value="1">Depth 1x</option>
+    <option value="2" selected>Depth 2x</option>
+    <option value="5">Depth 5x</option>
+    <option value="10">Depth 10x</option>
+  </select>
+  <button class="btn active" id="btnIso">Iso</button>
+  <button class="btn" id="btnTop">Top</button>
+  <button class="btn" id="btnSide">Side</button>
+  <button class="btn" id="btnFit">Fit</button>
+</div>
+
+<div class="probe-pill" id="probePill"></div>
+
+<div class="hud-card" id="hudCard">
+  <div class="hud-peak" id="hudPeak">Waiting for solve</div>
+  <div id="hudLines"></div>
+  <div class="hud-note" id="hudNote">Run any WayriCAD Quick Suite tool to visualize thermal, PI, SI, RLGC, magnetics, or heater results offline.</div>
+</div>
+
+<div class="layers-card">
+  <div class="layers-title">DISPLAY &amp; FEATURES</div>
+  <label><input type="checkbox" id="chkContours" checked/> Iso-contours</label>
+  <label><input type="checkbox" id="chkParts" checked/> 3D Parts</label>
+  <label><input type="checkbox" id="chkLabels" checked/> Part labels</label>
+  <label><input type="checkbox" id="chkAirSlice" checked/> AirSlice plume</label>
+  <label><input type="checkbox" id="chkGrid" checked/> Floor grid</label>
+</div>
+
+<div class="legend" id="legendBox">
+  <div id="legendTitle">Field Scale</div>
+  <div class="cbar" id="cbar"></div>
+  <div class="cbar-ticks"><span id="tickMin">0</span><span id="tickMid">0.5</span><span id="tickMax">1</span></div>
+</div>
+
+<div class="scrubber" id="scrubber">
+  <button class="btn" id="btnPlay">Play</button>
+  <span id="frameLabel">t = 0.00 s</span>
+  <input type="range" id="frameSlider" min="0" max="0" value="0"/>
+  <canvas id="sparkline" width="92" height="24"></canvas>
+</div>
+
+<div class="empty" id="emptyState">
+  <div style="font-size:16px;font-weight:600;color:#e2e8f0">WayriCAD Offline 3D HUD</div>
+  <div>Run any Quick Suite MCP tool (QuickTherm, Transient RC, Quick PI, Electrothermal, Quick SI, Quick RLGC, Quick Magnetics, Heater Designer) and open 3D HUD.</div>
+</div>
+
+<script>
+(() => {
+  const PALETTES = {
+    inferno: [[10,8,34],[78,18,107],[158,41,99],[228,90,49],[252,186,49],[252,255,164]],
+    viridis: [[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]],
+    plasma:  [[13,8,135],[126,3,168],[204,71,120],[248,149,64],[240,249,33]],
+    turbo:   [[48,18,59],[62,155,254],[70,248,132],[225,221,55],[239,91,18],[122,4,3]],
+  };
+  function colorAt(palName, t) {
+    const stops = PALETTES[palName] || PALETTES.inferno;
+    const c = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+    const i = Math.min(stops.length - 2, Math.floor(c));
+    const f = c - i;
+    const a = stops[i], b = stops[i + 1];
+    return `rgb(${Math.round(a[0]+(b[0]-a[0])*f)},${Math.round(a[1]+(b[1]-a[1])*f)},${Math.round(a[2]+(b[2]-a[2])*f)})`;
+  }
+  function cssGradient(palName) {
+    const stops = PALETTES[palName] || PALETTES.inferno;
+    return `linear-gradient(90deg, ${stops.map(s => `rgb(${s[0]},${s[1]},${s[2]})`).join(',')})`;
+  }
+
+  const canvas = document.getElementById('viewport');
+  const ctx = canvas.getContext('2d');
+  const spark = document.getElementById('sparkline');
+  const sctx = spark.getContext('2d');
+  let scene = null;
+  let fieldIdx = 0, frameIdx = 0, playing = false, timer = null;
+  let palette = 'inferno', depthScale = 2.0;
+  let yaw = -0.68, pitch = 0.62, zoom = 1.0, panX = 0, panY = 0;
+  let dragging = false, lastX = 0, lastY = 0, panMode = false;
+
+  function resize() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+    canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    render();
+  }
+  window.addEventListener('resize', resize);
+
+  canvas.addEventListener('mousedown', (e) => {
+    dragging = true; panMode = e.shiftKey || e.button === 2;
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  window.addEventListener('mouseup', () => { dragging = false; });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (panMode) { panX += dx; panY += dy; }
+    else { yaw += dx * 0.008; pitch = Math.max(0.05, Math.min(1.55, pitch + dy * 0.008)); }
+    render();
+  });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoom = Math.max(0.35, Math.min(5.0, zoom * (e.deltaY > 0 ? 0.9 : 1.11)));
+    render();
+  }, { passive: false });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  document.getElementById('btnIso').onclick = () => { yaw = -0.68; pitch = 0.62; render(); };
+  document.getElementById('btnTop').onclick = () => { yaw = 0.0; pitch = 1.54; render(); };
+  document.getElementById('btnSide').onclick = () => { yaw = 0.0; pitch = 0.12; render(); };
+  document.getElementById('btnFit').onclick = () => { zoom = 1.0; panX = 0; panY = 0; render(); };
+  document.getElementById('paletteSelect').onchange = (e) => { palette = e.target.value; updateLegend(); render(); };
+  document.getElementById('depthSelect').onchange = (e) => { depthScale = parseFloat(e.target.value) || 2.0; render(); };
+  document.getElementById('fieldSelect').onchange = (e) => { fieldIdx = parseInt(e.target.value, 10) || 0; updateLegend(); render(); };
+  ['chkContours','chkParts','chkLabels','chkAirSlice','chkGrid'].forEach(id => {
+    document.getElementById(id).onchange = () => render();
+  });
+  document.getElementById('frameSlider').oninput = (e) => { frameIdx = parseInt(e.target.value, 10) || 0; updateHud(); drawSparkline(); render(); };
+  document.getElementById('btnPlay').onclick = () => {
+    playing = !playing;
+    document.getElementById('btnPlay').textContent = playing ? 'Pause' : 'Play';
+    if (playing && scene && scene.frames && scene.frames.length > 1) {
+      timer = setInterval(() => {
+        frameIdx = (frameIdx + 1) % scene.frames.length;
+        document.getElementById('frameSlider').value = String(frameIdx);
+        updateHud(); drawSparkline(); render();
+      }, 380);
+    } else if (timer) { clearInterval(timer); timer = null; }
+  };
+
+  function fieldBounds(field) {
+    let mn = Infinity, mx = -Infinity;
+    if (!field) return [0, 1];
+    if (field.kind === 'grid') {
+      const vals = (scene.frames && scene.frames[frameIdx] && scene.frames[frameIdx].values) || field.values || [];
+      for (const row of vals) for (const v of row) if (typeof v === 'number' && isFinite(v)) { if (v < mn) mn = v; if (v > mx) mx = v; }
+    } else if (field.kind === 'trimesh') {
+      const arr = field.vertex_values || field.cell_values || [];
+      for (const v of arr) if (typeof v === 'number' && isFinite(v)) { if (v < mn) mn = v; if (v > mx) mx = v; }
+    } else if (field.kind === 'segments') {
+      for (const s of field.segments || []) if (typeof s.v === 'number' && isFinite(s.v)) { if (s.v < mn) mn = s.v; if (s.v > mx) mx = s.v; }
+    }
+    if (!isFinite(mn) || !isFinite(mx) || mx <= mn) return [0, 1];
+    return [mn, mx];
+  }
+
+  function drawSparkline() {
+    sctx.clearRect(0, 0, spark.width, spark.height);
+    if (!scene || !scene.frames || scene.frames.length < 2) return;
+    const peaks = scene.frames.map(f => typeof f.peak === 'number' ? f.peak : 0);
+    const mn = Math.min(...peaks), mx = Math.max(...peaks), span = mx > mn ? mx - mn : 1;
+    sctx.beginPath();
+    peaks.forEach((v, i) => {
+      const x = 3 + (spark.width - 6) * (i / (peaks.length - 1));
+      const y = spark.height - 3 - (spark.height - 6) * ((v - mn) / span);
+      if (i === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+    });
+    sctx.strokeStyle = '#38bdf8'; sctx.lineWidth = 1.6; sctx.stroke();
+    const cx = 3 + (spark.width - 6) * (frameIdx / (peaks.length - 1));
+    const cy = spark.height - 3 - (spark.height - 6) * ((peaks[frameIdx] - mn) / span);
+    sctx.beginPath(); sctx.arc(cx, cy, 2.8, 0, Math.PI * 2); sctx.fillStyle = '#fb923c'; sctx.fill();
+  }
+
+  function updateLegend() {
+    document.getElementById('cbar').style.background = cssGradient(palette);
+    const f = scene && scene.fields && scene.fields[fieldIdx];
+    const [mn, mx] = fieldBounds(f);
+    document.getElementById('legendTitle').textContent = f ? `${f.name} (${f.source_cells || ''})` : 'Field Scale';
+    document.getElementById('tickMin').textContent = mn.toFixed(2);
+    document.getElementById('tickMid').textContent = ((mn + mx) * 0.5).toFixed(2);
+    document.getElementById('tickMax').textContent = mx.toFixed(2);
+  }
+
+  function updateHud() {
+    if (!scene) return;
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('toolBrand').textContent = scene.tool || 'WAYRICAD';
+    document.getElementById('toolSub').textContent = scene.subtitle || '3D HUD';
+    const f = scene.fields && scene.fields[fieldIdx];
+    const [mn, mx] = fieldBounds(f);
+    const unit = (f && f.unit) || scene.unit || '';
+    const fr = scene.frames && scene.frames[frameIdx];
+    document.getElementById('hudPeak').textContent = fr && typeof fr.peak === 'number'
+      ? `${fr.peak.toFixed(2)} ${unit} peak`
+      : (f ? `${mx.toFixed(3)} ${unit}` : (scene.title || 'Loaded'));
+    const lines = [...(scene.summary || [])];
+    if (fr && fr.label) {
+      lines.unshift(`Frame ${frameIdx + 1}/${scene.frames.length} Â· ${fr.label}`);
+      document.getElementById('frameLabel').textContent = fr.label;
+    }
+    document.getElementById('hudLines').innerHTML = lines.slice(0, 7).map(l => `<div class="hud-line">${String(l).replace(/</g,'&lt;')}</div>`).join('');
+    document.getElementById('hudNote').textContent = scene.note || 'Offline WayriCAD 3D HUD';
+    updateLegend();
+  }
+
+  function loadScene(nextScene) {
+    if (!nextScene || typeof nextScene !== 'object') return;
+    scene = nextScene;
+    fieldIdx = 0; frameIdx = 0;
+    palette = scene.palette || 'inferno';
+    document.getElementById('paletteSelect').value = palette;
+    const sel = document.getElementById('fieldSelect');
+    sel.innerHTML = '';
+    (scene.fields || []).forEach((f, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx); opt.textContent = f.name || `Field ${idx+1}`;
+      sel.appendChild(opt);
+    });
+    const scrub = document.getElementById('scrubber');
+    if (scene.frames && scene.frames.length > 1) {
+      scrub.classList.add('visible');
+      const sl = document.getElementById('frameSlider');
+      sl.max = String(scene.frames.length - 1);
+      sl.value = String(scene.frames.length - 1);
+      frameIdx = scene.frames.length - 1;
+      drawSparkline();
+    } else {
+      scrub.classList.remove('visible');
+    }
+    updateHud();
+    render();
+  }
+
+  function render() {
+    const W = window.innerWidth, H = window.innerHeight;
+    ctx.clearRect(0, 0, W, H);
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 30, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    bg.addColorStop(0, '#132038'); bg.addColorStop(1, '#070b14');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    if (!scene || !scene.outline || scene.outline.length < 3) return;
+
+    const xs = scene.outline.map(p => p[0]), ys = scene.outline.map(p => p[1]);
+    const xMin = Math.min(...xs), xMax = Math.max(...xs), yMin = Math.min(...ys), yMax = Math.max(...ys);
+    const cx = (xMin + xMax) * 0.5, cy = (yMin + yMax) * 0.5;
+    const span = Math.max(10, Math.hypot(xMax - xMin, yMax - yMin));
+    const scale = (Math.min(W, H) * 0.60 / span) * zoom;
+    const cosY = Math.cos(yaw), sinY = Math.sin(yaw), cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+
+    function proj(x, y, z) {
+      const dx = x - cx, dy = y - cy, dz = (z || 0) * depthScale;
+      const rx = dx * cosY - dy * sinY;
+      const ry = dx * sinY + dy * cosY;
+      const sy = ry * sinP - dz * cosP;
+      return [W * 0.5 + panX + rx * scale, H * 0.54 + panY + sy * scale];
+    }
+
+    // Subtle floor grid
+    if (document.getElementById('chkGrid').checked) {
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)'; ctx.lineWidth = 1;
+      const step = Math.max(5, Math.round(span / 10));
+      for (let gx = xMin - step * 2; gx <= xMax + step * 2; gx += step) {
+        const a = proj(gx, yMin - step * 2, 0), b = proj(gx, yMax + step * 2, 0);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+      for (let gy = yMin - step * 2; gy <= yMax + step * 2; gy += step) {
+        const a = proj(xMin - step * 2, gy, 0), b = proj(xMax + step * 2, gy, 0);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+    }
+
+    // Board rim
+    ctx.beginPath();
+    scene.outline.forEach((p, i) => {
+      const [sx, sy] = proj(p[0], p[1], 0);
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    });
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6; ctx.stroke();
+
+    const f = scene.fields && scene.fields[fieldIdx];
+    const [mn, mx] = fieldBounds(f);
+    const inv = mx > mn ? 1 / (mx - mn) : 0;
+    const showContours = document.getElementById('chkContours').checked;
+
+    if (f && f.kind === 'grid') {
+      const vals = (scene.frames && scene.frames[frameIdx] && scene.frames[frameIdx].values) || f.values || [];
+      const gx = f.xs || [], gy = f.ys || [];
+      for (let j = 0; j < vals.length - 1; j++) {
+        for (let i = 0; i < (vals[j] || []).length - 1; i++) {
+          const v = vals[j][i];
+          if (typeof v !== 'number') continue;
+          const p0 = proj(gx[i], gy[j], f.z || 1.6);
+          const p1 = proj(gx[i+1], gy[j], f.z || 1.6);
+          const p2 = proj(gx[i+1], gy[j+1], f.z || 1.6);
+          const p3 = proj(gx[i], gy[j+1], f.z || 1.6);
+          ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.closePath();
+          ctx.fillStyle = colorAt(palette, (v - mn) * inv);
+          ctx.fill();
+          if (showContours) {
+            const b0 = Math.floor(((v - mn) * inv) * 8);
+            const vr = vals[j][i+1];
+            const vb = vals[j+1] && vals[j+1][i];
+            if ((typeof vr === 'number' && Math.floor(((vr - mn) * inv) * 8) !== b0) ||
+                (typeof vb === 'number' && Math.floor(((vb - mn) * inv) * 8) !== b0)) {
+              ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 0.7; ctx.stroke();
+            }
+          }
+        }
+      }
+      // AirSlice vertical plume curtain for thermal scenes
+      if (scene.air_slice_supported && document.getElementById('chkAirSlice').checked && vals.length > 2) {
+        const midJ = Math.floor(vals.length / 2);
+        const yMid = gy[midJ];
+        const zBase = f.z || 1.6;
+        const plumeH = Math.max(8, span * 0.14);
+        const c0 = proj(xMin, yMid, zBase), c1 = proj(xMax, yMid, zBase), c2 = proj(xMax, yMid, zBase + plumeH), c3 = proj(xMin, yMid, zBase + plumeH);
+        const grad = ctx.createLinearGradient(c0[0], c0[1], c3[0], c3[1]);
+        grad.addColorStop(0, 'rgba(251, 146, 60, 0.24)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0.03)');
+        ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(c1[0], c1[1]); ctx.lineTo(c2[0], c2[1]); ctx.lineTo(c3[0], c3[1]); ctx.closePath();
+        ctx.fillStyle = grad; ctx.fill();
+        ctx.strokeStyle = 'rgba(168, 85, 247, 0.48)'; ctx.lineWidth = 1.0; ctx.stroke();
+      }
+    } else if (f && f.kind === 'trimesh') {
+      const pts = f.points || [], tris = f.triangles || [];
+      const vvals = f.vertex_values, cvals = f.cell_values;
+      for (let ti = 0; ti < tris.length; ti++) {
+        const [a, b, c] = tris[ti];
+        const v = cvals ? cvals[ti] : ((vvals[a] + vvals[b] + vvals[c]) / 3);
+        const p0 = proj(pts[a][0], pts[a][1], f.z || 1.6);
+        const p1 = proj(pts[b][0], pts[b][1], f.z || 1.6);
+        const p2 = proj(pts[c][0], pts[c][1], f.z || 1.6);
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.closePath();
+        ctx.fillStyle = colorAt(palette, (v - mn) * inv);
+        ctx.fill();
+      }
+    } else if (f && f.kind === 'segments') {
+      ctx.lineCap = 'round';
+      for (const s of f.segments || []) {
+        const p0 = proj(s.a[0], s.a[1], s.a[2] || 1.6);
+        const p1 = proj(s.b[0], s.b[1], s.b[2] || 1.6);
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
+        ctx.strokeStyle = colorAt(palette, (s.v - mn) * inv);
+        ctx.lineWidth = Math.max(2.2, 0.35 * scale);
+        ctx.stroke();
+      }
+    }
+
+    // 3D beveled part footprints + optional labels
+    if (document.getElementById('chkParts').checked) {
+      const showLabels = document.getElementById('chkLabels').checked;
+      for (const part of (scene.parts || []).slice(0, 80)) {
+        const hw = (part.w || 4) * 0.5, hh = (part.h || 4) * 0.5, z0 = scene.thickness_mm || 1.6, z1 = z0 + (part.z || 1.4);
+        const top = [
+          proj(part.x - hw, part.y - hh, z1),
+          proj(part.x + hw, part.y - hh, z1),
+          proj(part.x + hw, part.y + hh, z1),
+          proj(part.x - hw, part.y + hh, z1),
+        ];
+        ctx.beginPath(); top.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.16)';
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.78)'; ctx.lineWidth = 1.0;
+        ctx.fill(); ctx.stroke();
+        if (showLabels && part.ref) {
+          const c = proj(part.x, part.y, z1 + 0.6);
+          ctx.font = '600 10px system-ui, sans-serif';
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillText(part.ref, c[0] - 8, c[1] - 4);
+        }
+      }
+    }
+  }
+
+  // SEP-1865 MCP Apps postMessage handshake (offline, zero CDN)
+  let rpcId = 1;
+  function sendRpc(msg) { try { window.parent.postMessage(msg, '*'); } catch (_) {} }
+  window.addEventListener('message', (event) => {
+    const msg = event.data;
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.method === 'ui/notifications/tool-result' && msg.params) {
+      const sc = msg.params.structuredContent || msg.params;
+      if (sc && sc.scene) loadScene(sc.scene);
+    } else if (msg.id && msg.result && msg.result.hostContext) {
+      sendRpc({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} });
+    }
+  });
+  sendRpc({
+    jsonrpc: '2.0',
+    id: rpcId++,
+    method: 'ui/initialize',
+    params: {
+      appInfo: { name: 'WayriCAD 3D HUD', version: '5.6.0' },
+      appCapabilities: {},
+      protocolVersion: '2026-01-26',
+    },
+  });
+  resize();
+})();
+</script>
+</body>
+</html>

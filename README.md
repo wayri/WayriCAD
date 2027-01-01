@@ -42,7 +42,7 @@ WayriCAD separates usable KiCad 10 plugins from experimental/testing packages an
 ## Architecture & validation
 
 - **Analytical verification:** Run `python -m quick_pi_plugin.cli --verify` locally to check DC resistance, current conservation, energy balance, and annulus mesh convergence against closed-form solutions — see [VALIDATION.md](VALIDATION.md) for recorded `v5.5.0` results.
-- **Methods & audits:** Formulation boundaries, solver references, and dated validation records live in [docs/METHODS_AND_RESEARCH.md](docs/METHODS_AND_RESEARCH.md), [docs/PI_REFERENCE_BENCHMARKS.md](docs/PI_REFERENCE_BENCHMARKS.md), and [docs/audits/](docs/audits/).
+- **Methods & audits:** Formulation boundaries, solver references, and dated validation records live in [docs/METHODS_AND_RESEARCH.md](docs/METHODS_AND_RESEARCH.md), [docs/PI_REFERENCE_BENCHMARKS.md](docs/PI_REFERENCE_BENCHMARKS.md), [VALIDATION.md](VALIDATION.md), and `docs/audits/`.
 - **Continuous integration:** Automated checks run on `develop` via [GitHub Actions](https://github.com/wayri/WayriCAD/actions/workflows/ci.yml); interactive browser result previews are hosted at [wayri.github.io/assets/demos/wayricad-results.html](https://wayri.github.io/assets/demos/wayricad-results.html).
 
 ---

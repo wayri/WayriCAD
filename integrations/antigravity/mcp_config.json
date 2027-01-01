@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "wayricad_mcp": {
+      "command": "python",
+      "args": [
+        "${PLUGIN_ROOT}/mcp_server/server.py"
+      ],
+      "env": {
+        "PYTHONUTF8": "1"
+      }
+    }
+  }
+}
