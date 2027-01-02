@@ -296,6 +296,19 @@ def extract_scene_data(
                     "power_w": _finite(comp.get("power_w")),
                 })
 
+        if tn.get("fem_mesh") and tn["fem_mesh"].get("points_mm") and tn["fem_mesh"].get("triangles"):
+            fm = tn["fem_mesh"]
+            fields.append({
+                "kind": "trimesh",
+                "name": "Gmsh Conformal FEM (°C)",
+                "unit": "°C",
+                "z": thickness,
+                "points": fm["points_mm"],
+                "triangles": fm["triangles"],
+                "vertex_values": fm.get("vertex_temperatures_c") or [],
+                "component_3d_meshes": tn.get("component_3d_meshes") or [],
+                "source_cells": f"{len(fm['triangles'])} Gmsh tri",
+            })
         if tn.get("board_field"):
             f = _grid_to_field(tn["board_field"], "Board temperature", "°C", z=thickness)
             if f:

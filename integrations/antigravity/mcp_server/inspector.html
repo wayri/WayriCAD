@@ -190,7 +190,7 @@
     const dx = e.clientX - lastX, dy = e.clientY - lastY;
     lastX = e.clientX; lastY = e.clientY;
     if (panMode) { panX += dx; panY += dy; }
-    else { yaw += dx * 0.008; pitch = Math.max(0.05, Math.min(1.55, pitch + dy * 0.008)); }
+    else { yaw -= dx * 0.008; pitch = Math.max(0.05, Math.min(1.55, pitch + dy * 0.008)); }
     render();
   });
   canvas.addEventListener('wheel', (e) => {
@@ -421,8 +421,13 @@
     } else if (f && f.kind === 'trimesh') {
       const pts = f.points || [], tris = f.triangles || [];
       const vvals = f.vertex_values, cvals = f.cell_values;
+      const cutX = xMin + (xMax - xMin) * sliceFrac;
+      const cutY = yMin + (yMax - yMin) * sliceFrac;
       for (let ti = 0; ti < tris.length; ti++) {
         const [a, b, c] = tris[ti];
+        const mxTri = (pts[a][0] + pts[b][0] + pts[c][0]) / 3;
+        const myTri = (pts[a][1] + pts[b][1] + pts[c][1]) / 3;
+        if ((sliceAxis === 'x' && mxTri > cutX) || (sliceAxis === 'y' && myTri > cutY)) continue;
         const v = cvals ? cvals[ti] : ((vvals[a] + vvals[b] + vvals[c]) / 3);
         const p0 = proj(pts[a][0], pts[a][1], f.z || 1.6);
         const p1 = proj(pts[b][0], pts[b][1], f.z || 1.6);
@@ -430,6 +435,23 @@
         ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.closePath();
         ctx.fillStyle = colorAt(palette, (v - mn) * inv);
         ctx.fill();
+      }
+      // Render 3D Gmsh-meshed component tetrahedral exterior surfaces colored by 3D temperature
+      if (document.getElementById('chkParts').checked && Array.isArray(f.component_3d_meshes)) {
+        for (const cm of f.component_3d_meshes) {
+          const cpts = cm.points_mm || [], ctris = cm.surface_triangles || [], ctemps = cm.vertex_temperatures_c || [];
+          for (let ti = 0; ti < ctris.length; ti++) {
+            const [a, b, c] = ctris[ti];
+            const v = (ctemps[a] + ctemps[b] + ctemps[c]) / 3;
+            const p0 = proj(cpts[a][0], cpts[a][1], cpts[a][2]);
+            const p1 = proj(cpts[b][0], cpts[b][1], cpts[b][2]);
+            const p2 = proj(cpts[c][0], cpts[c][1], cpts[c][2]);
+            ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.closePath();
+            ctx.fillStyle = colorAt(palette, (v - mn) * inv);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 0.4; ctx.stroke();
+          }
+        }
       }
     } else if (f && f.kind === 'segments') {
       ctx.lineCap = 'round';
