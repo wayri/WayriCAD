@@ -1,7 +1,7 @@
 {
   "name": "wayricad",
   "displayName": "WayriCAD for KiCad",
-  "version": "5.6.0",
+  "version": "5.7.0",
   "description": "Full WayriCAD KiCad suite in Antigravity: Quick Suite solvers (QuickTherm + Transient, Quick PI + Electrothermal, Quick SI, Quick RLGC, Quick Magnetics, Heater Designer), DFM/BOM/Constraints, layout/system CLIs, and an offline interactive 3D HUD.",
   "logo": "assets/logo.svg",
   "author": {

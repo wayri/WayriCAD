@@ -54,6 +54,7 @@ class QuickThermFrame(wx.Frame):
         self.manual_values = {}
         self.manual_temperature_limits = {}
         self.virtual_heatsinks = {}
+        self._auto_joule_rails = []
         self.therm_probe_definitions = []
         self.therm_probe_mode = False
         self._thermal_default_view = True
@@ -86,7 +87,9 @@ class QuickThermFrame(wx.Frame):
         for label,handler,tip,art in (
                 ('Components',self.on_manual_setup,'Review included parts, power and temperature limits',wx.ART_LIST_VIEW),
                 ('Use PCB parts',self._setup_from_pcb,'Use the exact selected footprints or pads from the originating PCB Editor as the component scope',wx.ART_FIND),
+                ('Auto Joule',self._on_auto_joule,'1-click & forget copper I²R Joule heating: auto-discover power rails and couple Quick PI losses directly',wx.ART_EXECUTABLE_FILE),
                 ('Run',self.on_quick_therm,'Run the current thermal setup; missing inputs are explained before solving',wx.ART_GO_FORWARD),
+                ('3D HUD',self._on_open_3d_hud,'Open the unified dark 3D HUD with cross-section slicing, iso-contours, AirSlice plume, and transient playback',wx.ART_REPORT_VIEW),
                 ('Enclosure',self._open_enclosure,'Compare still air and vacuum cooling from the last saved-board run',wx.ART_TIP),
                 ('Files',self._thermal_files,'Save or load setup and complete simulation data',wx.ART_FILE_SAVE)):
             button=wx.Button(self.main_panel,label=label,style=wx.BU_EXACTFIT)
@@ -1573,6 +1576,10 @@ class QuickThermFrame(wx.Frame):
                     if imported.get('package_joule_losses'):
                         settings['package_joule_losses']=imported['package_joule_losses']
                     request['copper_loss_binding']={key:value for key,value in imported.items() if key!='sources'}
+                if getattr(self,'_auto_joule_rails',None):
+                    request['auto_joule_rails']=list(self._auto_joule_rails)
+                    model_index=1
+                    request['thermal_model_kind']='multilayer'
                 if environment=='vacuum':
                     settings.update(board_airflow_m_s=0, sink_airflow_m_s=0, board_h_w_m2k=0, sink_h_w_m2k=0)
                 if environment in ('forced_air','sealed'):
@@ -2473,3 +2480,96 @@ class QuickThermFrame(wx.Frame):
         self._task(lambda:selected_origin_component_ids(self.board_path,
             expected_sha256=self.thermal_bundle.get('source_sha256'),launch_context=self._origin_context),
             lambda ids:self._thermal_apply_selection(ids,from_editor=True,update_table=True))
+
+    def _on_auto_joule(self,event=None):
+        """1-click & forget copper I²R Joule heating setup via auto-discovered power rails."""
+        if self._busy or self._source_dirty:
+            return
+        from .auto_joule import discover_power_rails
+        try:
+            rails=discover_power_rails(self.board_path)
+        except Exception as exc:
+            wx.MessageBox(str(exc),'Auto Joule Heating',wx.OK|wx.ICON_ERROR,self)
+            return
+        if not rails:
+            wx.MessageBox('No multi-pad power rails were auto-detected in this saved PCB.',
+                          'Auto Joule Heating',wx.OK|wx.ICON_INFORMATION,self)
+            return
+        dlg=wx.Dialog(self,title='QuickTherm · 1-Click Auto Joule Heating',size=(640,380),
+                      style=wx.DEFAULT_DIALOG_STYLE|wx.RESIZE_BORDER)
+        sizer=wx.BoxSizer(wx.VERTICAL)
+        sizer.Add(wx.StaticText(dlg,label='Select power rails to auto-solve 2.5D DC copper I²R losses during QuickTherm:'),
+                  0,wx.ALL,10)
+        scroll=wx.ScrolledWindow(dlg,style=wx.VSCROLL)
+        scroll.SetScrollRate(0,16)
+        grid=wx.FlexGridSizer(0,4,6,8);grid.AddGrowableCol(1,1)
+        for hdr in ('Use','Rail & Route','Current (A)','Voltage (V)'):
+            lbl=wx.StaticText(scroll,label=hdr)
+            f=lbl.GetFont();f.SetWeight(wx.FONTWEIGHT_BOLD);lbl.SetFont(f)
+            grid.Add(lbl,0,wx.ALIGN_CENTER_VERTICAL)
+        existing={r['net']:r for r in self._auto_joule_rails}
+        controls=[]
+        for row in rails:
+            prev=existing.get(row['net'])
+            chk=wx.CheckBox(scroll);chk.SetValue(bool(prev) or (not existing and len(controls)==0))
+            desc=wx.StaticText(scroll,label=f"{row['net']}  ({row['suggested_source']} → {row['suggested_sink']})")
+            cur=wx.TextCtrl(scroll,value=str(prev['sink_current'] if prev else row['suggested_current_A']),size=(75,-1))
+            volt=wx.TextCtrl(scroll,value=str(prev.get('source_voltage',row['estimated_voltage_V']) if prev else row['estimated_voltage_V']),size=(75,-1))
+            grid.Add(chk,0,wx.ALIGN_CENTER_VERTICAL);grid.Add(desc,1,wx.ALIGN_CENTER_VERTICAL)
+            grid.Add(cur,0,wx.ALIGN_CENTER_VERTICAL);grid.Add(volt,0,wx.ALIGN_CENTER_VERTICAL)
+            controls.append((chk,row,cur,volt))
+        scroll.SetSizer(grid)
+        sizer.Add(scroll,1,wx.EXPAND|wx.LEFT|wx.RIGHT,10)
+        btns=wx.BoxSizer(wx.HORIZONTAL)
+        clear_btn=wx.Button(dlg,label='Clear All')
+        apply_btn=wx.Button(dlg,wx.ID_OK,label='Apply & Run')
+        cancel_btn=wx.Button(dlg,wx.ID_CANCEL,label='Cancel')
+        clear_btn.Bind(wx.EVT_BUTTON,lambda _e:[c[0].SetValue(False) for c in controls])
+        btns.Add(clear_btn,0,wx.RIGHT,8);btns.AddStretchSpacer()
+        btns.Add(cancel_btn,0,wx.RIGHT,8);btns.Add(apply_btn,0)
+        sizer.Add(btns,0,wx.EXPAND|wx.ALL,10)
+        dlg.SetSizer(sizer)
+        res=dlg.ShowModal()
+        selected=[]
+        if res==wx.ID_OK:
+            for chk,row,cur,volt in controls:
+                if not chk.GetValue():
+                    continue
+                try:
+                    c_val=float(cur.GetValue());v_val=float(volt.GetValue())
+                except ValueError:
+                    wx.MessageBox(f"Invalid current/voltage for {row['net']}.",'Auto Joule Heating',wx.OK|wx.ICON_ERROR,dlg)
+                    dlg.Destroy();return
+                selected.append({
+                    'net':row['net'],
+                    'source_terminal':row['suggested_source'],
+                    'sink_terminal':row['suggested_sink'],
+                    'sink_current':c_val,
+                    'source_voltage':v_val,
+                })
+        dlg.Destroy()
+        if res==wx.ID_OK:
+            self._auto_joule_rails=selected
+            if selected:
+                self.status.SetLabel(f"Auto Joule Heating armed for {len(selected)} rail(s); running multilayer QuickTherm…")
+                self.on_quick_therm()
+            else:
+                self.status.SetLabel('Auto Joule Heating cleared.')
+
+    def _on_open_3d_hud(self,event=None):
+        """Open the unified dark 3D HUD with cross-section slicing, contours, and transient playback."""
+        try:
+            from wayricad_runtime.webview_3d import open_3d_analysis_window
+            badges={
+                'Board':Path(self.board_path).name,
+                'Auto Joule':f"{len(self._auto_joule_rails)} rail(s)" if self._auto_joule_rails else 'Off',
+            }
+            open_3d_analysis_window(
+                self,
+                board_path=self.board_path,
+                result_payload=self.thermal_bundle or {},
+                title='WayriCAD QuickTherm — Unified 3D Thermal HUD',
+                profile_badges=badges,
+            )
+        except Exception as exc:
+            wx.MessageBox(str(exc),'WayriCAD 3D HUD',wx.OK|wx.ICON_ERROR,self)

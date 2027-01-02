@@ -27,7 +27,7 @@ for _cand in (_HERE.parents[3], _HERE.parents[2], _HERE.parents[1]):
 
 APP_URI = "ui://wayricad/inspector.html"
 MAX_RESULT_BYTES = 900_000  # stay safely below Antigravity's 1 MiB CallToolResult cap
-SERVER_INFO = {"name": "wayricad_mcp", "version": "5.6.0"}
+SERVER_INFO = {"name": "wayricad_mcp", "version": "5.7.0"}
 
 # In-memory cache of full solver payloads keyed by result_id for 3D HUD rendering
 _RESULTS_CACHE: dict[str, dict] = {}
@@ -42,9 +42,11 @@ THERM_PRESETS = {
 }
 
 THERM_TRANSIENT_PRESETS = {
-    "step_100s": {"duration_s": 100.0, "steps": 21, "ambient_c": 25.0},
-    "pulse_10s": {"duration_s": 10.0, "steps": 21, "ambient_c": 25.0},
-    "soak_600s": {"duration_s": 600.0, "steps": 25, "ambient_c": 25.0},
+    "step_100s": {"kind": "step", "duration_s": 100.0, "timestep_s": 2.0, "ambient_c": 25.0},
+    "pulse_10s": {"kind": "pulse", "duration_s": 25.0, "timestep_s": 0.5, "pulse_start_s": 1.0, "pulse_duration_s": 5.0, "peak_multiplier": 3.0, "base_multiplier": 0.2, "ambient_c": 25.0},
+    "pwm_50pct": {"kind": "pwm", "duration_s": 60.0, "timestep_s": 0.5, "period_s": 10.0, "duty_cycle": 0.5, "peak_multiplier": 2.0, "base_multiplier": 0.1, "ambient_c": 25.0},
+    "mission_boot_burst_sleep": {"kind": "mission", "duration_s": 120.0, "timestep_s": 1.0, "ambient_c": 25.0},
+    "ramp_soak": {"kind": "ramp_soak", "duration_s": 120.0, "timestep_s": 2.0, "ramp_up_s": 20.0, "soak_s": 60.0, "ramp_down_s": 20.0, "peak_multiplier": 1.5, "ambient_c": 25.0},
 }
 
 PI_PRESETS = {
@@ -222,6 +224,25 @@ def _tool_inspect_board(args: dict) -> dict:
     }
 
 
+def _tool_discover_power_rails(args: dict) -> dict:
+    board_path = args.get("board_path")
+    if not board_path:
+        raise ValueError("board_path is required.")
+    path = Path(board_path).resolve()
+    if not path.is_file():
+        raise FileNotFoundError(f"Board file not found: {path}")
+    sha = _sha256_file(path)
+    from quick_therm_plugin.auto_joule import discover_power_rails
+    rails = discover_power_rails(path, max_rails=int(args.get("max_rails", 12)))
+    return {
+        "board_path": str(path),
+        "source_sha256": sha,
+        "rail_count": len(rails),
+        "rails": rails,
+        "read_only": True,
+    }
+
+
 def _tool_quick_therm(args: dict) -> dict:
     preset_name = str(args.get("preset") or "natural_air")
     preset = dict(THERM_PRESETS.get(preset_name, THERM_PRESETS["natural_air"]))
@@ -234,11 +255,12 @@ def _tool_quick_therm(args: dict) -> dict:
     before = _sha256_file(path)
     from quick_therm_plugin.service import execute
     req = {
-        "action": "analyze",
+        "action": "quick_therm",
         "board_path": str(path),
-        "source_sha256": before,
+        "expected_source_sha256": before,
         "environment": args.get("environment", preset["environment"]),
         "ambient_c": float(args.get("ambient_c", preset["ambient_c"])),
+        "input_mode": "manual",
         "manual_values": args.get("manual_values") or {
             ref: {"power_w": float(pw)} for ref, pw in (args.get("power_map") or {}).items()
         },
@@ -247,6 +269,10 @@ def _tool_quick_therm(args: dict) -> dict:
             "sink_airflow_m_s": float(args.get("sink_airflow_m_s", preset.get("sink_airflow_m_s", 0.0))),
         },
     }
+    if args.get("auto_joule_rails"):
+        req["auto_joule_rails"] = list(args["auto_joule_rails"])
+    if args.get("transient_profile"):
+        req["transient_profile"] = dict(args["transient_profile"])
     bundle = execute(req)
     if _sha256_file(path) != before:
         raise RuntimeError("Board changed during QuickTherm read-only solve.")
@@ -261,65 +287,53 @@ def _tool_quick_therm(args: dict) -> dict:
         "ambient_c": req["ambient_c"],
         "coverage": qt.get("coverage"),
         "heat_balance": tn.get("heat_balance"),
+        "auto_joule": bundle.get("auto_joule"),
         "components": qt.get("components", [])[:25],
-        "model_status": "2.5D/multilayer thermal network (no CFD signoff)",
+        "model_status": "2.5D/multilayer thermal network with optional auto-coupled 2.5D Joule heating (no CFD signoff)",
     })
 
 
 def _tool_quick_therm_transient(args: dict) -> dict:
-    preset_name = str(args.get("preset") or "step_100s")
-    preset = dict(THERM_TRANSIENT_PRESETS.get(preset_name, THERM_TRANSIENT_PRESETS["step_100s"]))
-    duration_s = max(0.1, float(args.get("duration_s", preset["duration_s"])))
-    steps = max(3, min(61, int(args.get("steps", preset["steps"]))))
-    ambient_c = float(args.get("ambient_c", preset["ambient_c"]))
+    from quick_therm_plugin.transient_profiles import PROFILE_PRESETS, solve_rc_profile
+    preset_name = str(args.get("preset") or "mission_boot_burst_sleep")
+    profile = dict(PROFILE_PRESETS.get(preset_name, PROFILE_PRESETS["step_100s"]))
+    if isinstance(args.get("profile"), dict):
+        profile.update(args["profile"])
+    if args.get("duration_s") is not None:
+        profile["duration_s"] = float(args["duration_s"])
+    if args.get("timestep_s") is not None:
+        profile["timestep_s"] = float(args["timestep_s"])
+    ambient_c = float(args.get("ambient_c", 25.0))
     raw_comps = args.get("components") or [
-        {"reference": "U1", "step_power_W": 2.0, "r_th_k_per_w": 18.0, "c_th_j_per_k": 1.6}
+        {"reference": "U1", "step_power_W": 2.0, "r_th_k_per_w": 18.0, "c_th_j_per_k": 1.6, "max_temperature_c": 105.0}
     ]
-    times = [round(duration_s * i / (steps - 1), 4) for i in range(steps)]
-    solved_comps = []
-    peak_overall = ambient_c
-    for idx, comp in enumerate(raw_comps):
-        ref = str(comp.get("reference") or f"U{idx + 1}")
-        p_step = float(comp.get("step_power_W", 1.5))
-        r_th = max(0.01, float(comp.get("r_th_k_per_w", 20.0)))
-        c_th = max(0.001, float(comp.get("c_th_j_per_k", 1.5)))
-        t0 = float(comp.get("initial_temperature_c", ambient_c))
-        tau = r_th * c_th
-        t_inf = ambient_c + p_step * r_th
-        temps = [round(t_inf + (t0 - t_inf) * math.exp(-t / tau), 4) for t in times]
-        peak_overall = max(peak_overall, max(temps))
-        solved_comps.append({
-            "reference": ref,
-            "step_power_W": p_step,
-            "r_th_k_per_w": r_th,
-            "c_th_j_per_k": c_th,
-            "time_constant_s": round(tau, 4),
-            "temperature_c": temps,
-            "final_temperature_c": temps[-1],
-            "energy_balance": {"input_J": round(p_step * duration_s, 3)},
-        })
-    payload = {
-        "transient": {
-            "ambient_c": ambient_c,
-            "duration_s": duration_s,
-            "times_s": times,
-            "components": solved_comps,
-        }
-    }
+    payload = solve_rc_profile(raw_comps, profile, ambient_c=ambient_c, max_frames=int(args.get("max_frames", 45)))
+    tr = payload["transient"]
     board_path = args.get("board_path")
-    rid = _store_result("quick_therm_transient", payload, board_path, {"Preset": preset_name, "Ambient (Â°C)": str(ambient_c)})
+    rid = _store_result("quick_therm_transient", payload, board_path, {"Preset": preset_name, "Profile": tr["profile"]["kind"], "Ambient (C)": str(ambient_c)})
     return _bounded_json({
         "result_id": rid,
         "preset": preset_name,
+        "profile_kind": tr["profile"]["kind"],
+        "average_multiplier": tr["profile"]["average_multiplier"],
         "ambient_c": ambient_c,
-        "duration_s": duration_s,
-        "frames": len(times),
-        "peak_temperature_c": round(peak_overall, 3),
+        "duration_s": tr["duration_s"],
+        "frames": len(tr["times_s"]),
+        "peak_temperature_c": tr["peak_temperature_c"],
         "components": [
-            {"reference": c["reference"], "tau_s": c["time_constant_s"], "final_c": c["final_temperature_c"]}
-            for c in solved_comps
+            {
+                "reference": c["reference"],
+                "tau_s": c["time_constant_s"],
+                "peak_c": c["peak_temperature_c"],
+                "time_to_peak_s": c["time_to_peak_s"],
+                "final_c": c["final_temperature_c"],
+                "margin_k": c["margin_k"],
+                "exceeded_duration_s": c["exceeded_duration_s"],
+                "input_J": c["energy_balance"]["input_J"],
+            }
+            for c in tr["components"]
         ],
-        "model_status": "Lumped 1st-order RC transient ODE (spatial plume in 3D HUD is illustrative)",
+        "model_status": "Exact knot-integrated multi-component RC transient mission profile (spatial plume in 3D HUD is illustrative)",
     })
 
 
@@ -721,15 +735,30 @@ TOOLS = [
         },
     },
     {
+        "name": "wayricad_discover_power_rails",
+        "title": "Discover Power Rails for Auto Joule Heating",
+        "description": "Scan a saved .kicad_pcb (read-only) to auto-discover power rails and suggested source/sink pads for 1-click copper Joule heating.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "board_path": {"type": "string"},
+                "max_rails": {"type": "integer", "default": 12},
+            },
+            "required": ["board_path"],
+        },
+    },
+    {
         "name": "wayricad_quick_therm",
-        "title": "Run QuickTherm Steady Analysis",
-        "description": "Run a preset-driven QuickTherm steady-state thermal study on a saved KiCad PCB (read-only).",
+        "title": "Run QuickTherm Thermal Analysis",
+        "description": "Run a preset-driven QuickTherm steady or spatial-transient study with optional 1-click Auto Joule Heating rails (read-only).",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "board_path": {"type": "string"},
                 "preset": {"type": "string", "enum": sorted(THERM_PRESETS.keys())},
                 "power_map": {"type": "object", "additionalProperties": {"type": "number"}},
+                "auto_joule_rails": {"type": "array", "items": {"type": "object"}},
+                "transient_profile": {"type": "object"},
                 "ambient_c": {"type": "number"},
                 "board_airflow_m_s": {"type": "number"},
                 "sink_airflow_m_s": {"type": "number"},
@@ -739,15 +768,16 @@ TOOLS = [
     },
     {
         "name": "wayricad_quick_therm_transient",
-        "title": "Run QuickTherm Transient RC Study",
-        "description": "Solve a lumped RC thermal transient step/pulse/soak study and stream multi-frame results to the 3D HUD scrubber.",
+        "title": "Run QuickTherm Transient Profile Study",
+        "description": "Solve a Step, Surge Pulse, PWM Duty-Cycle, Ramp-Soak, or Multi-Phase Mission Profile transient thermal study with T_Jmax margin analysis and 3D HUD playback.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "preset": {"type": "string", "enum": sorted(THERM_TRANSIENT_PRESETS.keys())},
+                "profile": {"type": "object"},
                 "board_path": {"type": "string"},
                 "duration_s": {"type": "number"},
-                "steps": {"type": "integer"},
+                "timestep_s": {"type": "number"},
                 "ambient_c": {"type": "number"},
                 "components": {"type": "array", "items": {"type": "object"}},
             },
@@ -956,6 +986,7 @@ _HANDLERS = {
     "wayricad_capabilities": _tool_capabilities,
     "wayricad_list_presets": _tool_list_presets,
     "wayricad_inspect_board": _tool_inspect_board,
+    "wayricad_discover_power_rails": _tool_discover_power_rails,
     "wayricad_quick_therm": _tool_quick_therm,
     "wayricad_quick_therm_transient": _tool_quick_therm_transient,
     "wayricad_quick_pi": _tool_quick_pi,

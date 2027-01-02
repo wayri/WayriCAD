@@ -56,7 +56,7 @@ class AntigravityPluginTests(unittest.TestCase):
             {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "wayricad_capabilities", "arguments": {}}},
             {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "wayricad_list_presets", "arguments": {}}},
             {"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "wayricad_quick_magnetics", "arguments": {"preset": "power_inductor_10uh"}}},
-            {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "wayricad_quick_therm_transient", "arguments": {"preset": "step_100s"}}},
+            {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "wayricad_quick_therm_transient", "arguments": {"preset": "mission_boot_burst_sleep"}}},
             {"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": {"name": "wayricad_open_3d_hud", "arguments": {}}},
             {"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": "wayricad_heater_designer", "arguments": {"preset": "serpentine_12v"}}},
             {"jsonrpc": "2.0", "id": 10, "method": "tools/call", "params": {"name": "wayricad_constraint_detect", "arguments": {"nets": ["USB_DP", "USB_DM", "+3V3", "GND"]}}},
@@ -105,12 +105,13 @@ class AntigravityPluginTests(unittest.TestCase):
         self.assertGreater(mag["inductance_uh"], 0)
 
         tr = responses[7]["result"]["structuredContent"]
-        self.assertEqual(tr["frames"], 21)
+        self.assertGreaterEqual(tr["frames"], 10)
+        self.assertEqual(tr["profile_kind"], "mission")
         self.assertGreater(tr["peak_temperature_c"], 25.0)
 
         hud = responses[8]["result"]["structuredContent"]
         self.assertEqual(hud["tool"], "QUICKTHERM")
-        self.assertEqual(hud["frames_count"], 21)
+        self.assertEqual(hud["frames_count"], tr["frames"])
         self.assertLess(len(json.dumps(responses[8]["result"]).encode("utf-8")), 1_000_000)
 
         heater = responses[9]["result"]["structuredContent"]
