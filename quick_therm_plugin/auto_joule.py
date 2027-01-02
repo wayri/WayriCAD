@@ -42,7 +42,7 @@ def _guess_nominal_voltage(net_name: str) -> float:
         val = float(f"{m.group(1)}.{m.group(2)}")
         if 0.5 <= val <= 60.0:
             return val
-    m = re.search(r"(?:^|[+/_\-\s])(\d+(?:\.\d+)?)v(?:$|[/_-\s])", low)
+    m = re.search(r"(?:^|[+/_\s-])(\d+(?:\.\d+)?)v(?:$|[/_ \t-])", low)
     if m:
         val = float(m.group(1))
         if 0.5 <= val <= 60.0:
