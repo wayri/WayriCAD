@@ -18,7 +18,7 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
@@ -27,10 +27,10 @@
                         "macos",
                         "linux"
                     ],
-                    "download_sha256": "46d87c019f7159faa8b7211e28c1f16980f3865cc49176a6b214c399d665292e",
-                    "download_size": 2451142,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-bom-studio-5.6.0-PCM.zip",
-                    "install_size": 6389539
+                    "download_sha256": "150d1932b4aec1f9e4f05eb3539516e2a4830a573d132ea4f8b5d6f6f7dd1490",
+                    "download_size": 2468458,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-bom-studio-5.7.0-PCM.zip",
+                    "install_size": 6521340
                 }
             ]
         },
@@ -52,14 +52,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "891f86d75033d2f4bf86a6027524e2c7af576678b65b65080931ac1a43d6a8f1",
-                    "download_size": 1188875,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-bulk-label-editor-5.6.0-PCM.zip",
-                    "install_size": 3960280,
+                    "download_sha256": "992368159a9110af60243bd63bdf88eefc0474c0c7852f53a5543d3b24aa6c20",
+                    "download_size": 1200294,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-bulk-label-editor-5.7.0-PCM.zip",
+                    "install_size": 4072097,
                     "platforms": [
                         "windows",
                         "linux",
@@ -86,7 +86,7 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "kicad_version_max": "10.0",
@@ -96,10 +96,10 @@
                         "linux",
                         "macos"
                     ],
-                    "download_sha256": "3fe50c566424c104f14f06dbd3a4599e481545f328443841fe3bb712cee7fe02",
-                    "download_size": 1266249,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-component-arranger-5.6.0-PCM.zip",
-                    "install_size": 4149341
+                    "download_sha256": "c82fc3b0abee4f9da738afcd50d921612efabeede9501950c1cb4812ec986e96",
+                    "download_size": 1277874,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-component-arranger-5.7.0-PCM.zip",
+                    "install_size": 4263055
                 }
             ]
         },
@@ -121,14 +121,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "9d0f763abe74fd377cb7f1732c461165301327f0ac4951b9e8452fc1d7c0938c",
-                    "download_size": 1308589,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-copper-balancer-5.6.0-PCM.zip",
-                    "install_size": 4091159,
+                    "download_sha256": "8bbbdb6bc1392d1a2a08ea01d23f84918b6663cf43257ba76302437143d43f21",
+                    "download_size": 1320249,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-copper-balancer-5.7.0-PCM.zip",
+                    "install_size": 4202632,
                     "platforms": [
                         "windows",
                         "linux",
@@ -155,14 +155,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "4d83bba7a135b7fc10626067c427820217ff87626ef6dba464bb3c54e3a682b7",
-                    "download_size": 1356802,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-embed-3d-5.6.0-PCM.zip",
-                    "install_size": 4385796,
+                    "download_sha256": "2c8442226a7c9d77aa8227dcf74a1b7b60e943f64abcddd686c61f50c87b2b46",
+                    "download_size": 1368191,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-embed-3d-5.7.0-PCM.zip",
+                    "install_size": 4503353,
                     "platforms": [
                         "windows",
                         "linux",
@@ -189,14 +189,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "9d27e673126d247dae8620e28b288b969ae0f86f57aa28d00764978eeca77d55",
-                    "download_size": 1529185,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-extract-pins-5.6.0-PCM.zip",
-                    "install_size": 4940138,
+                    "download_sha256": "750eab2757c602475ddd8905d0ea8b329e48c95de4f7bf1841c179aeed74a4ee",
+                    "download_size": 1543251,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-extract-pins-5.7.0-PCM.zip",
+                    "install_size": 5069292,
                     "platforms": [
                         "windows",
                         "linux",
@@ -223,14 +223,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "05e0d0cd820845d4c8fb398bc6e3690e9a62b454b63b540ba867094a2dc75242",
-                    "download_size": 2500294,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-fanout-generator-5.6.0-PCM.zip",
-                    "install_size": 5494463,
+                    "download_sha256": "44d2163e8b430779dd9e304a1550af251f46d77d38df22570c6a89655af320e5",
+                    "download_size": 2516294,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-fanout-generator-5.7.0-PCM.zip",
+                    "install_size": 5610957,
                     "platforms": [
                         "windows",
                         "linux",
@@ -257,14 +257,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "54d8c2ecf03f2f7b8ff2e6109d65eb8de922ee574551ab550ab38cd3d3c69897",
-                    "download_size": 1237741,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-harness-workbench-5.6.0-PCM.zip",
-                    "install_size": 4055473,
+                    "download_sha256": "fa7a31cb76d49df4fdabc45334904fd2536f2912ee88c84028a22a2c0100f835",
+                    "download_size": 1249286,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-harness-workbench-5.7.0-PCM.zip",
+                    "install_size": 4167984,
                     "platforms": [
                         "windows",
                         "linux",
@@ -291,14 +291,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "7d33cfc508ab119ec77d797a8282f50d52232bc644812093fa092834ca5f371b",
-                    "download_size": 1356827,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-heater-designer-5.6.0-PCM.zip",
-                    "install_size": 4247538,
+                    "download_sha256": "359bf73478f16a74b4560784c2ad7a49e60063e447b94fd2ada0b3aa6090870f",
+                    "download_size": 1369322,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-heater-designer-5.7.0-PCM.zip",
+                    "install_size": 4362859,
                     "platforms": [
                         "windows",
                         "linux",
@@ -325,7 +325,7 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "kicad_version_max": "10.0",
@@ -335,10 +335,10 @@
                         "linux",
                         "macos"
                     ],
-                    "download_sha256": "60c647de61fee8ca11e0db0d9991f6db392d69f5efe744c70816d0c91ac4adb0",
-                    "download_size": 1202966,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-layer-counter-5.6.0-PCM.zip",
-                    "install_size": 3974006
+                    "download_sha256": "3e4f50ceccd868e326133bd767b0fb4ebe28fb0cf89a3cb7fefe530f299feffa",
+                    "download_size": 1214318,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-layer-counter-5.7.0-PCM.zip",
+                    "install_size": 4085661
                 }
             ]
         },
@@ -360,14 +360,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "17759b474d333e12f44486f0322fd465d9addcbcb1bf5cb86069e88abc7c1aa2",
-                    "download_size": 1241026,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-manufacturing-readiness-5.6.0-PCM.zip",
-                    "install_size": 4317468,
+                    "download_sha256": "b09d458daf4816a2d0cf6191398b6d727141c84d1e9d9a3ef8173ea7cce55854",
+                    "download_size": 1252768,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-manufacturing-readiness-5.7.0-PCM.zip",
+                    "install_size": 4437268,
                     "platforms": [
                         "windows",
                         "linux",
@@ -394,14 +394,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "2eb46b150b5799df4eed27d338d7cc0e9db5c8a5fb220e35e4a03d18c5d18b51",
-                    "download_size": 1635892,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-mechanical-check-5.6.0-PCM.zip",
-                    "install_size": 4648527,
+                    "download_sha256": "29aa3aa4a402d218373c8c9f063d6b7d8340999226f603d5b0328b8d9df12952",
+                    "download_size": 1649998,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-mechanical-check-5.7.0-PCM.zip",
+                    "install_size": 4764010,
                     "platforms": [
                         "windows",
                         "linux",
@@ -428,14 +428,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "d13ce1e38ca8c99669c336384c69ffac951ed0b2bbe7851b3f2869359dff0124",
-                    "download_size": 2702176,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-planar-magnetics-5.6.0-PCM.zip",
-                    "install_size": 6061416,
+                    "download_sha256": "97be64c21c459bf0346b6ec67770debe5ea06090fddb067f2ec854bc7899951a",
+                    "download_size": 2726763,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-planar-magnetics-5.7.0-PCM.zip",
+                    "install_size": 6184374,
                     "platforms": [
                         "windows",
                         "linux",
@@ -462,14 +462,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "6590ac2401cf165540c5c6b779f62112a1211c98d8aa6a0b879b319521d9e60f",
-                    "download_size": 2380509,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-portable-web-export-5.6.0-PCM.zip",
-                    "install_size": 6691698,
+                    "download_sha256": "a050bce70a865ddc7e7e6518886ee5b488d2664d97494eff10ba09d51ab779f7",
+                    "download_size": 2400088,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-portable-web-export-5.7.0-PCM.zip",
+                    "install_size": 6804183,
                     "platforms": [
                         "windows",
                         "linux",
@@ -496,7 +496,7 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "kicad_version_max": "10.0",
@@ -505,10 +505,10 @@
                         "windows",
                         "linux"
                     ],
-                    "download_sha256": "37e3186e722f68f68ae2b6ef3cbb2346567155f5e245b38952e18466f403f37c",
-                    "download_size": 1479994,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-project-fusion-5.6.0-PCM.zip",
-                    "install_size": 4869391
+                    "download_sha256": "7cbf0bd1f08059de774a0eed6018ef0495b066ccb14373a5c5f1ce7210873f34",
+                    "download_size": 1492928,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-project-fusion-5.7.0-PCM.zip",
+                    "install_size": 4994533
                 }
             ]
         },
@@ -530,14 +530,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "41e551f98fabb46d74fc77109e9d0f1b8531d8c5eb9a3575d55722f6cd4753c2",
-                    "download_size": 3025842,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-protocol-constraint-composer-5.6.0-PCM.zip",
-                    "install_size": 6660682,
+                    "download_sha256": "198fdd500c73bdc03b0e42f63938bdee55a609f98d893baa9ec0264f7764831b",
+                    "download_size": 3042841,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-protocol-constraint-composer-5.7.0-PCM.zip",
+                    "install_size": 6785549,
                     "platforms": [
                         "windows",
                         "linux",
@@ -564,14 +564,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "6b7b0fea6b04329964720a5b0374962d689513984e7825d8987bc090e9075c4e",
-                    "download_size": 2573951,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-quick-emerge-5.6.0-PCM.zip",
-                    "install_size": 6062308,
+                    "download_sha256": "3372b92f10c7170a659b161f6de80a333cb4598ea5341e4aadb8ba4037f75bf1",
+                    "download_size": 2591838,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-quick-emerge-5.7.0-PCM.zip",
+                    "install_size": 6188307,
                     "platforms": [
                         "windows",
                         "linux",
@@ -598,14 +598,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "fa5374752dd0a8edab9afe2d5272bb007f816d974a740caf71769681236dd5b5",
-                    "download_size": 6317876,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-quick-pi-5.6.0-PCM.zip",
-                    "install_size": 11941280,
+                    "download_sha256": "d9bf44f26b900a6208ae35e687946827d80a811d7bff21303bb59d1fa175b0f5",
+                    "download_size": 6365732,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-quick-pi-5.7.0-PCM.zip",
+                    "install_size": 12134876,
                     "platforms": [
                         "windows",
                         "linux",
@@ -632,14 +632,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "65c823faee056b68f3c9db484e4a64ee29c7cb803f57f2ec12f954e69010193a",
-                    "download_size": 5299279,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-quick-therm-5.6.0-PCM.zip",
-                    "install_size": 9460130,
+                    "download_sha256": "4ee374582e0f61300ead9d2f07923e15d158fbfa49bf8f43d336eb1211ae5e71",
+                    "download_size": 5352134,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-quick-therm-5.7.0-PCM.zip",
+                    "install_size": 9674522,
                     "platforms": [
                         "windows",
                         "linux",
@@ -666,14 +666,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "f44939c20b5b9746ab76fc4ad7c5814e05d92555677552db2f8ac8c886b8a712",
-                    "download_size": 4109357,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-review-comments-5.6.0-PCM.zip",
-                    "install_size": 9786390,
+                    "download_sha256": "2fd7ea4175a55b787c90b4294eb609c15c97a58bc32dea87cf441e699440c1b1",
+                    "download_size": 4129655,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-review-comments-5.7.0-PCM.zip",
+                    "install_size": 9907284,
                     "platforms": [
                         "windows",
                         "linux",
@@ -700,14 +700,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "01824ae1c55c5bfd238fc76edf2942bb31ad57580c2f7092857f014235f96ca6",
-                    "download_size": 2593201,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-signal-integrity-advisor-5.6.0-PCM.zip",
-                    "install_size": 6335185,
+                    "download_sha256": "5c27e796aebd03e6a2a555d590b3ad0407de19d9903bdd6bc81ccaa948706d95",
+                    "download_size": 2617730,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-signal-integrity-advisor-5.7.0-PCM.zip",
+                    "install_size": 6466563,
                     "platforms": [
                         "windows",
                         "linux",
@@ -734,7 +734,7 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "kicad_version_max": "10.0",
@@ -744,10 +744,10 @@
                         "linux",
                         "macos"
                     ],
-                    "download_sha256": "f034660270740cf6ee7fabb155d5dbc580be661836473d11f5d8fcbbb086b1cf",
-                    "download_size": 1441497,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-silkscreen-label-5.6.0-PCM.zip",
-                    "install_size": 4403256
+                    "download_sha256": "3d9008ee6d3ddea348e2f8704261729b513827213e77abd117ccaae7f0faca50",
+                    "download_size": 1454377,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-silkscreen-label-5.7.0-PCM.zip",
+                    "install_size": 4517789
                 }
             ]
         },
@@ -769,14 +769,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "e32bc8178c07d01cf7754348f5ea99d3b1801e0f71da2dc45f9144ecaaf70dc4",
-                    "download_size": 30280217,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-suite-assistant-5.6.0-PCM.zip",
-                    "install_size": 50959283,
+                    "download_sha256": "5d25a8eaf8ce6c1edf5aede0138a83ee2195d9431c04c64ee0db19f10e591095",
+                    "download_size": 30488875,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-suite-assistant-5.7.0-PCM.zip",
+                    "install_size": 51465461,
                     "platforms": [
                         "windows",
                         "linux",
@@ -803,14 +803,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "dbafa9055be3f2c28cdeafd512709d20ea678a52546727878bb7c2308cf09519",
-                    "download_size": 1542581,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-trace-impedance-5.6.0-PCM.zip",
-                    "install_size": 4606373,
+                    "download_sha256": "be53b2ddcd1760f853dbe7d28c688a75b22cb90b00dd28a8dd79ea269d1f04e4",
+                    "download_size": 1556766,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-trace-impedance-5.7.0-PCM.zip",
+                    "install_size": 4724602,
                     "platforms": [
                         "windows",
                         "linux",
@@ -837,7 +837,7 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "kicad_version_max": "10.0",
@@ -847,10 +847,10 @@
                         "linux",
                         "macos"
                     ],
-                    "download_sha256": "7dd6a4d97ad6a061a48bc2bc2a1421f0bb82e45b67a14b0cb278a1645da32b46",
-                    "download_size": 1571173,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-trace-refiner-5.6.0-PCM.zip",
-                    "install_size": 4471587
+                    "download_sha256": "69e05948ecf6d35de80cc6eafd4d857fb7fb6f7856ce5408998fe2054ee68789",
+                    "download_size": 1583582,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-trace-refiner-5.7.0-PCM.zip",
+                    "install_size": 4584873
                 }
             ]
         },
@@ -872,7 +872,7 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "kicad_version_max": "10.99",
@@ -881,10 +881,10 @@
                         "windows",
                         "linux"
                     ],
-                    "download_sha256": "becc59cf48263b06264e0c45458bffb7cf1acb8fd8e58f086a991074d5fe25c0",
-                    "download_size": 1177682,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-variant-manager-5.6.0-PCM.zip",
-                    "install_size": 4025282
+                    "download_sha256": "6585778525012515c4bc8cfdc735ea7edf85ff0a3f30b40d30c6cabab9ed4afc",
+                    "download_size": 1188444,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-variant-manager-5.7.0-PCM.zip",
+                    "install_size": 4138508
                 }
             ]
         },
@@ -906,14 +906,14 @@
             },
             "versions": [
                 {
-                    "version": "5.6.0",
+                    "version": "5.7.0",
                     "status": "testing",
                     "kicad_version": "10.0",
                     "runtime": "ipc",
-                    "download_sha256": "c4fa91de4a54fa5209e7d3d7b368d97754e8a0992b17b51b29f56bd3c2a1837b",
-                    "download_size": 1212403,
-                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.6.0/WayriCAD-via-stitching-5.6.0-PCM.zip",
-                    "install_size": 4004872,
+                    "download_sha256": "a5dac9f4c9bebef2c98d36b1dc6f91535d930eb3281362e6ea8ce5bc68cc069f",
+                    "download_size": 1223972,
+                    "download_url": "https://github.com/wayri/WayriCAD/releases/download/v5.7.0/WayriCAD-via-stitching-5.7.0-PCM.zip",
+                    "install_size": 4116899,
                     "platforms": [
                         "windows",
                         "linux",
