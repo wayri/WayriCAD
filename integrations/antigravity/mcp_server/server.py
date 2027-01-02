@@ -27,7 +27,7 @@ for _cand in (_HERE.parents[3], _HERE.parents[2], _HERE.parents[1]):
 
 APP_URI = "ui://wayricad/inspector.html"
 MAX_RESULT_BYTES = 900_000  # stay safely below Antigravity's 1 MiB CallToolResult cap
-SERVER_INFO = {"name": "wayricad_mcp", "version": "5.6.0"}
+SERVER_INFO = {"name": "wayricad_mcp", "version": "5.7.0"}
 
 # In-memory cache of full solver payloads keyed by result_id for 3D HUD rendering
 _RESULTS_CACHE: dict[str, dict] = {}
