@@ -7,7 +7,7 @@
 <style>
   :root {
     --bg: #0b1120;
-    --panel: rgba(15, 23, 42, 0.86);
+    --panel: rgba(15, 23, 42, 0.88);
     --border: rgba(148, 163, 184, 0.24);
     --text: #e2e8f0;
     --muted: #94a3b8;
@@ -15,129 +15,153 @@
     --hot: #fb923c;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font-sans, system-ui, -apple-system, Segoe UI, sans-serif); }
-  #viewport { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-sans, system-ui, -apple-system, Segoe UI, sans-serif);
+  }
+  #viewport { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; z-index: 1; }
   #viewport:active { cursor: grabbing; }
+
+  /* Non-overlapping responsive HUD shell layered cleanly over the 3D canvas */
+  .hud-shell {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 10px; gap: 10px;
+  }
+  .topbar, .hud-card, .layers-card, .legend, .scrubber, .probe-pill { pointer-events: auto; }
+
   .topbar {
-    position: fixed; top: 10px; left: 10px; right: 10px; z-index: 10;
     display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
     padding: 6px 10px; backdrop-filter: blur(10px);
   }
-  .brand { font-weight: 700; font-size: 12px; letter-spacing: 0.08em; color: var(--accent); }
-  .subtitle { font-size: 11.5px; color: var(--muted); margin-right: auto; }
+  .brand { font-weight: 700; font-size: 12px; letter-spacing: 0.08em; color: var(--accent); white-space: nowrap; }
+  .subtitle { font-size: 11.5px; color: var(--muted); margin-right: auto; white-space: nowrap; }
   .btn, select {
-    background: rgba(30, 41, 59, 0.92); color: var(--text); border: 1px solid var(--border);
+    background: rgba(30, 41, 59, 0.94); color: var(--text); border: 1px solid var(--border);
     border-radius: 6px; padding: 4px 7px; font-size: 11px; cursor: pointer;
   }
   .btn:hover, select:hover { border-color: var(--accent); }
   .btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); }
+
+  .mid-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 10px; flex: 1; min-height: 0; pointer-events: none;
+  }
   .hud-card {
-    position: fixed; top: 56px; left: 10px; z-index: 10; width: 252px;
+    width: 245px; max-width: 48%;
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
     padding: 10px 12px; backdrop-filter: blur(10px); font-size: 11.5px; line-height: 1.48;
   }
-  .hud-peak { font-size: 18px; font-weight: 700; color: #38bdf8; margin-bottom: 4px; }
+  .hud-peak { font-size: 17px; font-weight: 700; color: #38bdf8; margin-bottom: 4px; }
   .hud-line { color: #cbd5e1; }
   .hud-note { margin-top: 6px; font-size: 10.5px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 5px; }
+
   .layers-card {
-    position: fixed; top: 56px; right: 10px; z-index: 10; width: 158px;
+    width: 156px; flex-shrink: 0;
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    padding: 8px 10px; backdrop-filter: blur(10px); font-size: 11px; display: flex; flex-direction: column; gap: 5px;
+    padding: 8px 10px; backdrop-filter: blur(10px); font-size: 11px;
+    display: flex; flex-direction: column; gap: 5px;
   }
   .layers-title { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
   .layers-card label { display: flex; align-items: center; gap: 6px; cursor: pointer; color: #cbd5e1; }
-  .probe-pill {
-    position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 10;
-    background: var(--panel); border: 1px solid var(--accent); border-radius: 999px;
-    padding: 4px 12px; font-size: 11px; color: #e0f2fe; display: none;
+
+  .bot-row {
+    display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; pointer-events: none;
   }
   .legend {
-    position: fixed; bottom: 12px; left: 10px; z-index: 10; width: 218px;
+    width: 210px; flex-shrink: 0;
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    padding: 8px 10px; font-size: 11px;
+    padding: 8px 10px; font-size: 11px; backdrop-filter: blur(10px);
   }
   .cbar { height: 10px; border-radius: 5px; margin: 5px 0 3px; }
   .cbar-ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+
   .scrubber {
-    position: fixed; bottom: 12px; left: 238px; right: 10px; z-index: 10;
-    display: none; align-items: center; gap: 8px;
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px;
-    font-size: 11px;
+    display: none; align-items: center; gap: 8px; flex: 1; min-width: 220px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 7px 10px; font-size: 11px; backdrop-filter: blur(10px);
   }
   .scrubber.visible { display: flex; }
-  .scrubber input[type=range] { flex: 1; accent-color: var(--accent); }
-  #sparkline { width: 92px; height: 24px; background: rgba(15,23,42,0.7); border: 1px solid var(--border); border-radius: 4px; }
+  .scrubber input[type=range] { flex: 1; accent-color: var(--accent); min-width: 60px; }
+  #sparkline { width: 88px; height: 24px; background: rgba(15,23,42,0.7); border: 1px solid var(--border); border-radius: 4px; flex-shrink: 0; }
+
   .empty {
-    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; gap: 8px; pointer-events: none; color: var(--muted); font-size: 13px; padding: 24px;
+    position: fixed; inset: 0; z-index: 2;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 6px; pointer-events: none; color: var(--muted); font-size: 12.5px; padding: 24px;
   }
 </style>
 </head>
 <body>
 <canvas id="viewport"></canvas>
 
-<div class="topbar">
-  <span class="brand" id="toolBrand">WAYRICAD 3D HUD</span>
-  <span class="subtitle" id="toolSub">Ready Â· offline MCP App</span>
-  <select id="fieldSelect" title="Active field"></select>
-  <select id="paletteSelect" title="Color palette">
-    <option value="inferno">Inferno</option>
-    <option value="viridis">Viridis</option>
-    <option value="plasma">Plasma</option>
-    <option value="turbo">Turbo</option>
-  </select>
-  <select id="depthSelect" title="Depth exaggeration">
-    <option value="1">Depth 1x</option>
-    <option value="2" selected>Depth 2x</option>
-    <option value="5">Depth 5x</option>
-    <option value="10">Depth 10x</option>
-  </select>
-  <select id="sliceAxis" title="Cross-section slice">
-    <option value="none" selected>Whole PCB</option>
-    <option value="x">Slice X</option>
-    <option value="y">Slice Y</option>
-  </select>
-  <input type="range" id="sliceSlider" min="15" max="100" value="100" style="width:68px;accent-color:#38bdf8;display:none" title="Cross-section cut position (%)"/>
-  <button class="btn active" id="btnIso">Iso</button>
-  <button class="btn" id="btnTop">Top</button>
-  <button class="btn" id="btnSide">Side</button>
-  <button class="btn" id="btnFit">Fit</button>
-</div>
-
-<div class="probe-pill" id="probePill"></div>
-
-<div class="hud-card" id="hudCard">
-  <div class="hud-peak" id="hudPeak">Waiting for solve</div>
-  <div id="hudLines"></div>
-  <div class="hud-note" id="hudNote">Run any WayriCAD Quick Suite tool to visualize thermal, PI, SI, RLGC, magnetics, or heater results offline.</div>
-</div>
-
-<div class="layers-card">
-  <div class="layers-title">DISPLAY &amp; FEATURES</div>
-  <label><input type="checkbox" id="chkContours" checked/> Iso-contours</label>
-  <label><input type="checkbox" id="chkParts" checked/> 3D Parts</label>
-  <label><input type="checkbox" id="chkLabels" checked/> Part labels</label>
-  <label><input type="checkbox" id="chkAirSlice" checked/> AirSlice plume</label>
-  <label><input type="checkbox" id="chkGrid" checked/> Floor grid</label>
-</div>
-
-<div class="legend" id="legendBox">
-  <div id="legendTitle">Field Scale</div>
-  <div class="cbar" id="cbar"></div>
-  <div class="cbar-ticks"><span id="tickMin">0</span><span id="tickMid">0.5</span><span id="tickMax">1</span></div>
-</div>
-
-<div class="scrubber" id="scrubber">
-  <button class="btn" id="btnPlay">Play</button>
-  <span id="frameLabel">t = 0.00 s</span>
-  <input type="range" id="frameSlider" min="0" max="0" value="0"/>
-  <canvas id="sparkline" width="92" height="24"></canvas>
-</div>
-
 <div class="empty" id="emptyState">
-  <div style="font-size:16px;font-weight:600;color:#e2e8f0">WayriCAD Offline 3D HUD</div>
-  <div>Run any Quick Suite MCP tool (QuickTherm, Transient RC, Quick PI, Electrothermal, Quick SI, Quick RLGC, Quick Magnetics, Heater Designer) and open 3D HUD.</div>
+  <div style="font-size:15px;font-weight:600;color:#e2e8f0">WayriCAD Offline 3D HUD</div>
+  <div>Run any Quick Suite MCP tool to inspect conformal Gmsh FEM, thermal, PI, SI, RLGC, or magnetics results offline.</div>
+</div>
+
+<div class="hud-shell">
+  <div class="topbar">
+    <span class="brand" id="toolBrand">WAYRICAD 3D HUD</span>
+    <span class="subtitle" id="toolSub">Ready &middot; offline MCP App</span>
+    <select id="fieldSelect" title="Active field" style="display:none"></select>
+    <select id="paletteSelect" title="Color palette">
+      <option value="inferno">Inferno</option>
+      <option value="viridis">Viridis</option>
+      <option value="plasma">Plasma</option>
+      <option value="turbo">Turbo</option>
+    </select>
+    <select id="depthSelect" title="Depth exaggeration">
+      <option value="1">Depth 1x</option>
+      <option value="2" selected>Depth 2x</option>
+      <option value="5">Depth 5x</option>
+      <option value="10">Depth 10x</option>
+    </select>
+    <select id="sliceAxis" title="Cross-section slice">
+      <option value="none" selected>Whole PCB</option>
+      <option value="x">Slice X</option>
+      <option value="y">Slice Y</option>
+    </select>
+    <input type="range" id="sliceSlider" min="15" max="100" value="100" style="width:64px;accent-color:#38bdf8;display:none" title="Cross-section cut position (%)"/>
+    <button class="btn active" id="btnIso">Iso</button>
+    <button class="btn" id="btnTop">Top</button>
+    <button class="btn" id="btnSide">Side</button>
+    <button class="btn" id="btnFit">Fit</button>
+  </div>
+
+  <div class="mid-row">
+    <div class="hud-card" id="hudCard">
+      <div class="hud-peak" id="hudPeak">Waiting for solve</div>
+      <div id="hudLines"></div>
+      <div class="hud-note" id="hudNote">Run any WayriCAD Quick Suite tool to visualize thermal, PI, SI, RLGC, magnetics, or heater results offline.</div>
+    </div>
+
+    <div class="layers-card">
+      <div class="layers-title">DISPLAY &amp; FEATURES</div>
+      <label><input type="checkbox" id="chkContours" checked/> Iso-contours</label>
+      <label><input type="checkbox" id="chkParts" checked/> 3D Parts</label>
+      <label><input type="checkbox" id="chkLabels" checked/> Part labels</label>
+      <label><input type="checkbox" id="chkAirSlice" checked/> AirSlice plume</label>
+      <label><input type="checkbox" id="chkGrid" checked/> Floor grid</label>
+    </div>
+  </div>
+
+  <div class="bot-row">
+    <div class="legend" id="legendBox">
+      <div id="legendTitle">Field Scale</div>
+      <div class="cbar" id="cbar"></div>
+      <div class="cbar-ticks"><span id="tickMin">0</span><span id="tickMid">0.5</span><span id="tickMax">1</span></div>
+    </div>
+
+    <div class="scrubber" id="scrubber">
+      <button class="btn" id="btnPlay">Play</button>
+      <span id="frameLabel">t = 0.00 s</span>
+      <input type="range" id="frameSlider" min="0" max="0" value="0"/>
+      <canvas id="sparkline" width="88" height="24"></canvas>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -171,6 +195,10 @@
   let yaw = -0.68, pitch = 0.62, zoom = 1.0, panX = 0, panY = 0;
   let dragging = false, lastX = 0, lastY = 0, panMode = false;
 
+  function setCamBtn(activeId) {
+    ['btnIso','btnTop','btnSide'].forEach(id => document.getElementById(id).classList.toggle('active', id === activeId));
+  }
+
   function resize() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
@@ -200,9 +228,9 @@
   }, { passive: false });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  document.getElementById('btnIso').onclick = () => { yaw = -0.68; pitch = 0.62; render(); };
-  document.getElementById('btnTop').onclick = () => { yaw = 0.0; pitch = 1.54; render(); };
-  document.getElementById('btnSide').onclick = () => { yaw = 0.0; pitch = 0.12; render(); };
+  document.getElementById('btnIso').onclick = () => { yaw = -0.68; pitch = 0.62; setCamBtn('btnIso'); render(); };
+  document.getElementById('btnTop').onclick = () => { yaw = 0.0; pitch = 1.54; setCamBtn('btnTop'); render(); };
+  document.getElementById('btnSide').onclick = () => { yaw = 0.0; pitch = 0.12; setCamBtn('btnSide'); render(); };
   document.getElementById('btnFit').onclick = () => { zoom = 1.0; panX = 0; panY = 0; render(); };
   document.getElementById('paletteSelect').onchange = (e) => { palette = e.target.value; updateLegend(); render(); };
   document.getElementById('depthSelect').onchange = (e) => { depthScale = parseFloat(e.target.value) || 2.0; render(); };
@@ -238,6 +266,9 @@
     } else if (field.kind === 'trimesh') {
       const arr = field.vertex_values || field.cell_values || [];
       for (const v of arr) if (typeof v === 'number' && isFinite(v)) { if (v < mn) mn = v; if (v > mx) mx = v; }
+      for (const cm of (field.component_3d_meshes || [])) {
+        for (const v of (cm.vertex_temperatures_c || [])) if (typeof v === 'number' && isFinite(v)) { if (v < mn) mn = v; if (v > mx) mx = v; }
+      }
     } else if (field.kind === 'segments') {
       for (const s of field.segments || []) if (typeof s.v === 'number' && isFinite(s.v)) { if (s.v < mn) mn = s.v; if (s.v > mx) mx = s.v; }
     }
@@ -283,10 +314,10 @@
     const fr = scene.frames && scene.frames[frameIdx];
     document.getElementById('hudPeak').textContent = fr && typeof fr.peak === 'number'
       ? `${fr.peak.toFixed(2)} ${unit} peak`
-      : (f ? `${mx.toFixed(3)} ${unit}` : (scene.title || 'Loaded'));
+      : (f ? `${mx.toFixed(2)} ${unit} peak` : (scene.title || 'Loaded'));
     const lines = [...(scene.summary || [])];
     if (fr && fr.label) {
-      lines.unshift(`Frame ${frameIdx + 1}/${scene.frames.length} Â· ${fr.label}`);
+      lines.unshift(`Frame ${frameIdx + 1}/${scene.frames.length} · ${fr.label}`);
       document.getElementById('frameLabel').textContent = fr.label;
     }
     document.getElementById('hudLines').innerHTML = lines.slice(0, 7).map(l => `<div class="hud-line">${String(l).replace(/</g,'&lt;')}</div>`).join('');
@@ -302,7 +333,9 @@
     document.getElementById('paletteSelect').value = palette;
     const sel = document.getElementById('fieldSelect');
     sel.innerHTML = '';
-    (scene.fields || []).forEach((f, idx) => {
+    const fields = scene.fields || [];
+    sel.style.display = fields.length > 0 ? 'inline-block' : 'none';
+    fields.forEach((f, idx) => {
       const opt = document.createElement('option');
       opt.value = String(idx); opt.textContent = f.name || `Field ${idx+1}`;
       sel.appendChild(opt);
@@ -334,7 +367,7 @@
     const xMin = Math.min(...xs), xMax = Math.max(...xs), yMin = Math.min(...ys), yMax = Math.max(...ys);
     const cx = (xMin + xMax) * 0.5, cy = (yMin + yMax) * 0.5;
     const span = Math.max(10, Math.hypot(xMax - xMin, yMax - yMin));
-    const scale = (Math.min(W, H) * 0.60 / span) * zoom;
+    const scale = (Math.min(W, H) * 0.58 / span) * zoom;
     const cosY = Math.cos(yaw), sinY = Math.sin(yaw), cosP = Math.cos(pitch), sinP = Math.sin(pitch);
 
     function proj(x, y, z) {
@@ -345,7 +378,6 @@
       return [W * 0.5 + panX + rx * scale, H * 0.54 + panY + sy * scale];
     }
 
-    // Subtle floor grid
     if (document.getElementById('chkGrid').checked) {
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)'; ctx.lineWidth = 1;
       const step = Math.max(5, Math.round(span / 10));
@@ -359,7 +391,6 @@
       }
     }
 
-    // Board rim
     ctx.beginPath();
     scene.outline.forEach((p, i) => {
       const [sx, sy] = proj(p[0], p[1], 0);
@@ -374,12 +405,12 @@
     const [mn, mx] = fieldBounds(f);
     const inv = mx > mn ? 1 / (mx - mn) : 0;
     const showContours = document.getElementById('chkContours').checked;
+    const cutX = xMin + (xMax - xMin) * sliceFrac;
+    const cutY = yMin + (yMax - yMin) * sliceFrac;
 
     if (f && f.kind === 'grid') {
       const vals = (scene.frames && scene.frames[frameIdx] && scene.frames[frameIdx].values) || f.values || [];
       const gx = f.xs || [], gy = f.ys || [];
-      const cutX = xMin + (xMax - xMin) * sliceFrac;
-      const cutY = yMin + (yMax - yMin) * sliceFrac;
       for (let j = 0; j < vals.length - 1; j++) {
         if (sliceAxis === 'y' && gy[j] > cutY) continue;
         for (let i = 0; i < (vals[j] || []).length - 1; i++) {
@@ -395,8 +426,7 @@
           ctx.fill();
           if (showContours) {
             const b0 = Math.floor(((v - mn) * inv) * 8);
-            const vr = vals[j][i+1];
-            const vb = vals[j+1] && vals[j+1][i];
+            const vr = vals[j][i+1], vb = vals[j+1] && vals[j+1][i];
             if ((typeof vr === 'number' && Math.floor(((vr - mn) * inv) * 8) !== b0) ||
                 (typeof vb === 'number' && Math.floor(((vb - mn) * inv) * 8) !== b0)) {
               ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 0.7; ctx.stroke();
@@ -404,16 +434,12 @@
           }
         }
       }
-      // AirSlice vertical plume curtain for thermal scenes
       if (scene.air_slice_supported && document.getElementById('chkAirSlice').checked && vals.length > 2) {
-        const midJ = Math.floor(vals.length / 2);
-        const yMid = gy[midJ];
-        const zBase = f.z || 1.6;
-        const plumeH = Math.max(8, span * 0.14);
+        const yMid = gy[Math.floor(vals.length / 2)];
+        const zBase = f.z || 1.6, plumeH = Math.max(8, span * 0.14);
         const c0 = proj(xMin, yMid, zBase), c1 = proj(xMax, yMid, zBase), c2 = proj(xMax, yMid, zBase + plumeH), c3 = proj(xMin, yMid, zBase + plumeH);
         const grad = ctx.createLinearGradient(c0[0], c0[1], c3[0], c3[1]);
-        grad.addColorStop(0, 'rgba(251, 146, 60, 0.24)');
-        grad.addColorStop(1, 'rgba(56, 189, 248, 0.03)');
+        grad.addColorStop(0, 'rgba(251, 146, 60, 0.24)'); grad.addColorStop(1, 'rgba(56, 189, 248, 0.03)');
         ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(c1[0], c1[1]); ctx.lineTo(c2[0], c2[1]); ctx.lineTo(c3[0], c3[1]); ctx.closePath();
         ctx.fillStyle = grad; ctx.fill();
         ctx.strokeStyle = 'rgba(168, 85, 247, 0.48)'; ctx.lineWidth = 1.0; ctx.stroke();
@@ -421,8 +447,6 @@
     } else if (f && f.kind === 'trimesh') {
       const pts = f.points || [], tris = f.triangles || [];
       const vvals = f.vertex_values, cvals = f.cell_values;
-      const cutX = xMin + (xMax - xMin) * sliceFrac;
-      const cutY = yMin + (yMax - yMin) * sliceFrac;
       for (let ti = 0; ti < tris.length; ti++) {
         const [a, b, c] = tris[ti];
         const mxTri = (pts[a][0] + pts[b][0] + pts[c][0]) / 3;
@@ -436,7 +460,6 @@
         ctx.fillStyle = colorAt(palette, (v - mn) * inv);
         ctx.fill();
       }
-      // Render 3D Gmsh-meshed component tetrahedral exterior surfaces colored by 3D temperature
       if (document.getElementById('chkParts').checked && Array.isArray(f.component_3d_meshes)) {
         for (const cm of f.component_3d_meshes) {
           const cpts = cm.points_mm || [], ctris = cm.surface_triangles || [], ctemps = cm.vertex_temperatures_c || [];
@@ -465,7 +488,6 @@
       }
     }
 
-    // 3D beveled part footprints + optional labels
     if (document.getElementById('chkParts').checked) {
       const showLabels = document.getElementById('chkLabels').checked;
       for (const part of (scene.parts || []).slice(0, 80)) {
@@ -480,7 +502,6 @@
         ctx.fillStyle = 'rgba(226, 232, 240, 0.16)';
         ctx.strokeStyle = 'rgba(248, 250, 252, 0.78)'; ctx.lineWidth = 1.0;
         ctx.fill(); ctx.stroke();
-        // Glowing internal die core inside active heat-dissipating packages
         if (part.power_w && part.power_w > 0) {
           const dc = proj(part.x, part.y, z0 + (part.z || 1.4) * 0.55);
           ctx.beginPath(); ctx.arc(dc[0], dc[1], Math.max(2.5, Math.min(6.5, part.w * 0.22 * scale)), 0, Math.PI * 2);
