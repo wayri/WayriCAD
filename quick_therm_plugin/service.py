@@ -189,6 +189,41 @@ def execute(request):
     if action != "quick_therm":
         raise ValueError("Unknown QuickTherm action: " + str(action))
 
+    # Single-click & forget Auto Joule Heating: solve requested power rails via Quick PI
+    # on this exact source_sha256-bound board and inject validated copper I²R losses.
+    auto_joule_summary = None
+    if request.get("auto_joule_rails"):
+        from .auto_joule import solve_and_merge_rails
+        merged_joule = solve_and_merge_rails(path, before, list(request["auto_joule_rails"]))
+        request = dict(request)
+        net_cfg = dict(request.get("thermal_network_settings") or {})
+        existing_sources = list(net_cfg.get("copper_loss_sources") or [])
+        net_cfg["copper_loss_sources"] = existing_sources + list(merged_joule["sources"])
+        net_cfg["copper_loss_binding"] = merged_joule
+        request["thermal_network_settings"] = net_cfg
+        request["thermal_model_kind"] = "multilayer"
+        auto_joule_summary = {
+            "rail_count": merged_joule["rail_count"],
+            "total_conductor_power_W": merged_joule["input_w"],
+            "rails": merged_joule.get("rail_summaries", []),
+            "meaning": merged_joule["meaning"],
+        }
+
+    # High-level transient thermal profile (step / pulse / pwm / mission / ramp_soak)
+    if request.get("transient_profile"):
+        from .transient_profiles import build_profile_schedule
+        sched = build_profile_schedule(request["transient_profile"])
+        request = dict(request)
+        t_cfg = dict(request.get("transient_settings") or {})
+        t_cfg.setdefault("duration_s", sched["duration_s"])
+        t_cfg.setdefault("timestep_s", sched["timestep_s"])
+        t_cfg["schedule_interpolation"] = sched["schedule_interpolation"]
+        refs = list(request.get("references") or (request.get("manual_values") or {}).keys())
+        if refs and "power_schedules" not in t_cfg:
+            t_cfg["power_schedules"] = {ref: sched["points"] for ref in refs}
+        request["transient_settings"] = t_cfg
+        request["thermal_model_kind"] = "multilayer"
+
     if request.get("thermal_model_kind", "thin_sheet") not in ("thin_sheet", "multilayer", "calculix"):
         raise ValueError("Choose a supported QuickTherm board model; unknown models are not substituted.")
     network_settings = request.get("thermal_network_settings") or {}
@@ -530,6 +565,7 @@ def execute(request):
     return {
         "quick_therm": result, "board_thermal_view": view,
         "thermal_network": thermal_network,
+        "auto_joule": auto_joule_summary,
         "calculix": calculix_manifest,
         "request": {key: value for key, value in request.items() if key != "_emit_progress"},
         "temperature_limits": limits, "probes": probes,

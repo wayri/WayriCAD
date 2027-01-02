@@ -93,6 +93,12 @@
     <option value="5">Depth 5x</option>
     <option value="10">Depth 10x</option>
   </select>
+  <select id="sliceAxis" title="Cross-section slice">
+    <option value="none" selected>Whole PCB</option>
+    <option value="x">Slice X</option>
+    <option value="y">Slice Y</option>
+  </select>
+  <input type="range" id="sliceSlider" min="15" max="100" value="100" style="width:68px;accent-color:#38bdf8;display:none" title="Cross-section cut position (%)"/>
   <button class="btn active" id="btnIso">Iso</button>
   <button class="btn" id="btnTop">Top</button>
   <button class="btn" id="btnSide">Side</button>
@@ -161,7 +167,7 @@
   const sctx = spark.getContext('2d');
   let scene = null;
   let fieldIdx = 0, frameIdx = 0, playing = false, timer = null;
-  let palette = 'inferno', depthScale = 2.0;
+  let palette = 'inferno', depthScale = 2.0, sliceAxis = 'none', sliceFrac = 1.0;
   let yaw = -0.68, pitch = 0.62, zoom = 1.0, panX = 0, panY = 0;
   let dragging = false, lastX = 0, lastY = 0, panMode = false;
 
@@ -200,6 +206,12 @@
   document.getElementById('btnFit').onclick = () => { zoom = 1.0; panX = 0; panY = 0; render(); };
   document.getElementById('paletteSelect').onchange = (e) => { palette = e.target.value; updateLegend(); render(); };
   document.getElementById('depthSelect').onchange = (e) => { depthScale = parseFloat(e.target.value) || 2.0; render(); };
+  document.getElementById('sliceAxis').onchange = (e) => {
+    sliceAxis = e.target.value;
+    document.getElementById('sliceSlider').style.display = sliceAxis === 'none' ? 'none' : 'inline-block';
+    render();
+  };
+  document.getElementById('sliceSlider').oninput = (e) => { sliceFrac = (parseFloat(e.target.value) || 100) / 100.0; render(); };
   document.getElementById('fieldSelect').onchange = (e) => { fieldIdx = parseInt(e.target.value, 10) || 0; updateLegend(); render(); };
   ['chkContours','chkParts','chkLabels','chkAirSlice','chkGrid'].forEach(id => {
     document.getElementById(id).onchange = () => render();
@@ -366,8 +378,12 @@
     if (f && f.kind === 'grid') {
       const vals = (scene.frames && scene.frames[frameIdx] && scene.frames[frameIdx].values) || f.values || [];
       const gx = f.xs || [], gy = f.ys || [];
+      const cutX = xMin + (xMax - xMin) * sliceFrac;
+      const cutY = yMin + (yMax - yMin) * sliceFrac;
       for (let j = 0; j < vals.length - 1; j++) {
+        if (sliceAxis === 'y' && gy[j] > cutY) continue;
         for (let i = 0; i < (vals[j] || []).length - 1; i++) {
+          if (sliceAxis === 'x' && gx[i] > cutX) continue;
           const v = vals[j][i];
           if (typeof v !== 'number') continue;
           const p0 = proj(gx[i], gy[j], f.z || 1.6);
@@ -442,6 +458,12 @@
         ctx.fillStyle = 'rgba(226, 232, 240, 0.16)';
         ctx.strokeStyle = 'rgba(248, 250, 252, 0.78)'; ctx.lineWidth = 1.0;
         ctx.fill(); ctx.stroke();
+        // Glowing internal die core inside active heat-dissipating packages
+        if (part.power_w && part.power_w > 0) {
+          const dc = proj(part.x, part.y, z0 + (part.z || 1.4) * 0.55);
+          ctx.beginPath(); ctx.arc(dc[0], dc[1], Math.max(2.5, Math.min(6.5, part.w * 0.22 * scale)), 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(251, 146, 60, 0.72)'; ctx.fill();
+        }
         if (showLabels && part.ref) {
           const c = proj(part.x, part.y, z1 + 0.6);
           ctx.font = '600 10px system-ui, sans-serif';

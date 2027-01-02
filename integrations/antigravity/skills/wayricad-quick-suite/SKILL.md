@@ -15,8 +15,9 @@ Use `wayricad_mcp` to run preset-first, read-only electrical, thermal, impedance
 
 | Tool | Presets | Key Inputs | Model Scope |
 |---|---|---|---|
-| `wayricad_quick_therm` | `natural_air`, `forced_air`, `sealed`, `vacuum`, `potting` | `board_path`, `power_map` (`{"U1": 1.5}`), `ambient_c`, `board_airflow_m_s` | 2.5D/multilayer thermal network (no CFD signoff) |
-| `wayricad_quick_therm_transient` | `step_100s`, `pulse_10s`, `soak_600s` | `components` (`[{"reference":"U1","step_power_W":2.0,"r_th_k_per_w":18.0,"c_th_j_per_k":1.5}]`), `duration_s`, `ambient_c` | Lumped RC transient ODE (spatial plume illustrative) |
+| `wayricad_discover_power_rails` | — | `board_path` | Auto-discover power nets & candidate source/sink pads for 1-click Joule heating |
+| `wayricad_quick_therm` | `natural_air`, `forced_air`, `sealed`, `vacuum`, `potting` | `board_path`, `power_map`, `auto_joule_rails`, `transient_profile` | 2.5D/multilayer thermal network + optional 1-click 2.5D Joule heating (no CFD signoff) |
+| `wayricad_quick_therm_transient` | `step_100s`, `pulse_10s`, `pwm_50pct`, `mission_boot_burst_sleep`, `ramp_soak` | `components` (with `max_temperature_c` for margin checks), `profile`, `ambient_c` | Exact knot-integrated multi-component RC mission profile |
 | `wayricad_quick_pi` | `logic_3v3`, `bus_5v`, `core_1v2`, `power_12v` | `board_path`, `net`, `source_terminal`, `sink_terminal`, `source_voltage`, `sink_current` | 2.5D DC IR-drop & copper loss |
 | `wayricad_quick_pi_electrothermal` | `fr4_natural_air`, `fr4_forced_air`, `vacuum` | `board_path`, `net`, `source_terminal`, `sink_terminal`, `source_voltage`, `sink_current`, `ambient_c` | Coupled 2.5D DC-thermal iteration |
 | `wayricad_quick_si` | `cmos_3v3`, `spi_qspi`, `usb2_hs`, `pcie_gen3`, `ddr4` | `board_path`, `net`, `rise_time_ns`, `target_z0_ohm` | Saved-copper route & return-path screening |
